@@ -33,43 +33,101 @@ jobs:
           node-version: "20"
 
       # 3. Setup Java 17
-      - name: Setup Java JDK 17
+      - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
-      # 4. Install npm dependencies
+      # 4. Install dependencies
       - name: Install dependencies
         run: npm install
 
-      # 5. Prepare FocusFlow web assets
-      - name: Prepare web assets
+      # 5. Repair duplicated Android Manifest
+      - name: Repair Android Manifest
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+
+          const file = 'android-native/AndroidManifest.xml';
+
+          if (!fs.existsSync(file)) {
+            throw new Error('AndroidManifest.xml not found');
+          }
+
+          let xml = fs.readFileSync(file, 'utf8');
+
+          const firstEnd = xml.indexOf('</manifest>');
+
+          if (firstEnd === -1) {
+            throw new Error('No closing manifest tag found');
+          }
+
+          const repaired =
+            xml.substring(0, firstEnd + '</manifest>'.length) + '\n';
+
+          fs.writeFileSync(file, repaired, 'utf8');
+
+          if (repaired.indexOf('</manifest>') !==
+              repaired.lastIndexOf('</manifest>')) {
+            throw new Error('Manifest still contains duplicate documents');
+          }
+
+          console.log('Android Manifest repaired successfully.');
+          NODE
+
+      # 6. Prepare web assets
+      - name: Prepare FocusFlow web assets
         run: npm run prepare:www
 
-      # 6. Create Android project if missing
+      # 7. Create Android project
       - name: Add Capacitor Android
         run: |
           if [ ! -d android ]; then
             npx cap add android
           fi
 
-      # 7. Prepare native Android files
+      # 8. Copy native files and patch Gradle
       - name: Prepare native Android files
         run: npm run prepare:www
 
-      # 8. Sync Capacitor
+      # 9. Validate Android Manifest
+      - name: Validate Android Manifest
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+
+          const file = 'android/app/src/main/AndroidManifest.xml';
+
+          if (!fs.existsSync(file)) {
+            throw new Error('Generated Android Manifest missing');
+          }
+
+          const xml = fs.readFileSync(file, 'utf8');
+
+          if ((xml.match(/<manifest(?:\s|>)/g) || []).length !== 1) {
+            throw new Error('Manifest must contain exactly one root element');
+          }
+
+          if ((xml.match(/<\/manifest>/g) || []).length !== 1) {
+            throw new Error('Manifest has duplicate or missing closing tags');
+          }
+
+          console.log('Android Manifest validation passed.');
+          NODE
+
+      # 10. Sync Capacitor
       - name: Sync Capacitor
         run: npx cap sync android
 
-      # 9. Build Debug APK
+      # 11. Build Debug APK
       - name: Build Debug APK
         working-directory: Focusflow/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      # 10. Upload APK
+      # 12. Upload APK
       - name: Upload FocusFlow APK
         uses: actions/upload-artifact@v4
         with:
