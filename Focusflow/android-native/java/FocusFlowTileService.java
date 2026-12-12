@@ -6,9 +6,6 @@ import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
-import androidx.annotation.RequiresApi;
-
-@RequiresApi(api = Build.VERSION_CODES.N)
 public class FocusFlowTileService extends TileService {
     @Override
     public void onStartListening() {
