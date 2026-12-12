@@ -57,6 +57,7 @@ import com.google.android.gms.common.api.ApiException;
 import org.json.JSONException;
 
 import java.io.ByteArrayOutputStream;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -74,9 +75,29 @@ import java.util.concurrent.Executor;
 )
 public class FocusFlowNativePlugin extends Plugin {
     public static final String SHIELD_PREFS = "FocusFlowShieldPrefs";
+    private static WeakReference<FocusFlowNativePlugin> instanceRef;
     private static String pendingAction = "";
     private static String pendingCompletedTaskId = "";
     private ArrayList<String> pendingBlockedWebsites = new ArrayList<>();
+
+    @Override
+    public void load() {
+        super.load();
+        instanceRef = new WeakReference<>(this);
+    }
+
+    public static void emitMediaUpdate() {
+        FocusFlowNativePlugin plugin = instanceRef != null ? instanceRef.get() : null;
+        if (plugin == null) return;
+        Activity act = plugin.getActivity();
+        if (act != null && plugin.getBridge() != null) {
+            act.runOnUiThread(() -> {
+                if (plugin.getBridge() != null) {
+                    plugin.getBridge().triggerWindowJSEvent("ff-native-media-update", "{}");
+                }
+            });
+        }
+    }
 
     public static void setPendingLaunch(String action, String taskId) {
         if (action != null && !action.isEmpty()) pendingAction = action;
@@ -462,6 +483,17 @@ public class FocusFlowNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setMediaVolume(PluginCall call) {
+        AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        if (am != null) {
+            int max = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+            int vol = Math.max(0, Math.min(max, call.getInt("volume", 0)));
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, vol, 0);
+        }
+        call.resolve(new JSObject().put("updated", true));
+    }
+
+    @PluginMethod
     public void getNowPlaying(PluginCall call) {
         boolean nlEnabled = isNotificationListenerEnabled();
         JSObject ret = new JSObject();
@@ -478,6 +510,12 @@ public class FocusFlowNativePlugin extends Plugin {
         ret.put("albumArt", "");
         ret.put("color1", "#181A20");
         ret.put("color2", "#090A0D");
+
+        AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        if (am != null) {
+            ret.put("volume", am.getStreamVolume(AudioManager.STREAM_MUSIC));
+            ret.put("maxVolume", Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)));
+        }
 
         MediaController picked = findActiveSpotifyController();
         if (picked != null) {
@@ -505,9 +543,9 @@ public class FocusFlowNativePlugin extends Plugin {
                     String[] colors = extractAmbientColors(art);
                     ret.put("color1", colors[0]);
                     ret.put("color2", colors[1]);
-                    Bitmap scaled = Bitmap.createScaledBitmap(art, 220, 220, true);
+                    Bitmap scaled = Bitmap.createScaledBitmap(art, 240, 240, true);
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                    scaled.compress(Bitmap.CompressFormat.JPEG, 82, baos);
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 84, baos);
                     ret.put("albumArt", "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP));
                 }
             }
