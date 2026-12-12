@@ -57,7 +57,7 @@ if (fs.existsSync(androidMain)) {
     fs.copyFileSync(manifestSrc, path.join(androidMain, 'AndroidManifest.xml'));
   }
 
-  // Ensure shortcuts strings exist in strings.xml and remove any duplicate files
+  // Ensure shortcuts strings exist in strings.xml and remove duplicate files
   const valuesDir = path.join(androidMain, 'res', 'values');
   if (fs.existsSync(valuesDir)) {
     const dupStrings = path.join(valuesDir, 'focusflow_strings.xml');
