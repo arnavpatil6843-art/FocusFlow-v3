@@ -1,4 +1,3 @@
-
 package com.focusflow.app;
 
 import android.app.Notification;
@@ -14,6 +13,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -22,7 +23,7 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -50,6 +51,8 @@ public class FocusFlowBlockerService extends Service {
             handler.postDelayed(this, 1800);
         }
     };
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -102,7 +105,9 @@ public class FocusFlowBlockerService extends Service {
             events.getNextEvent(ev);
             if (ev.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) topPkg = ev.getPackageName();
         }
-        if (topPkg == null || topPkg.equals(getPackageName())) {
+
+        if (topPkg == null) return;
+        if (topPkg.equals(getPackageName())) {
             removeOverlay();
             return;
         }
@@ -143,52 +148,118 @@ public class FocusFlowBlockerService extends Service {
         );
         params.gravity = Gravity.CENTER;
 
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER);
-        box.setPadding(72, 72, 72, 72);
-        box.setBackgroundColor(Color.parseColor("#F3EDE2"));
+        FrameLayout backdrop = new FrameLayout(this);
+        backdrop.setBackgroundColor(Color.parseColor("#EB101114"));
+        backdrop.setPadding(dp(24), dp(24), dp(24), dp(24));
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(dp(28), dp(32), dp(28), dp(28));
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(Color.parseColor("#18191D"));
+        cardBg.setCornerRadius(dp(28));
+        cardBg.setStroke(dp(1), Color.parseColor("#66C5A46D"));
+        card.setBackground(cardBg);
+
+        TextView badge = new TextView(this);
+        badge.setText("FOCUSFLOW SHIELD");
+        badge.setTextSize(11);
+        badge.setTypeface(Typeface.DEFAULT_BOLD);
+        badge.setLetterSpacing(0.14f);
+        badge.setTextColor(Color.parseColor("#C5A46D"));
+        badge.setPadding(dp(14), dp(6), dp(14), dp(6));
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(Color.parseColor("#26C5A46D"));
+        badgeBg.setCornerRadius(dp(99));
+        badgeBg.setStroke(1, Color.parseColor("#55C5A46D"));
+        badge.setBackground(badgeBg);
 
         TextView title = new TextView(this);
-        title.setText("FocusFlow Shield");
-        title.setTextSize(26);
-        title.setTextColor(Color.parseColor("#352E28"));
+        title.setText("Stay Aligned");
+        title.setTextSize(30);
+        title.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        title.setTextColor(Color.parseColor("#F5EFE6"));
         title.setGravity(Gravity.CENTER);
+        title.setPadding(0, dp(20), 0, dp(8));
+
+        TextView appPill = new TextView(this);
+        appPill.setText(blockedAppName + " is paused during Focus");
+        appPill.setTextSize(14);
+        appPill.setTypeface(Typeface.DEFAULT_BOLD);
+        appPill.setTextColor(Color.parseColor("#B7C5AA"));
+        appPill.setGravity(Gravity.CENTER);
+        appPill.setPadding(0, 0, 0, dp(14));
 
         TextView msg = new TextView(this);
-        msg.setText(blockedAppName + " is blocked during your focus session.\n\n" + warningMessage);
-        msg.setTextSize(16);
-        msg.setTextColor(Color.parseColor("#76685A"));
+        msg.setText(warningMessage);
+        msg.setTextSize(15);
+        msg.setTextColor(Color.parseColor("#CFC5B8"));
         msg.setGravity(Gravity.CENTER);
-        msg.setPadding(0, 32, 0, 48);
+        msg.setPadding(0, 0, 0, dp(28));
 
-        Button backBtn = new Button(this);
+        TextView backBtn = new TextView(this);
         backBtn.setText("Return to FocusFlow");
-        backBtn.setBackgroundColor(Color.parseColor("#C5A46D"));
-        backBtn.setTextColor(Color.WHITE);
+        backBtn.setTextSize(15);
+        backBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        backBtn.setTextColor(Color.parseColor("#FFFDF9"));
+        backBtn.setGravity(Gravity.CENTER);
+        backBtn.setPadding(dp(20), dp(15), dp(20), dp(15));
+        GradientDrawable primaryBg = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{ Color.parseColor("#C5A46D"), Color.parseColor("#8E9B80") }
+        );
+        primaryBg.setCornerRadius(dp(99));
+        backBtn.setBackground(primaryBg);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        btnLp.bottomMargin = dp(12);
+        backBtn.setLayoutParams(btnLp);
         backBtn.setOnClickListener(v -> {
             removeOverlay();
             Intent launch = new Intent(this, MainActivity.class);
+            launch.putExtra("ffAction", "go_study");
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(launch);
         });
 
-        box.addView(title);
-        box.addView(msg);
-        box.addView(backBtn);
+        card.addView(badge);
+        card.addView(title);
+        card.addView(appPill);
+        card.addView(msg);
+        card.addView(backBtn);
 
         if (!strictExit) {
-            Button exitBtn = new Button(this);
+            TextView exitBtn = new TextView(this);
             exitBtn.setText("Pause Shield");
+            exitBtn.setTextSize(14);
+            exitBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            exitBtn.setTextColor(Color.parseColor("#C4B7A6"));
+            exitBtn.setGravity(Gravity.CENTER);
+            exitBtn.setPadding(dp(18), dp(12), dp(18), dp(12));
+            GradientDrawable ghostBg = new GradientDrawable();
+            ghostBg.setColor(Color.parseColor("#1AFFFFFF"));
+            ghostBg.setCornerRadius(dp(99));
+            ghostBg.setStroke(1, Color.parseColor("#33FFFFFF"));
+            exitBtn.setBackground(ghostBg);
+            exitBtn.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ));
             exitBtn.setOnClickListener(v -> {
                 getSharedPreferences(FocusFlowNativePlugin.SHIELD_PREFS, MODE_PRIVATE).edit().putBoolean("active", false).apply();
                 removeOverlay();
                 stopSelf();
             });
-            box.addView(exitBtn);
+            card.addView(exitBtn);
         }
 
-        overlayView = box;
+        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER
+        );
+        backdrop.addView(card, cardLp);
+
+        overlayView = backdrop;
         try { windowManager.addView(overlayView, params); } catch (Exception ignored) { overlayView = null; }
     }
 
