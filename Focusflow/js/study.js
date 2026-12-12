@@ -11,76 +11,43 @@
   let isSeeking = false;
   let isAdjustingVolume = false;
   let mediaListenerBound = false;
-  let previousTrack = null; // Stores real previously played track artwork from this session
-  let galleryFocus = 0;     // -1 = inspect left card, 0 = center current track, 1 = inspect right card
+  let previousTrack = null;
+  let galleryFocus = 0;
 
   let lastNowPlaying = {
-    listenerEnabled: true,
-    active: false,
-    title: '',
-    artist: '',
-    album: '',
-    durationMs: 0,
-    positionMs: 0,
-    canSeek: false,
-    audioDevice: 'Phone Speaker',
-    volume: 8,
-    maxVolume: 15,
-    packageName: '',
-    albumArt: '',
-    color1: '#1C1E24',
-    color2: '#0C0D10'
+    listenerEnabled: true, active: false, title: '', artist: '', album: '',
+    durationMs: 0, positionMs: 0, canSeek: false, audioDevice: 'Phone Speaker',
+    volume: 8, maxVolume: 15, packageName: '', albumArt: '',
+    nextTitle: '', nextArt: '', color1: '#1C1E24', color2: '#0C0D10'
   };
 
   const VOLUME_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
 
   function formatMMSS(sec) {
     const s = Math.max(0, Math.floor(sec));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   }
-
-  function formatMs(ms) {
-    return formatMMSS(Math.floor(Math.max(0, Number(ms || 0)) / 1000));
-  }
-
-  function formatClockNow() {
-    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  }
+  function formatMs(ms) { return formatMMSS(Math.floor(Math.max(0, Number(ms || 0)) / 1000)); }
+  function formatClockNow() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
 
   function getTodayStudyStats() {
-    const st = FF.Storage.getState();
-    const today = FF.Utils.todayStr();
-    const sessions = st.study?.sessions || [];
-    const todaySessions = sessions.filter((s) => s.date === today);
-    const totalMins = todaySessions.reduce((acc, s) => acc + Number(s.durationMinutes || 0), 0);
+    const st = FF.Storage.getState(), today = FF.Utils.todayStr(), sessions = st.study?.sessions || [];
+    const totalMins = sessions.filter((s) => s.date === today).reduce((a, b) => a + Number(b.durationMinutes || 0), 0);
     const targetMins = Number(st.study?.dailyTargetMinutes || 360);
-    const remainingMins = Math.max(0, targetMins - totalMins);
     let activeDays = 0;
-    for (let i = 0; i < 7; i++) {
-      if (sessions.some((s) => s.date === FF.Utils.addDays(today, -i))) activeDays++;
-    }
-    return { totalMins, targetMins, remainingMins, sessionsCount: todaySessions.length, consistencyPct: Math.round((activeDays / 7) * 100) };
+    for (let i = 0; i < 7; i++) if (sessions.some((s) => s.date === FF.Utils.addDays(today, -i))) activeDays++;
+    return { totalMins, targetMins, remainingMins: Math.max(0, targetMins - totalMins), sessionsCount: sessions.filter((s) => s.date === today).length, consistencyPct: Math.round((activeDays / 7) * 100) };
   }
 
   function syncNativeFocusShield(st) {
     if (!FF.Native?.isNativeAndroid()) return;
-    const t = st.study.timer;
-    const dist = st.study.distraction || {};
-    if (t.status === 'running' && t.phase === 'study' && (dist.appBlockingEnabled || dist.websiteBlockingEnabled)) {
-      FF.Native.startFocusBlocker(dist);
-    } else {
-      FF.Native.stopFocusBlocker();
-    }
+    const t = st.study.timer, dist = st.study.distraction || {};
+    if (t.status === 'running' && t.phase === 'study' && (dist.appBlockingEnabled || dist.websiteBlockingEnabled)) FF.Native.startFocusBlocker(dist);
+    else FF.Native.stopFocusBlocker();
   }
 
-  async function acquireWakeLock() {
-    try { if ('wakeLock' in navigator && !wakeLockSentinel) wakeLockSentinel = await navigator.wakeLock.request('screen'); } catch (_) {}
-  }
-  function releaseWakeLock() {
-    try { if (wakeLockSentinel) { wakeLockSentinel.release(); wakeLockSentinel = null; } } catch (_) {}
-  }
+  async function acquireWakeLock() { try { if ('wakeLock' in navigator && !wakeLockSentinel) wakeLockSentinel = await navigator.wakeLock.request('screen'); } catch (_) {} }
+  function releaseWakeLock() { try { if (wakeLockSentinel) { wakeLockSentinel.release(); wakeLockSentinel = null; } } catch (_) {} }
 
   function ensureMediaPushListener() {
     if (mediaListenerBound) return;
@@ -101,27 +68,35 @@
     overlay.style.setProperty('--sp-c1', lastNowPlaying.color1 || '#1C1E24');
     overlay.style.setProperty('--sp-c2', lastNowPlaying.color2 || '#0C0D10');
 
-    const amb = overlay.querySelector('.standby-sp-ambient');
     const reduced = Boolean(FF.Storage.getState().settings?.reducedMotion);
+    const amb = overlay.querySelector('.standby-sp-ambient');
     if (amb) amb.classList.toggle('is-playing', Boolean(lastNowPlaying.active && !reduced));
+
+    const artBg = overlay.querySelector('#sb-sp-art-bg');
+    if (artBg) {
+      if (lastNowPlaying.albumArt) {
+        artBg.style.backgroundImage = `url("${lastNowPlaying.albumArt}")`;
+        artBg.classList.add('has-art');
+      } else {
+        artBg.style.backgroundImage = 'none';
+        artBg.classList.remove('has-art');
+      }
+    }
 
     const l1Art = overlay.querySelector('.sp-l1-art');
     if (l1Art) l1Art.classList.toggle('floating', Boolean(lastNowPlaying.active && !reduced));
 
-    const titleEl = overlay.querySelector('#sb-np-title');
-    const subEl = overlay.querySelector('#sb-np-sub');
-    const albumEl = overlay.querySelector('#sb-np-album');
-    const artEl = overlay.querySelector('#sb-np-art');
-    const prevArtEl = overlay.querySelector('#sb-gal-prev-art');
-    const playBtn = overlay.querySelector('#sb-playpause-btn');
-    const posEl = overlay.querySelector('#sb-pos-time');
-    const durEl = overlay.querySelector('#sb-dur-time');
-    const seekEl = overlay.querySelector('#sb-seek-range');
-    const fillEl = overlay.querySelector('#sb-prog-fill');
-    const volEl = overlay.querySelector('#sb-vol-range');
-    const devEl = overlay.querySelector('#sb-audio-dev');
-    const devDot = overlay.querySelector('#sb-dev-dot');
-    const permEl = overlay.querySelector('#sb-np-perm-hint');
+    const vinylDisc = overlay.querySelector('#sb-vinyl-disc');
+    if (vinylDisc) vinylDisc.classList.toggle('spinning', Boolean(lastNowPlaying.active && !reduced));
+    const tonearm = overlay.querySelector('#sb-tonearm');
+    if (tonearm) tonearm.classList.toggle('engaged', Boolean(lastNowPlaying.active));
+
+    const titleEl = overlay.querySelector('#sb-np-title'), subEl = overlay.querySelector('#sb-np-sub'), albumEl = overlay.querySelector('#sb-np-album');
+    const artEl = overlay.querySelector('#sb-np-art'), vinylLbl = overlay.querySelector('#sb-vinyl-label'), posterEl = overlay.querySelector('#sb-cinema-poster'), bladeEl = overlay.querySelector('#sb-blade-img');
+    const prevArtEl = overlay.querySelector('#sb-gal-prev-art'), nextArtEl = overlay.querySelector('#sb-gal-next-art');
+    const playBtn = overlay.querySelector('#sb-playpause-btn'), posEl = overlay.querySelector('#sb-pos-time'), durEl = overlay.querySelector('#sb-dur-time');
+    const seekEl = overlay.querySelector('#sb-seek-range'), fillEl = overlay.querySelector('#sb-prog-fill'), orbitArc = overlay.querySelector('#sb-orbit-arc');
+    const volEl = overlay.querySelector('#sb-vol-range'), devEl = overlay.querySelector('#sb-audio-dev'), devDot = overlay.querySelector('#sb-dev-dot'), permEl = overlay.querySelector('#sb-np-perm-hint');
 
     const hasTrack = Boolean(lastNowPlaying.title);
     if (titleEl) titleEl.textContent = lastNowPlaying.title || 'Spotify Idle';
@@ -136,16 +111,27 @@
     }
 
     const artSig = lastNowPlaying.albumArt ? `${lastNowPlaying.title}_${lastNowPlaying.albumArt.length}` : 'none';
-    if (artEl && artEl.dataset.artSig !== artSig) {
-      artEl.dataset.artSig = artSig;
-      artEl.innerHTML = lastNowPlaying.albumArt ? `<img src="${lastNowPlaying.albumArt}" alt="Album artwork">` : artFallbackHtml(32);
-    }
+    [artEl, vinylLbl].forEach((el) => {
+      if (el && el.dataset.artSig !== artSig) {
+        el.dataset.artSig = artSig;
+        el.innerHTML = lastNowPlaying.albumArt ? `<img src="${lastNowPlaying.albumArt}" alt="Album artwork">` : artFallbackHtml(el === vinylLbl ? 18 : 30);
+      }
+    });
+    if (posterEl) { if (lastNowPlaying.albumArt) { posterEl.src = lastNowPlaying.albumArt; posterEl.style.display = 'block'; } else posterEl.style.display = 'none'; }
+    if (bladeEl) { if (lastNowPlaying.albumArt) { bladeEl.src = lastNowPlaying.albumArt; bladeEl.style.display = 'block'; } else bladeEl.style.display = 'none'; }
 
     if (prevArtEl) {
       const pSig = previousTrack?.albumArt ? previousTrack.title : 'none';
       if (prevArtEl.dataset.artSig !== pSig) {
         prevArtEl.dataset.artSig = pSig;
-        prevArtEl.innerHTML = previousTrack?.albumArt ? `<img src="${previousTrack.albumArt}" alt="Previous artwork">` : artFallbackHtml(22);
+        prevArtEl.innerHTML = previousTrack?.albumArt ? `<img src="${previousTrack.albumArt}" alt="Previous artwork">` : artFallbackHtml(20);
+      }
+    }
+    if (nextArtEl) {
+      const nSig = lastNowPlaying.nextArt ? lastNowPlaying.nextTitle : 'none';
+      if (nextArtEl.dataset.artSig !== nSig) {
+        nextArtEl.dataset.artSig = nSig;
+        nextArtEl.innerHTML = lastNowPlaying.nextArt ? `<img src="${lastNowPlaying.nextArt}" alt="Next artwork">` : artFallbackHtml(20);
       }
     }
 
@@ -164,9 +150,13 @@
     if (posEl) posEl.textContent = formatMs(pos);
     if (durEl) durEl.textContent = formatMs(dur);
     if (fillEl) fillEl.style.width = `${pct}%`;
+    if (orbitArc) {
+      const circ = 2 * Math.PI * 56;
+      orbitArc.setAttribute('stroke-dasharray', String(circ.toFixed(1)));
+      orbitArc.setAttribute('stroke-dashoffset', String((circ - (pct / 100) * circ).toFixed(1)));
+    }
     if (seekEl && !isSeeking) {
-      seekEl.max = String(dur || 100);
-      seekEl.value = String(dur > 0 ? pos : 0);
+      seekEl.max = String(dur || 100); seekEl.value = String(dur > 0 ? pos : 0);
       seekEl.disabled = !(lastNowPlaying.canSeek && dur > 0);
     }
     if (volEl && !isAdjustingVolume && typeof lastNowPlaying.volume === 'number') {
@@ -191,206 +181,198 @@
   }
 
   function buildProgressHtml(thin = false) {
-    const dur = Math.max(0, lastNowPlaying.durationMs || 0);
-    const pos = Math.max(0, lastNowPlaying.positionMs || 0);
+    const dur = Math.max(0, lastNowPlaying.durationMs || 0), pos = Math.max(0, lastNowPlaying.positionMs || 0);
     const pct = dur > 0 ? Math.min(100, Math.round((pos / dur) * 100)) : 0;
-    const heightStyle = thin ? 'height:2.5px;' : 'height:4px;';
+    const hStyle = thin ? 'height:2.5px;' : 'height:4px;';
     if (lastNowPlaying.canSeek && dur > 0) {
-      return `
-        <div class="sp-prog-row">
-          <span id="sb-pos-time">${formatMs(pos)}</span>
-          <input type="range" id="sb-seek-range" class="sp-seek-input" style="${heightStyle}" min="0" max="${dur}" value="${pos}" aria-label="Seek track">
-          <span id="sb-dur-time">${formatMs(dur)}</span>
-        </div>
-      `;
+      return `<div class="sp-prog-row"><span id="sb-pos-time">${formatMs(pos)}</span><input type="range" id="sb-seek-range" class="sp-seek-input" style="${hStyle}" min="0" max="${dur}" value="${pos}" aria-label="Seek track"><span id="sb-dur-time">${formatMs(dur)}</span></div>`;
     }
-    return `
-      <div class="sp-prog-row">
-        <span id="sb-pos-time">${formatMs(pos)}</span>
-        <div class="standby-mono-track" style="flex:1;${heightStyle}"><div id="sb-prog-fill" class="standby-mono-fill" style="width:${pct}%;"></div></div>
-        <span id="sb-dur-time">${formatMs(dur)}</span>
-      </div>
-    `;
+    return `<div class="sp-prog-row"><span id="sb-pos-time">${formatMs(pos)}</span><div class="standby-mono-track" style="flex:1;${hStyle}"><div id="sb-prog-fill" class="standby-mono-fill" style="width:${pct}%;"></div></div><span id="sb-dur-time">${formatMs(dur)}</span></div>`;
   }
 
   function buildControlsHtml() {
-    return `
-      <div class="sp-ctrl-row">
-        <button type="button" class="sp-cbtn" id="sb-prev-btn" aria-label="Previous">${FF.Icons.prev}</button>
-        <button type="button" class="sp-cbtn main" id="sb-playpause-btn" data-icon-state="${lastNowPlaying.active ? 'pause' : 'play'}" aria-label="Play or Pause">${lastNowPlaying.active ? FF.Icons.pause : FF.Icons.play}</button>
-        <button type="button" class="sp-cbtn" id="sb-next-btn" aria-label="Next">${FF.Icons.next}</button>
-      </div>
-    `;
+    return `<div class="sp-ctrl-row"><button type="button" class="sp-cbtn" id="sb-prev-btn" aria-label="Previous">${FF.Icons.prev}</button><button type="button" class="sp-cbtn main" id="sb-playpause-btn" data-icon-state="${lastNowPlaying.active ? 'pause' : 'play'}" aria-label="Play or Pause">${lastNowPlaying.active ? FF.Icons.pause : FF.Icons.play}</button><button type="button" class="sp-cbtn" id="sb-next-btn" aria-label="Next">${FF.Icons.next}</button></div>`;
   }
 
   function buildVolumeSliderHtml() {
-    const maxV = Math.max(1, lastNowPlaying.maxVolume || 15);
-    const curV = Math.min(maxV, Math.max(0, Number(lastNowPlaying.volume ?? 8)));
-    return `
-      <div class="flex-center" style="gap:0.45rem;width:100%;">
-        <span style="opacity:0.72;display:flex;">${VOLUME_SVG}</span>
-        <input type="range" id="sb-vol-range" class="sp-seek-input" min="0" max="${maxV}" value="${curV}" aria-label="Media Volume">
-      </div>
-    `;
+    const maxV = Math.max(1, lastNowPlaying.maxVolume || 15), curV = Math.min(maxV, Math.max(0, Number(lastNowPlaying.volume ?? 8)));
+    return `<div class="flex-center" style="gap:0.45rem;width:100%;"><span style="opacity:0.75;display:flex;">${VOLUME_SVG}</span><input type="range" id="sb-vol-range" class="sp-seek-input" min="0" max="${maxV}" value="${curV}" aria-label="Media Volume"></div>`;
   }
 
   function buildSpotifyLayoutHtml(layoutId) {
     const title = FF.Utils.escapeHtml(lastNowPlaying.title || 'Spotify Idle');
     const artist = FF.Utils.escapeHtml(lastNowPlaying.artist || (lastNowPlaying.title ? 'Playing on Spotify' : 'Open Spotify or press Play'));
     const album = FF.Utils.escapeHtml(lastNowPlaying.album || '');
-    const subJoined = [lastNowPlaying.artist, lastNowPlaying.album].filter(Boolean).join(' • ');
-    const sub = FF.Utils.escapeHtml(subJoined || 'Open Spotify or press Play');
-    const artHtml = lastNowPlaying.albumArt ? `<img src="${lastNowPlaying.albumArt}" alt="Album artwork">` : artFallbackHtml(32);
+    const sub = FF.Utils.escapeHtml([lastNowPlaying.artist, lastNowPlaying.album].filter(Boolean).join(' • ') || 'Open Spotify or press Play');
+    const artHtml = lastNowPlaying.albumArt ? `<img src="${lastNowPlaying.albumArt}" alt="Album artwork">` : artFallbackHtml(30);
     const artSig = lastNowPlaying.albumArt ? `${lastNowPlaying.title}_${lastNowPlaying.albumArt.length}` : 'none';
     const dev = FF.Utils.escapeHtml(lastNowPlaying.audioDevice || 'Phone Speaker');
     const reduced = Boolean(FF.Storage.getState().settings?.reducedMotion);
 
-    // LAYOUT 1: FLOATING SPATIAL PLAYER (Vision Pro-inspired hero artwork, zero boxy card)
+    // 1. FLOATING SPATIAL PLAYER
     if (layoutId === 1) {
       return `
         <div class="sp-l1-stage">
-          <div class="sp-l1-hero">
-            <div class="sp-l1-halo"></div>
-            <div class="sp-art-box sp-l1-art ${lastNowPlaying.active && !reduced ? 'floating' : ''}" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div>
-          </div>
-          <div class="sp-l1-dock">
-            <div>
-              <div class="sp-title" id="sb-np-title">${title}</div>
-              <div class="sp-sub" id="sb-np-sub">${sub}</div>
-            </div>
-            ${buildProgressHtml(true)}
-            ${buildControlsHtml()}
-          </div>
-        </div>
-      `;
+          <div class="sp-l1-hero"><div class="sp-l1-halo"></div><div class="sp-art-box sp-l1-art ${lastNowPlaying.active && !reduced ? 'floating' : ''}" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div></div>
+          <div class="sp-l1-dock"><div><div class="sp-title" id="sb-np-title">${title}</div><div class="sp-sub" id="sb-np-sub">${sub}</div></div>${buildProgressHtml(true)}${buildControlsHtml()}</div>
+        </div>`;
     }
-
-    // LAYOUT 2: GROOVESYNC — SPATIAL MUSIC INTERFACE (Staggered floating layers + separate control capsule)
+    // 2. GROOVESYNC — SPATIAL MUSIC INTERFACE
     if (layoutId === 2) {
       return `
         <div class="sp-l2-stage">
           <div class="sp-l2-comp">
             <div class="sp-art-box sp-l2-art" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div>
-            <div class="sp-l2-info-float">
-              <div class="sp-title" id="sb-np-title">${title}</div>
-              <div class="sp-sub" id="sb-np-sub">${artist}</div>
-              <div class="sp-sub" id="sb-np-album" style="font-size:0.72rem;opacity:0.7;">${album}</div>
-            </div>
+            <div class="sp-l2-info-float"><div class="sp-title" id="sb-np-title">${title}</div><div class="sp-sub" id="sb-np-sub">${artist}</div><div class="sp-sub" id="sb-np-album" style="font-size:0.72rem;opacity:0.7;">${album}</div></div>
           </div>
           ${buildProgressHtml(true)}
           <div class="sp-l2-ctrl-capsule">${buildControlsHtml()}</div>
-        </div>
-      `;
+        </div>`;
     }
-
-    // LAYOUT 3: FLOATING GLASS ECOSYSTEM (Independent floating glass modules)
+    // 3. FLOATING GLASS ECOSYSTEM
     if (layoutId === 3) {
       return `
         <div class="sp-l3-grid">
           <div class="sp-l3-top">
             <div class="sp-art-box sp-l3-art" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div>
-            <div class="sp-glass-mod" style="display:flex;flex-direction:column;justify-content:center;min-width:0;">
-              <div class="sp-title" id="sb-np-title">${title}</div>
-              <div class="sp-sub" id="sb-np-sub" style="margin-top:0.2rem;">${artist}</div>
-              <div class="sp-sub" id="sb-np-album" style="font-size:0.72rem;opacity:0.7;">${album}</div>
-            </div>
+            <div class="sp-glass-mod" style="display:flex;flex-direction:column;justify-content:center;min-width:0;"><div class="sp-title" id="sb-np-title">${title}</div><div class="sp-sub" id="sb-np-sub" style="margin-top:0.2rem;">${artist}</div><div class="sp-sub" id="sb-np-album" style="font-size:0.72rem;opacity:0.7;">${album}</div></div>
           </div>
-          <div class="sp-glass-mod" style="padding:0.48rem 0.8rem;">${buildProgressHtml(false)}</div>
+          <div class="sp-glass-mod" style="padding:0.46rem 0.78rem;">${buildProgressHtml(false)}</div>
           <div class="sp-l3-bottom">
-            <div class="sp-glass-mod" style="padding:0.4rem 0.7rem;">${buildControlsHtml()}</div>
-            <div class="sp-glass-mod stack-sm" style="gap:0.35rem;padding:0.5rem 0.75rem;min-width:0;">
-              <div class="sp-sub" style="font-size:0.7rem;" id="sb-audio-dev">${dev}</div>
-              ${buildVolumeSliderHtml()}
-            </div>
+            <div class="sp-glass-mod" style="padding:0.38rem 0.65rem;">${buildControlsHtml()}</div>
+            <div class="sp-glass-mod stack-sm" style="gap:0.32rem;padding:0.48rem 0.72rem;min-width:0;"><div class="sp-sub" style="font-size:0.7rem;" id="sb-audio-dev">${dev}</div>${buildVolumeSliderHtml()}</div>
           </div>
-        </div>
-      `;
+        </div>`;
     }
-
-    // LAYOUT 4: FLOATING ALBUM GALLERY (3D Perspective Carousel using Real Art Only)
+    // 4. FLOATING ALBUM GALLERY
     if (layoutId === 4) {
-      const leftCls = galleryFocus === -1 ? 'pos-center' : galleryFocus === 1 ? 'pos-left' : 'pos-left';
+      const leftCls = galleryFocus === -1 ? 'pos-center' : 'pos-left';
       const centerCls = galleryFocus === 0 ? 'pos-center' : galleryFocus === -1 ? 'pos-right' : 'pos-left';
       const rightCls = galleryFocus === 1 ? 'pos-center' : 'pos-right';
-      const prevArtHtml = previousTrack?.albumArt ? `<img src="${previousTrack.albumArt}" alt="Previous album">` : artFallbackHtml(22);
-
+      const prevArtHtml = previousTrack?.albumArt ? `<img src="${previousTrack.albumArt}" alt="Previous album">` : artFallbackHtml(20);
+      const nextArtHtml = lastNowPlaying.nextArt ? `<img src="${lastNowPlaying.nextArt}" alt="Next album">` : artFallbackHtml(20);
       return `
         <div class="sp-l4-stage">
           <div class="sp-l4-carousel">
-            <div class="sp-l4-card ${leftCls}" id="sb-gal-left" title="${previousTrack ? FF.Utils.escapeHtml(previousTrack.title) : 'Previous session art'}">
-              <div id="sb-gal-prev-art" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;" data-art-sig="${previousTrack?.albumArt ? previousTrack.title : 'none'}">${prevArtHtml}</div>
-            </div>
-            <div class="sp-l4-card ${centerCls}" id="sb-gal-center">
-              <div id="sb-np-art" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;" data-art-sig="${artSig}">${artHtml}</div>
-            </div>
-            <div class="sp-l4-card ${rightCls}" id="sb-gal-right" style="background:radial-gradient(circle at 40% 35%, var(--sp-c1), rgba(14,15,18,0.9));">
-              <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;opacity:0.28;">${FF.Icons.spotify}</div>
-            </div>
+            <div class="sp-l4-card ${leftCls}" id="sb-gal-left"><div id="sb-gal-prev-art" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;" data-art-sig="${previousTrack?.albumArt ? previousTrack.title : 'none'}">${prevArtHtml}</div></div>
+            <div class="sp-l4-card ${centerCls}" id="sb-gal-center"><div id="sb-np-art" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;" data-art-sig="${artSig}">${artHtml}</div></div>
+            <div class="sp-l4-card ${rightCls}" id="sb-gal-right" style="background:radial-gradient(circle at 40% 35%, var(--sp-c1), rgba(14,15,18,0.88));"><div id="sb-gal-next-art" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;" data-art-sig="${lastNowPlaying.nextArt ? lastNowPlaying.nextTitle : 'none'}">${nextArtHtml}</div></div>
           </div>
-          <div style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:0.45rem;">
-            <div>
-              <div class="sp-title" id="sb-np-title">${title}</div>
-              <div class="sp-sub" id="sb-np-sub">${sub}</div>
-            </div>
-            ${buildProgressHtml(true)}
-            ${buildControlsHtml()}
-          </div>
-        </div>
-      `;
+          <div style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:0.42rem;"><div><div class="sp-title" id="sb-np-title">${title}</div><div class="sp-sub" id="sb-np-sub">${sub}</div></div>${buildProgressHtml(true)}${buildControlsHtml()}</div>
+        </div>`;
     }
-
-    // LAYOUT 5: GLASS COMMAND DECK (Modular Futuristic Console)
+    // 5. VINYL TURNTABLE PRO (Spinning Vinyl + Engaging Metallic Tonearm)
+    if (layoutId === 5) {
+      return `
+        <div class="sp-l5-vinyl-stage">
+          <div class="sp-vinyl-deck">
+            <div class="sp-art-box sp-vinyl-sleeve" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div>
+            <div class="sp-vinyl-disc ${lastNowPlaying.active && !reduced ? 'spinning' : ''}" id="sb-vinyl-disc">
+              <div class="sp-vinyl-label" id="sb-vinyl-label" data-art-sig="${artSig}">${lastNowPlaying.albumArt ? `<img src="${lastNowPlaying.albumArt}" alt="Label">` : artFallbackHtml(18)}<span class="sp-vinyl-spindle"></span></div>
+            </div>
+            <div class="sp-tonearm ${lastNowPlaying.active ? 'engaged' : ''}" id="sb-tonearm"></div>
+          </div>
+          <div style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:0.42rem;"><div><div class="sp-title" id="sb-np-title">${title}</div><div class="sp-sub" id="sb-np-sub">${sub}</div></div>${buildProgressHtml(true)}${buildControlsHtml()}</div>
+        </div>`;
+    }
+    // 6. CINEMA LETTERBOX STAGE
+    if (layoutId === 6) {
+      return `
+        <div class="sp-l6-cinema">
+          <div class="sp-l6-frame">
+            <img id="sb-cinema-poster" class="sp-l6-poster" src="${lastNowPlaying.albumArt || ''}" style="${lastNowPlaying.albumArt ? '' : 'display:none;'}" alt="Cinema cover">
+            <div class="sp-l6-sheen"></div>
+            <div class="sp-l6-meta"><div class="sp-title" id="sb-np-title">${title}</div><div class="sp-sub" id="sb-np-sub">${sub}</div></div>
+          </div>
+          ${buildProgressHtml(true)}
+          ${buildControlsHtml()}
+        </div>`;
+    }
+    // 7. ORBITAL LIQUID CORE (Live SVG Circular Progress Arc Around Art)
+    if (layoutId === 7) {
+      const dur = Math.max(0, lastNowPlaying.durationMs || 0), pos = Math.max(0, lastNowPlaying.positionMs || 0);
+      const pct = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0, circ = 2 * Math.PI * 56, offset = circ - (pct / 100) * circ;
+      return `
+        <div class="sp-l7-orbital">
+          <div class="sp-orbit-wrap">
+            <svg class="sp-orbit-svg" viewBox="0 0 124 124"><circle cx="62" cy="62" r="56" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.5"/><circle id="sb-orbit-arc" cx="62" cy="62" r="56" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/></svg>
+            <div class="sp-art-box sp-orbit-art" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div>
+          </div>
+          <div style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:0.42rem;"><div><div class="sp-title" id="sb-np-title">${title}</div><div class="sp-sub" id="sb-np-sub">${sub}</div></div>${buildProgressHtml(true)}${buildControlsHtml()}</div>
+        </div>`;
+    }
+    // 8. MONOLITH SPLIT BLADE
+    if (layoutId === 8) {
+      return `
+        <div class="sp-l8-blade">
+          <div class="sp-l8-left"><img id="sb-blade-img" src="${lastNowPlaying.albumArt || ''}" style="${lastNowPlaying.albumArt ? '' : 'display:none;'}" alt="Album blade"><div class="sp-l8-fade"></div></div>
+          <div class="sp-l8-right">
+            <div style="padding-right:2rem;margin-top:0.2rem;"><div class="sp-title" id="sb-np-title">${title}</div><div class="sp-sub" id="sb-np-sub" style="margin-top:0.2rem;">${artist}</div><div class="sp-sub" id="sb-np-album" style="font-size:0.72rem;opacity:0.65;">${album}</div></div>
+            <div class="stack-sm" style="gap:0.45rem;">${buildProgressHtml(true)}${buildControlsHtml()}<div class="sp-glass-mod" style="padding:0.4rem 0.65rem;">${buildVolumeSliderHtml()}</div></div>
+          </div>
+        </div>`;
+    }
+    // 9. HOLOGRAPHIC PRISM DECK
+    if (layoutId === 9) {
+      return `
+        <div class="sp-l9-prism">
+          <div class="sp-prism-stack">
+            <div class="sp-prism-echo e1"></div><div class="sp-prism-echo e2"></div>
+            <div class="sp-art-box" id="sb-np-art" data-art-sig="${artSig}" style="width:100%;height:100%;position:relative;z-index:2;border-radius:20px;">${artHtml}</div>
+          </div>
+          <div class="sp-glass-mod" style="width:100%;display:flex;flex-direction:column;gap:0.42rem;"><div><div class="sp-title" id="sb-np-title">${title}</div><div class="sp-sub" id="sb-np-sub">${sub}</div></div>${buildProgressHtml(true)}${buildControlsHtml()}</div>
+        </div>`;
+    }
+    // 10. KINETIC STUDIO CONSOLE
     return `
-      <div class="sp-l5-deck">
-        <div class="sp-l5-top">
-          <div class="sp-art-box sp-l5-art" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div>
+      <div class="sp-l10-console">
+        <div class="sp-l10-top">
+          <div class="sp-art-box sp-l10-art" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div>
           <div class="sp-glass-mod" style="min-width:0;">
             <div class="sp-title" id="sb-np-title">${title}</div>
             <div class="sp-sub" id="sb-np-sub">${artist}</div>
-            <div class="flex-between" style="margin-top:0.28rem;">
-              <span class="sp-sub" style="font-size:0.72rem;"><span id="sb-dev-dot" class="sp-dev-dot ${lastNowPlaying.active ? 'live' : ''}"></span><span id="sb-audio-dev">${dev}</span></span>
-              <button type="button" class="standby-btn" id="sb-open-spotify" style="padding:0.18rem 0.6rem;font-size:0.7rem;">Spotify</button>
-            </div>
+            <div class="flex-between" style="margin-top:0.25rem;"><span class="sp-sub" style="font-size:0.7rem;"><span id="sb-dev-dot" class="sp-dev-dot ${lastNowPlaying.active ? 'live' : ''}"></span><span id="sb-audio-dev">${dev}</span></span><button type="button" class="standby-btn" id="sb-open-spotify" style="padding:0.18rem 0.58rem;font-size:0.68rem;">Spotify</button></div>
           </div>
         </div>
-        <div class="sp-glass-mod" style="padding:0.48rem 0.78rem;">${buildProgressHtml(false)}</div>
-        <div class="sp-l5-bottom">
+        <div class="sp-glass-mod" style="padding:0.46rem 0.78rem;">${buildProgressHtml(false)}</div>
+        <div class="sp-l10-bottom">
           <div class="sp-glass-mod" style="display:flex;align-items:center;justify-content:center;">${buildControlsHtml()}</div>
-          <div class="sp-glass-mod" style="display:flex;flex-direction:column;justify-content:center;gap:0.35rem;">
-            <span style="font-size:0.68rem;letter-spacing:0.1em;color:rgba(255,255,255,0.52);font-weight:700;">OUTPUT VOLUME</span>
-            ${buildVolumeSliderHtml()}
-          </div>
+          <div class="sp-glass-mod" style="display:flex;flex-direction:column;justify-content:center;gap:0.32rem;"><span style="font-size:0.64rem;letter-spacing:0.1em;color:rgba(255,255,255,0.55);font-weight:700;">VOLUME</span>${buildVolumeSliderHtml()}</div>
         </div>
-      </div>
-    `;
+      </div>`;
   }
 
   function buildDrawerHtml(currentLayout) {
     if (!standbyDrawerOpen) return '';
     const layouts = [
-      { id: 1, name: 'Floating Spatial Player', prev: '<i style="width:18px;height:18px;border-radius:6px;"></i>' },
-      { id: 2, name: 'GrooveSync — Spatial Music Interface', prev: '<i style="width:14px;height:16px;"></i><i style="width:20px;height:10px;margin-top:8px;"></i>' },
-      { id: 3, name: 'Floating Glass Ecosystem', prev: '<i style="width:12px;height:16px;"></i><i style="flex:1;height:16px;"></i>' },
-      { id: 4, name: 'Floating Album Gallery', prev: '<i style="width:10px;height:14px;opacity:0.45;"></i><i style="width:16px;height:18px;"></i><i style="width:10px;height:14px;opacity:0.45;"></i>' },
-      { id: 5, name: 'Glass Command Deck', prev: '<i style="width:14px;height:14px;"></i><i style="flex:1;height:14px;"></i><i style="width:12px;height:14px;"></i>' }
+      { id: 1, name: 'Floating Spatial Player', prev: '<i style="width:16px;height:16px;border-radius:5px;"></i>' },
+      { id: 2, name: 'GrooveSync Spatial', prev: '<i style="width:12px;height:14px;"></i><i style="width:18px;height:9px;margin-top:6px;"></i>' },
+      { id: 3, name: 'Floating Glass Ecosystem', prev: '<i style="width:10px;height:14px;"></i><i style="flex:1;height:14px;"></i>' },
+      { id: 4, name: 'Floating Album Gallery', prev: '<i style="width:8px;height:12px;opacity:0.45;"></i><i style="width:14px;height:16px;"></i><i style="width:8px;height:12px;opacity:0.45;"></i>' },
+      { id: 5, name: 'Vinyl Turntable Pro', prev: '<i style="width:14px;height:14px;"></i><i style="width:14px;height:14px;border-radius:50%;"></i>' },
+      { id: 6, name: 'Cinema Letterbox Stage', prev: '<i style="flex:1;height:16px;border-radius:4px;"></i>' },
+      { id: 7, name: 'Orbital Liquid Core', prev: '<i style="width:16px;height:16px;border-radius:50%;border:2px solid #fff;"></i>' },
+      { id: 8, name: 'Monolith Split Blade', prev: '<i style="width:16px;height:20px;"></i><i style="flex:1;height:12px;"></i>' },
+      { id: 9, name: 'Holographic Prism Deck', prev: '<i style="width:16px;height:16px;transform:rotate(-8deg);"></i>' },
+      { id: 10, name: 'Kinetic Studio Console', prev: '<i style="width:12px;height:14px;"></i><i style="flex:1;height:14px;"></i><i style="width:10px;height:14px;"></i>' }
     ];
     return `
       <div class="standby-settings-drawer" id="sb-settings-drawer">
         <div class="flex-between">
-          <strong style="font-size:0.88rem;color:#FFFFFF;">Spotify StandBy Layout</strong>
-          <button type="button" class="standby-btn" style="padding:0.22rem 0.62rem;font-size:0.75rem;" id="sb-drawer-close" aria-label="Close layout settings">&times;</button>
+          <strong style="font-size:0.86rem;color:#FFFFFF;">Spotify StandBy Layout (10 Styles)</strong>
+          <button type="button" class="standby-btn" style="padding:0.2rem 0.62rem;font-size:0.74rem;" id="sb-drawer-close" aria-label="Close layout settings">&times;</button>
         </div>
         <div class="standby-layout-grid">
           ${layouts.map((l) => `
-            <button type="button" class="standby-layout-opt ${currentLayout === l.id ? 'active' : ''}" data-sb-layout="${l.id}" style="${l.id === 5 ? 'grid-column:span 2;' : ''}">
+            <button type="button" class="standby-layout-opt ${currentLayout === l.id ? 'active' : ''}" data-sb-layout="${l.id}">
               <div class="sp-mini-prev">${l.prev}</div>
-              <span style="font-size:0.74rem;font-weight:600;line-height:1.25;">${l.id}. ${l.name} ${currentLayout === l.id ? '✓' : ''}</span>
+              <span style="font-size:0.7rem;font-weight:600;line-height:1.2;">${l.id}. ${l.name} ${currentLayout === l.id ? '✓' : ''}</span>
             </button>
           `).join('')}
         </div>
         <div class="flex-between" style="margin-top:auto;padding-top:0.25rem;">
-          <button type="button" class="standby-btn" style="font-size:0.72rem;" id="sb-open-spotify-drawer">Open Spotify</button>
-          ${FF.Native?.isNativeAndroid() && !lastNowPlaying.listenerEnabled ? '<button type="button" class="standby-btn" style="font-size:0.72rem;" id="sb-grant-notif-listener">Enable Track Sync</button>' : ''}
+          <button type="button" class="standby-btn" style="font-size:0.7rem;" id="sb-open-spotify-drawer">Open Spotify</button>
+          ${FF.Native?.isNativeAndroid() && !lastNowPlaying.listenerEnabled ? '<button type="button" class="standby-btn" style="font-size:0.7rem;" id="sb-grant-notif-listener">Enable Track Sync</button>' : ''}
         </div>
       </div>
     `;
@@ -398,10 +380,7 @@
 
   function renderStandByOverlay() {
     let overlay = document.getElementById('ff-standby-overlay');
-    if (!standbyOpen) {
-      if (overlay) overlay.remove();
-      return;
-    }
+    if (!standbyOpen) { if (overlay) overlay.remove(); return; }
     if (!overlay) {
       overlay = document.createElement('div');
       overlay.id = 'ff-standby-overlay';
@@ -412,16 +391,11 @@
       document.body.appendChild(overlay);
     }
 
-    const st = FF.Storage.getState();
-    const timer = st.study.timer;
-    const stats = getTodayStudyStats();
-    const today = FF.Utils.todayStr();
+    const st = FF.Storage.getState(), timer = st.study.timer, stats = getTodayStudyStats(), today = FF.Utils.todayStr();
     const dayTasks = FF.Timetable?.getTasksForDate ? FF.Timetable.getTasksForDate(today) : [];
-    const linkedTask = timer.linkedTaskId
-      ? (st.timetable.tasks || []).find((t) => t.id === timer.linkedTaskId)
-      : dayTasks.find((t) => !t.completedDates?.[today]);
+    const linkedTask = timer.linkedTaskId ? (st.timetable.tasks || []).find((t) => t.id === timer.linkedTaskId) : dayTasks.find((t) => !t.completedDates?.[today]);
     const pct = Math.min(100, Math.round((stats.totalMins / Math.max(1, stats.targetMins)) * 100));
-    const currentLayout = Number(st.study.standbySpotifyLayout || 1);
+    const currentLayout = Math.max(1, Math.min(10, Number(st.study.standbySpotifyLayout || 1)));
     const reduced = Boolean(st.settings?.reducedMotion);
     const isNative = FF.Native?.isNativeAndroid();
 
@@ -430,41 +404,33 @@
 
     overlay.innerHTML = `
       <div class="standby-split">
-        <!-- LEFT PANEL: 5-Layout Spatial Black Liquid Glass Spotify Player -->
+        <!-- LEFT PANEL: 10-Layout Spatial Black Liquid Glass Spotify Player -->
         <div class="standby-panel" id="sb-spotify-panel">
+          <div id="sb-sp-art-bg" class="standby-sp-art-bg ${lastNowPlaying.albumArt ? 'has-art' : ''}" style="${lastNowPlaying.albumArt ? `background-image:url('${lastNowPlaying.albumArt}')` : ''}"></div>
           <div class="standby-sp-ambient ${lastNowPlaying.active && !reduced ? 'is-playing' : ''}"></div>
           <div class="standby-sp-scrim"></div>
           <button type="button" class="standby-gear-btn" id="sb-gear-btn" aria-label="Spotify layout settings">${FF.Icons.settings}</button>
           <div class="standby-sp-content">
             ${buildSpotifyLayoutHtml(currentLayout)}
-            ${isNative ? `<div id="sb-np-perm-hint" class="${lastNowPlaying.listenerEnabled ? 'hidden' : ''}" style="text-align:center;margin-top:0.25rem;">
-              <button type="button" class="standby-btn" id="sb-grant-notif-listener" style="font-size:0.7rem;padding:0.24rem 0.65rem;">Enable Track Display</button>
-            </div>` : ''}
+            ${isNative ? `<div id="sb-np-perm-hint" class="${lastNowPlaying.listenerEnabled ? 'hidden' : ''}" style="text-align:center;margin-top:0.25rem;"><button type="button" class="standby-btn" id="sb-grant-notif-listener" style="font-size:0.7rem;padding:0.24rem 0.65rem;">Enable Track Display</button></div>` : ''}
           </div>
           ${buildDrawerHtml(currentLayout)}
         </div>
 
-        <!-- RIGHT PANEL: Preserved Clock + Study Countdown (Untouched Logic, Monochrome Black Glass) -->
+        <!-- RIGHT PANEL: Preserved Clock + Study Countdown -->
         <div class="standby-panel standby-clock-panel" id="sb-clock-panel">
           <button type="button" class="standby-exit-btn" id="sb-exit-btn">Exit</button>
           <div id="sb-right-shift" style="display:flex;flex-direction:column;align-items:center;gap:0.62rem;width:100%;transform:translate(${pixelShiftOffset}px, ${pixelShiftOffset}px);">
             <div id="standby-clock-now" class="standby-clock-now">${formatClockNow()}</div>
             <div class="standby-phase-lbl">${timer.phase === 'study' ? 'DEEP FOCUS' : 'RECOVERY BREAK'} • ${timer.status.toUpperCase()}</div>
             <div id="standby-timer-digits" class="standby-digits">${formatMMSS(timer.remainingSeconds)}</div>
-            <div style="font-size:0.84rem;color:rgba(255,255,255,0.68);">
-              ${linkedTask ? FF.Utils.escapeHtml(linkedTask.title) : 'Double-tap to pause / resume'}
-            </div>
+            <div style="font-size:0.84rem;color:rgba(255,255,255,0.68);">${linkedTask ? FF.Utils.escapeHtml(linkedTask.title) : 'Double-tap to pause / resume'}</div>
             <div style="width:100%;max-width:280px;">
-              <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:rgba(255,255,255,0.52);margin-bottom:0.25rem;" class="tabular">
-                <span>${(stats.totalMins / 60).toFixed(1)}h done</span>
-                <span>${pct}% of ${(stats.targetMins / 60).toFixed(1)}h</span>
-              </div>
+              <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:rgba(255,255,255,0.52);margin-bottom:0.25rem;" class="tabular"><span>${(stats.totalMins / 60).toFixed(1)}h done</span><span>${pct}% of ${(stats.targetMins / 60).toFixed(1)}h</span></div>
               <div class="standby-mono-track"><div class="standby-mono-fill" style="width:${pct}%;"></div></div>
             </div>
             <div class="flex-center" style="justify-content:center;flex-wrap:wrap;margin-top:0.25rem;">
-              ${timer.status === 'running'
-                ? '<button type="button" class="standby-btn" id="sb-pause-btn">Pause</button>'
-                : `<button type="button" class="standby-btn primary-mono" id="sb-start-btn">${timer.status === 'paused' ? 'Resume' : 'Start Focus'}</button>`}
+              ${timer.status === 'running' ? '<button type="button" class="standby-btn" id="sb-pause-btn">Pause</button>' : `<button type="button" class="standby-btn primary-mono" id="sb-start-btn">${timer.status === 'paused' ? 'Resume' : 'Start Focus'}</button>`}
               ${timer.status !== 'idle' ? '<button type="button" class="standby-btn" id="sb-finish-btn">Finish</button>' : ''}
             </div>
           </div>
@@ -472,7 +438,6 @@
       </div>
     `;
 
-    // Preserved Right Clock Panel Events
     overlay.querySelector('#sb-exit-btn')?.addEventListener('click', exitStandBy);
     overlay.querySelector('#sb-start-btn')?.addEventListener('click', () => startTimer());
     overlay.querySelector('#sb-pause-btn')?.addEventListener('click', pauseTimer);
@@ -482,124 +447,68 @@
     overlay.querySelector('#sb-clock-panel')?.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
       const nowMs = Date.now();
-      if (nowMs - lastTap < 340) {
-        FF.Utils.haptic?.(12);
-        if (FF.Storage.getState().study.timer.status === 'running') pauseTimer();
-        else startTimer();
-      }
+      if (nowMs - lastTap < 340) { FF.Utils.haptic?.(12); if (FF.Storage.getState().study.timer.status === 'running') pauseTimer(); else startTimer(); }
       lastTap = nowMs;
     });
 
-    // Subtle Parallax for Layout 1 Hero Art
     if (currentLayout === 1 && !reduced) {
       const spPanel = overlay.querySelector('#sb-spotify-panel');
       spPanel?.addEventListener('pointermove', (ev) => {
         const r = spPanel.getBoundingClientRect();
-        const px = ((ev.clientX - r.left) / Math.max(1, r.width) - 0.5) * 10;
-        const py = (0.5 - (ev.clientY - r.top) / Math.max(1, r.height)) * 10;
-        overlay.style.setProperty('--sp-px', `${py.toFixed(1)}deg`);
-        overlay.style.setProperty('--sp-py', `${px.toFixed(1)}deg`);
+        overlay.style.setProperty('--sp-px', `${((0.5 - (ev.clientY - r.top) / Math.max(1, r.height)) * 10).toFixed(1)}deg`);
+        overlay.style.setProperty('--sp-py', `${(((ev.clientX - r.left) / Math.max(1, r.width) - 0.5) * 10).toFixed(1)}deg`);
       });
-      spPanel?.addEventListener('pointerleave', () => {
-        overlay.style.setProperty('--sp-px', '0deg');
-        overlay.style.setProperty('--sp-py', '0deg');
-      });
+      spPanel?.addEventListener('pointerleave', () => { overlay.style.setProperty('--sp-px', '0deg'); overlay.style.setProperty('--sp-py', '0deg'); });
     }
 
-    // Layout 4 Visual Carousel Interaction (never interferes with playback)
     if (currentLayout === 4) {
       overlay.querySelector('#sb-gal-left')?.addEventListener('click', () => { galleryFocus = (galleryFocus === -1 ? 0 : -1); renderStandByOverlay(); });
       overlay.querySelector('#sb-gal-center')?.addEventListener('click', () => { galleryFocus = 0; renderStandByOverlay(); });
       overlay.querySelector('#sb-gal-right')?.addEventListener('click', () => { galleryFocus = (galleryFocus === 1 ? 0 : 1); renderStandByOverlay(); });
     }
 
-    // Real Spotify Playback Controls
-    overlay.querySelector('#sb-prev-btn')?.addEventListener('click', () => {
-      FF.Utils.haptic?.(8);
-      FF.Native.mediaControl('previous');
-      setTimeout(() => refreshStandByNowPlaying(overlay), 450);
-    });
+    overlay.querySelector('#sb-prev-btn')?.addEventListener('click', () => { FF.Utils.haptic?.(8); FF.Native.mediaControl('previous'); setTimeout(() => refreshStandByNowPlaying(overlay), 450); });
     overlay.querySelector('#sb-playpause-btn')?.addEventListener('click', () => {
-      FF.Utils.haptic?.(10);
-      lastNowPlaying.active = !lastNowPlaying.active;
-      updateSpotifyLiveDom(overlay);
-      FF.Native.mediaControl('play_pause');
-      setTimeout(() => refreshStandByNowPlaying(overlay), 450);
+      FF.Utils.haptic?.(10); lastNowPlaying.active = !lastNowPlaying.active; updateSpotifyLiveDom(overlay);
+      FF.Native.mediaControl('play_pause'); setTimeout(() => refreshStandByNowPlaying(overlay), 450);
     });
-    overlay.querySelector('#sb-next-btn')?.addEventListener('click', () => {
-      FF.Utils.haptic?.(8);
-      FF.Native.mediaControl('next');
-      setTimeout(() => refreshStandByNowPlaying(overlay), 450);
-    });
+    overlay.querySelector('#sb-next-btn')?.addEventListener('click', () => { FF.Utils.haptic?.(8); FF.Native.mediaControl('next'); setTimeout(() => refreshStandByNowPlaying(overlay), 450); });
 
     const seekEl = overlay.querySelector('#sb-seek-range');
     if (seekEl) {
       seekEl.addEventListener('pointerdown', () => { isSeeking = true; });
       seekEl.addEventListener('input', () => { const p = overlay.querySelector('#sb-pos-time'); if (p) p.textContent = formatMs(seekEl.value); });
-      seekEl.addEventListener('change', () => {
-        isSeeking = false;
-        const pos = Number(seekEl.value || 0);
-        lastNowPlaying.positionMs = pos;
-        FF.Native.seekTo(pos);
-        setTimeout(() => refreshStandByNowPlaying(overlay), 450);
-      });
+      seekEl.addEventListener('change', () => { isSeeking = false; const pos = Number(seekEl.value || 0); lastNowPlaying.positionMs = pos; FF.Native.seekTo(pos); setTimeout(() => refreshStandByNowPlaying(overlay), 450); });
     }
 
     const volEl = overlay.querySelector('#sb-vol-range');
     if (volEl) {
       volEl.addEventListener('pointerdown', () => { isAdjustingVolume = true; });
-      volEl.addEventListener('input', () => {
-        lastNowPlaying.volume = Number(volEl.value || 0);
-        FF.Native.setMediaVolume(lastNowPlaying.volume);
-      });
-      volEl.addEventListener('change', () => {
-        isAdjustingVolume = false;
-        FF.Native.setMediaVolume(Number(volEl.value || 0));
-      });
+      volEl.addEventListener('input', () => { lastNowPlaying.volume = Number(volEl.value || 0); FF.Native.setMediaVolume(lastNowPlaying.volume); });
+      volEl.addEventListener('change', () => { isAdjustingVolume = false; FF.Native.setMediaVolume(Number(volEl.value || 0)); });
     }
 
     overlay.querySelector('#sb-open-spotify')?.addEventListener('click', () => FF.Native.openSpotifyApp());
     overlay.querySelector('#sb-open-spotify-drawer')?.addEventListener('click', () => FF.Native.openSpotifyApp());
     overlay.querySelectorAll('#sb-grant-notif-listener').forEach((b) => b.addEventListener('click', () => FF.Native.openNotificationListenerSettings()));
-
-    overlay.querySelector('#sb-gear-btn')?.addEventListener('click', () => {
-      FF.Utils.haptic?.(6);
-      standbyDrawerOpen = !standbyDrawerOpen;
-      renderStandByOverlay();
-    });
-    overlay.querySelector('#sb-drawer-close')?.addEventListener('click', () => {
-      standbyDrawerOpen = false;
-      renderStandByOverlay();
-    });
-    overlay.querySelectorAll('[data-sb-layout]').forEach((opt) => {
-      opt.addEventListener('click', () => {
-        const chosen = Number(opt.dataset.sbLayout || 1);
-        FF.Storage.updateState((s) => { s.study.standbySpotifyLayout = chosen; });
-        FF.Utils.haptic?.(8);
-        standbyDrawerOpen = false;
-        galleryFocus = 0;
-        renderStandByOverlay();
-      });
-    });
+    overlay.querySelector('#sb-gear-btn')?.addEventListener('click', () => { FF.Utils.haptic?.(6); standbyDrawerOpen = !standbyDrawerOpen; renderStandByOverlay(); });
+    overlay.querySelector('#sb-drawer-close')?.addEventListener('click', () => { standbyDrawerOpen = false; renderStandByOverlay(); });
+    overlay.querySelectorAll('[data-sb-layout]').forEach((opt) => opt.addEventListener('click', () => {
+      FF.Storage.updateState((s) => { s.study.standbySpotifyLayout = Number(opt.dataset.sbLayout || 1); });
+      FF.Utils.haptic?.(8); standbyDrawerOpen = false; galleryFocus = 0; renderStandByOverlay();
+    }));
 
     refreshStandByNowPlaying(overlay);
   }
 
   function closeStandByDrawerIfOpen() {
-    if (standbyDrawerOpen) {
-      standbyDrawerOpen = false;
-      renderStandByOverlay();
-      return true;
-    }
+    if (standbyDrawerOpen) { standbyDrawerOpen = false; renderStandByOverlay(); return true; }
     return false;
   }
 
   function enterStandBy() {
-    standbyOpen = true;
-    standbyDrawerOpen = false;
-    galleryFocus = 0;
-    ensureMediaPushListener();
-    acquireWakeLock();
+    standbyOpen = true; standbyDrawerOpen = false; galleryFocus = 0;
+    ensureMediaPushListener(); acquireWakeLock();
     try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (_) {}
 
     if (standbyClockTimer) clearInterval(standbyClockTimer);
@@ -621,7 +530,6 @@
       }
     }, 1000);
 
-    // Lightweight 6s fallback sync (primary updates push in real time via ff-native-media-update)
     if (standbyMediaTimer) clearInterval(standbyMediaTimer);
     standbyMediaTimer = setInterval(() => {
       const ov = document.getElementById('ff-standby-overlay');
@@ -632,9 +540,7 @@
   }
 
   function exitStandBy() {
-    standbyOpen = false;
-    standbyDrawerOpen = false;
-    releaseWakeLock();
+    standbyOpen = false; standbyDrawerOpen = false; releaseWakeLock();
     try { screen.orientation?.unlock?.(); } catch (_) {}
     if (standbyClockTimer) clearInterval(standbyClockTimer);
     if (standbyMediaTimer) clearInterval(standbyMediaTimer);
@@ -642,16 +548,11 @@
   }
 
   function syncTimerOnLoad() {
-    const st = FF.Storage.getState();
-    const timer = st.study.timer;
+    const st = FF.Storage.getState(), timer = st.study.timer;
     if (timer.status === 'running' && timer.endTimestamp) {
       const left = Math.ceil((timer.endTimestamp - Date.now()) / 1000);
       if (left <= 0) completeCurrentPhase();
-      else {
-        FF.Storage.updateState((s) => { s.study.timer.remainingSeconds = left; });
-        startTickLoop();
-        syncNativeFocusShield(FF.Storage.getState());
-      }
+      else { FF.Storage.updateState((s) => { s.study.timer.remainingSeconds = left; }); startTickLoop(); syncNativeFocusShield(FF.Storage.getState()); }
     }
     FF.App?.renderLiveFocusPill?.();
   }
@@ -660,15 +561,13 @@
     if (tickInterval) clearInterval(tickInterval);
     tickCounter = 0;
     tickInterval = setInterval(() => {
-      const st = FF.Storage.getState();
-      const timer = st.study.timer;
+      const st = FF.Storage.getState(), timer = st.study.timer;
       if (timer.status !== 'running' || !timer.endTimestamp) { clearInterval(tickInterval); return; }
       const left = Math.ceil((timer.endTimestamp - Date.now()) / 1000);
       if (left <= 0) completeCurrentPhase();
       else {
         tickCounter++;
-        if (tickCounter % 10 === 0) FF.Storage.updateState((s) => { s.study.timer.remainingSeconds = left; });
-        else timer.remainingSeconds = left;
+        if (tickCounter % 10 === 0) FF.Storage.updateState((s) => { s.study.timer.remainingSeconds = left; }); else timer.remainingSeconds = left;
         const formatted = formatMMSS(left);
         const d1 = document.getElementById('study-timer-digits'); if (d1) d1.textContent = formatted;
         const d2 = document.getElementById('standby-timer-digits'); if (d2) d2.textContent = formatted;
@@ -683,14 +582,9 @@
       if (linkedTaskId) t.linkedTaskId = linkedTaskId;
       t.justCompletedPhase = null;
       if (t.status === 'idle') t.remainingSeconds = (t.phase === 'break' ? st.study.breakDurationMinutes : st.study.studyDurationMinutes) * 60;
-      t.endTimestamp = Date.now() + t.remainingSeconds * 1000;
-      t.status = 'running';
+      t.endTimestamp = Date.now() + t.remainingSeconds * 1000; t.status = 'running';
     });
-    FF.Utils.haptic?.(10);
-    startTickLoop();
-    syncNativeFocusShield(updated);
-    FF.App?.renderLiveFocusPill?.();
-    render();
+    FF.Utils.haptic?.(10); startTickLoop(); syncNativeFocusShield(updated); FF.App?.renderLiveFocusPill?.(); render();
     if (standbyOpen) renderStandByOverlay();
   }
 
@@ -702,48 +596,33 @@
       if (t.status === 'running' && t.endTimestamp) t.remainingSeconds = Math.max(1, Math.ceil((t.endTimestamp - Date.now()) / 1000));
       t.status = 'paused'; t.endTimestamp = null;
     });
-    FF.Utils.haptic?.(8);
-    if (tickInterval) clearInterval(tickInterval);
-    syncNativeFocusShield(updated);
-    FF.App?.renderLiveFocusPill?.();
-    render();
+    FF.Utils.haptic?.(8); if (tickInterval) clearInterval(tickInterval); syncNativeFocusShield(updated); FF.App?.renderLiveFocusPill?.(); render();
     if (standbyOpen) renderStandByOverlay();
   }
 
   function resetTimer() {
     if (tickInterval) clearInterval(tickInterval);
-    const updated = FF.Storage.updateState((st) => {
-      st.study.timer = { status: 'idle', phase: 'study', remainingSeconds: st.study.studyDurationMinutes * 60, endTimestamp: null, linkedTaskId: null, justCompletedPhase: null };
-    });
-    syncNativeFocusShield(updated);
-    FF.App?.renderLiveFocusPill?.();
-    render();
+    const updated = FF.Storage.updateState((st) => { st.study.timer = { status: 'idle', phase: 'study', remainingSeconds: st.study.studyDurationMinutes * 60, endTimestamp: null, linkedTaskId: null, justCompletedPhase: null }; });
+    syncNativeFocusShield(updated); FF.App?.renderLiveFocusPill?.(); render();
     if (standbyOpen) renderStandByOverlay();
   }
 
   function completeCurrentPhase() {
     if (tickInterval) clearInterval(tickInterval);
-    const today = FF.Utils.todayStr();
-    let completedPhase = 'study', autoNext = false;
+    const today = FF.Utils.todayStr(); let completedPhase = 'study', autoNext = false;
     const updated = FF.Storage.updateState((st) => {
       const t = st.study.timer; if (t.status === 'idle') return;
       completedPhase = t.phase; autoNext = Boolean(st.study.autoStartNext);
       if (completedPhase === 'study') {
-        const plannedSecs = st.study.studyDurationMinutes * 60;
-        const leftSecs = t.endTimestamp ? Math.max(0, Math.ceil((t.endTimestamp - Date.now()) / 1000)) : (t.remainingSeconds || 0);
-        const loggedMins = Math.max(1, Math.round(Math.max(60, plannedSecs - leftSecs) / 60));
-        st.study.sessions.unshift({ id: FF.Utils.uid('std'), date: today, durationMinutes: loggedMins, completedAt: new Date().toISOString() });
+        const plannedSecs = st.study.studyDurationMinutes * 60, leftSecs = t.endTimestamp ? Math.max(0, Math.ceil((t.endTimestamp - Date.now()) / 1000)) : (t.remainingSeconds || 0);
+        st.study.sessions.unshift({ id: FF.Utils.uid('std'), date: today, durationMinutes: Math.max(1, Math.round(Math.max(60, plannedSecs - leftSecs) / 60)), completedAt: new Date().toISOString() });
         t.phase = 'break'; t.remainingSeconds = st.study.breakDurationMinutes * 60;
-      } else {
-        t.phase = 'study'; t.remainingSeconds = st.study.studyDurationMinutes * 60;
-      }
+      } else { t.phase = 'study'; t.remainingSeconds = st.study.studyDurationMinutes * 60; }
       t.status = 'idle'; t.endTimestamp = null; t.justCompletedPhase = completedPhase;
     });
-    syncNativeFocusShield(updated);
-    FF.Utils.haptic?.(16); FF.Utils.playChime();
+    syncNativeFocusShield(updated); FF.Utils.haptic?.(16); FF.Utils.playChime();
     FF.Notifications?.sendBrowserNotification(completedPhase === 'study' ? 'Focus Complete' : 'Break Finished', completedPhase === 'study' ? 'Time for a break.' : 'Ready to resume studying.');
-    if (autoNext) startTimer();
-    else { FF.Navigation.refreshActiveView(); if (standbyOpen) renderStandByOverlay(); }
+    if (autoNext) startTimer(); else { FF.Navigation.refreshActiveView(); if (standbyOpen) renderStandByOverlay(); }
   }
 
   function openEmergencyExitModal() {
@@ -755,13 +634,7 @@
       footerHtml: `<button type="button" class="btn btn-ghost" id="ee-cancel">Stay Focused</button><button type="button" class="btn btn-danger" id="ee-confirm" ${strict ? 'disabled' : ''}>${strict ? 'Wait 10s...' : 'Log & Exit'}</button>`,
       onOpen: (body, footer) => {
         const okBtn = footer.querySelector('#ee-confirm');
-        if (strict) {
-          const waitEl = body.querySelector('#ee-wait-sec');
-          cdTimer = setInterval(() => {
-            countdown--; if (waitEl) waitEl.textContent = String(Math.max(0, countdown));
-            if (countdown <= 0) { clearInterval(cdTimer); okBtn.disabled = false; okBtn.textContent = 'Log & Exit'; }
-          }, 1000);
-        }
+        if (strict) { const waitEl = body.querySelector('#ee-wait-sec'); cdTimer = setInterval(() => { countdown--; if (waitEl) waitEl.textContent = String(Math.max(0, countdown)); if (countdown <= 0) { clearInterval(cdTimer); okBtn.disabled = false; okBtn.textContent = 'Log & Exit'; } }, 1000); }
         footer.querySelector('#ee-cancel').addEventListener('click', () => { clearInterval(cdTimer); FF.Utils.closeModal(); });
         okBtn.addEventListener('click', () => {
           const reason = body.querySelector('#exit-reason-input').value.trim(), err = body.querySelector('#exit-err');
@@ -772,8 +645,7 @@
             s.study.distraction.emergencyExits.unshift({ id: FF.Utils.uid('exit'), time: new Date().toISOString(), reason });
             if (s.study.timer.status === 'running') { s.study.timer.remainingSeconds = Math.max(1, Math.ceil((s.study.timer.endTimestamp - Date.now()) / 1000)); s.study.timer.status = 'paused'; s.study.timer.endTimestamp = null; }
           });
-          if (tickInterval) clearInterval(tickInterval);
-          syncNativeFocusShield(updated); FF.Utils.closeModal(); FF.App?.renderLiveFocusPill?.(); render();
+          if (tickInterval) clearInterval(tickInterval); syncNativeFocusShield(updated); FF.Utils.closeModal(); FF.App?.renderLiveFocusPill?.(); render();
         });
       }
     });
@@ -787,16 +659,11 @@
         footerHtml: '<button type="button" class="btn btn-primary" id="wap-done">Done</button>',
         onOpen: (body, footer) => {
           const common = [{ name: 'YouTube', packageName: 'com.google.android.youtube' }, { name: 'Instagram', packageName: 'com.instagram.android' }, { name: 'Reddit', packageName: 'com.reddit.frontpage' }, { name: 'Chrome', packageName: 'com.android.chrome' }];
-          const listEl = body.querySelector('#web-app-presets');
-          const blocked = FF.Storage.getState().study.distraction.blockedApps || [];
-          const pkgSet = new Set(blocked.map((a) => (a.packageName || a.name).toLowerCase()));
+          const listEl = body.querySelector('#web-app-presets'), pkgSet = new Set((FF.Storage.getState().study.distraction.blockedApps || []).map((a) => (a.packageName || a.name).toLowerCase()));
           listEl.innerHTML = common.map((app, i) => `<label class="glass-subcard switch-row"><div><strong>${app.name}</strong><div class="tiny-note">${app.packageName}</div></div><span class="switch"><input type="checkbox" data-wap-idx="${i}" ${pkgSet.has(app.packageName) ? 'checked' : ''}><span class="switch-slider"></span></span></label>`).join('');
           listEl.querySelectorAll('[data-wap-idx]').forEach((chk) => chk.addEventListener('change', () => {
             const app = common[Number(chk.dataset.wapIdx)];
-            FF.Storage.updateState((s) => {
-              if (chk.checked) s.study.distraction.blockedApps.push({ id: FF.Utils.uid('app'), name: app.name, packageName: app.packageName, dailyLimitMins: 30, allowedDuringFocus: false });
-              else s.study.distraction.blockedApps = s.study.distraction.blockedApps.filter((x) => x.packageName !== app.packageName);
-            });
+            FF.Storage.updateState((s) => { if (chk.checked) s.study.distraction.blockedApps.push({ id: FF.Utils.uid('app'), name: app.name, packageName: app.packageName, dailyLimitMins: 30, allowedDuringFocus: false }); else s.study.distraction.blockedApps = s.study.distraction.blockedApps.filter((x) => x.packageName !== app.packageName); });
           }));
           footer.querySelector('#wap-done').addEventListener('click', () => { FF.Utils.closeModal(); render(); });
         }
@@ -809,16 +676,11 @@
       bodyHtml: '<div class="stack-sm"><input type="text" id="dev-app-search" class="input-field" placeholder="Search installed apps..."><div id="dev-app-list" class="stack-sm"><p class="muted-text">Loading installed apps...</p></div></div>',
       footerHtml: '<button type="button" class="btn btn-primary" id="dev-app-done">Done</button>',
       onOpen: async (body, footer) => {
-        const listEl = body.querySelector('#dev-app-list'), searchEl = body.querySelector('#dev-app-search');
-        const apps = (await FF.Native.getInstalledApps())?.apps || [];
+        const listEl = body.querySelector('#dev-app-list'), searchEl = body.querySelector('#dev-app-search'), apps = (await FF.Native.getInstalledApps())?.apps || [];
         function drawApps() {
-          const q = searchEl.value.trim().toLowerCase();
-          const blockedSet = new Set((FF.Storage.getState().study.distraction.blockedApps || []).map((b) => (b.packageName || b.name).toLowerCase()));
+          const q = searchEl.value.trim().toLowerCase(), blockedSet = new Set((FF.Storage.getState().study.distraction.blockedApps || []).map((b) => (b.packageName || b.name).toLowerCase()));
           const filtered = apps.filter((a) => !q || a.name.toLowerCase().includes(q) || a.packageName.toLowerCase().includes(q));
-          listEl.innerHTML = filtered.length ? filtered.map((app) => {
-            const on = blockedSet.has(app.packageName.toLowerCase()) || blockedSet.has(app.name.toLowerCase());
-            return `<label class="glass-subcard switch-row"><div style="min-width:0;"><strong>${FF.Utils.escapeHtml(app.name)}</strong><div class="tiny-note">${FF.Utils.escapeHtml(app.packageName)}</div></div><span class="switch"><input type="checkbox" data-pkg="${FF.Utils.escapeHtml(app.packageName)}" data-appname="${FF.Utils.escapeHtml(app.name)}" ${on ? 'checked' : ''}><span class="switch-slider"></span></span></label>`;
-          }).join('') : '<p class="muted-text">No matching apps found.</p>';
+          listEl.innerHTML = filtered.length ? filtered.map((app) => `<label class="glass-subcard switch-row"><div style="min-width:0;"><strong>${FF.Utils.escapeHtml(app.name)}</strong><div class="tiny-note">${FF.Utils.escapeHtml(app.packageName)}</div></div><span class="switch"><input type="checkbox" data-pkg="${FF.Utils.escapeHtml(app.packageName)}" data-appname="${FF.Utils.escapeHtml(app.name)}" ${blockedSet.has(app.packageName.toLowerCase()) || blockedSet.has(app.name.toLowerCase()) ? 'checked' : ''}><span class="switch-slider"></span></span></label>`).join('') : '<p class="muted-text">No matching apps found.</p>';
           listEl.querySelectorAll('input[type="checkbox"]').forEach((chk) => chk.addEventListener('change', () => {
             const pkg = chk.dataset.pkg, name = chk.dataset.appname;
             const updated = FF.Storage.updateState((s) => {
@@ -838,15 +700,11 @@
     const root = document.getElementById('view-study');
     if (!root) return;
     const st = FF.Storage.getState(), stats = getTodayStudyStats(), timer = st.study.timer, today = FF.Utils.todayStr(), dist = st.study.distraction, isNative = FF.Native?.isNativeAndroid();
-    let weekMins = 0;
-    for (let i = 0; i < 7; i++) weekMins += (st.study.sessions || []).filter((s) => s.date === FF.Utils.addDays(today, -i)).reduce((a, b) => a + b.durationMinutes, 0);
+    let weekMins = 0; for (let i = 0; i < 7; i++) weekMins += (st.study.sessions || []).filter((s) => s.date === FF.Utils.addDays(today, -i)).reduce((a, b) => a + b.durationMinutes, 0);
     const blockedCount = (dist.blockedApps || []).length;
 
     root.innerHTML = `
-      <div class="section-header">
-        <h2 class="section-title">Study</h2>
-        <button type="button" class="btn btn-ghost btn-sm" id="study-log-manual-btn">+ Log Study Block</button>
-      </div>
+      <div class="section-header"><h2 class="section-title">Study</h2><button type="button" class="btn btn-ghost btn-sm" id="study-log-manual-btn">+ Log Study Block</button></div>
       <div class="grid-4" style="margin-bottom:0.85rem;">
         <div class="glass-card card-pad"><div class="tiny-note">Daily Target</div><div class="tabular" style="font-size:1.4rem;font-weight:700;">${(stats.targetMins / 60).toFixed(1)}h</div></div>
         <div class="glass-card card-pad"><div class="tiny-note">Studied Today</div><div class="tabular" style="font-size:1.4rem;font-weight:700;">${Math.floor(stats.totalMins / 60)}h ${stats.totalMins % 60}m</div></div>
@@ -875,14 +733,8 @@
         </div>
         <div class="glass-card card-pad stack-sm">
           <h3>Timer & Target Settings</h3>
-          <div class="form-row">
-            <div class="form-group"><label class="form-label" for="std-target-hrs">Daily Target (Hours)</label><input type="number" step="0.5" min="0.5" max="16" id="std-target-hrs" class="input-field" value="${(st.study.dailyTargetMinutes / 60).toFixed(1)}"></div>
-            <div class="form-group"><label class="form-label" for="std-study-mins">Focus Length (Mins)</label><input type="number" min="5" max="180" id="std-study-mins" class="input-field" value="${st.study.studyDurationMinutes}"></div>
-          </div>
-          <div class="form-row">
-            <div class="form-group"><label class="form-label" for="std-break-mins">Break Length (Mins)</label><input type="number" min="1" max="60" id="std-break-mins" class="input-field" value="${st.study.breakDurationMinutes}"></div>
-            <div class="form-group" style="justify-content:flex-end;"><label class="switch-row"><span>Auto-Start Next</span><span class="switch"><input type="checkbox" id="std-auto-next" ${st.study.autoStartNext ? 'checked' : ''}><span class="switch-slider"></span></span></label></div>
-          </div>
+          <div class="form-row"><div class="form-group"><label class="form-label" for="std-target-hrs">Daily Target (Hours)</label><input type="number" step="0.5" min="0.5" max="16" id="std-target-hrs" class="input-field" value="${(st.study.dailyTargetMinutes / 60).toFixed(1)}"></div><div class="form-group"><label class="form-label" for="std-study-mins">Focus Length (Mins)</label><input type="number" min="5" max="180" id="std-study-mins" class="input-field" value="${st.study.studyDurationMinutes}"></div></div>
+          <div class="form-row"><div class="form-group"><label class="form-label" for="std-break-mins">Break Length (Mins)</label><input type="number" min="1" max="60" id="std-break-mins" class="input-field" value="${st.study.breakDurationMinutes}"></div><div class="form-group" style="justify-content:flex-end;"><label class="switch-row"><span>Auto-Start Next</span><span class="switch"><input type="checkbox" id="std-auto-next" ${st.study.autoStartNext ? 'checked' : ''}><span class="switch-slider"></span></span></label></div></div>
           <button type="button" class="btn btn-sage btn-sm" id="std-save-prefs">Save Settings</button>
           <div class="tiny-note">7-Day Total: ${(weekMins / 60).toFixed(1)} hours</div>
         </div>
@@ -913,8 +765,7 @@
 
     if (isNative) {
       FF.Native.getPermissionStatuses().then((p) => {
-        const slot = root.querySelector('#study-shield-perms');
-        if (!slot) return;
+        const slot = root.querySelector('#study-shield-perms'); if (!slot) return;
         const missing = [];
         if (!p.accessibility) missing.push('<button type="button" class="btn btn-primary btn-sm" id="sh-grant-acc">Enable Instant Shield (Accessibility)</button>');
         if (!p.overlay) missing.push('<button type="button" class="btn btn-ghost btn-sm" id="sh-grant-ov">Allow Overlay</button>');
