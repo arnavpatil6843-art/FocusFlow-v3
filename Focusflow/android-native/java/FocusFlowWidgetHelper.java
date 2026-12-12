@@ -15,8 +15,6 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.widget.RemoteViews;
 
-import com.getcapacitor.JSObject;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -34,7 +32,7 @@ public class FocusFlowWidgetHelper {
     public static final int TYPE_GAUGE = 9;
     public static final int TYPE_DOCK = 10;
 
-    public static void saveStats(Context ctx, JSObject data) {
+    public static void saveStats(Context ctx, JSONObject data) {
         if (data == null) return;
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         sp.edit()
