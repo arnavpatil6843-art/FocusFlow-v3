@@ -1,12 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FocusFlow</string>
-    <string name="title_activity_main">FocusFlow</string>
-    <string name="package_name">com.focusflow.app</string>
-    <string name="custom_url_scheme">com.focusflow.app</string>
-
-    <string name="shortcut_add_task">New Task</string>
+    <string name="shortcut_add_task">Add Task</string>
     <string name="shortcut_start_focus">Start Focus</string>
     <string name="shortcut_log_workout">Log Workout</string>
-    <string name="shortcut_open_style">AI StyleStudio</string>
+    <string name="shortcut_open_style">Open Style</string>
 </resources>
