@@ -12,6 +12,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.os.Bundle;
 import android.widget.RemoteViews;
 
 import com.getcapacitor.JSObject;
@@ -57,15 +58,9 @@ public class FocusFlowWidgetHelper {
     public static void refreshAllWidgets(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         Class<?>[] classes = new Class<?>[]{
-            FocusFlowWidgetProvider.class,
-            FocusFlowWidgetScoreProvider.class,
-            FocusFlowWidgetStudyProvider.class,
-            FocusFlowWidgetNextTaskProvider.class,
-            FocusFlowWidgetTasksProvider.class,
-            FocusFlowWidgetHabitsProvider.class,
-            FocusFlowWidgetScreenProvider.class,
-            FocusFlowWidgetFitnessProvider.class,
-            FocusFlowWidgetGaugeProvider.class,
+            FocusFlowWidgetProvider.class, FocusFlowWidgetScoreProvider.class, FocusFlowWidgetStudyProvider.class,
+            FocusFlowWidgetNextTaskProvider.class, FocusFlowWidgetTasksProvider.class, FocusFlowWidgetHabitsProvider.class,
+            FocusFlowWidgetScreenProvider.class, FocusFlowWidgetFitnessProvider.class, FocusFlowWidgetGaugeProvider.class,
             FocusFlowWidgetDockProvider.class
         };
         int[] types = new int[]{
@@ -74,9 +69,21 @@ public class FocusFlowWidgetHelper {
         };
         for (int i = 0; i < classes.length; i++) {
             int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, classes[i]));
-            if (ids != null && ids.length > 0) {
-                updateWidgets(ctx, mgr, ids, types[i]);
-            }
+            if (ids != null && ids.length > 0) updateWidgets(ctx, mgr, ids, types[i]);
+        }
+    }
+
+    private static String getDashboardAction(int type) {
+        switch (type) {
+            case TYPE_SCORE: return "go_analytics";
+            case TYPE_STUDY: return "go_study";
+            case TYPE_NEXT_TASK:
+            case TYPE_TOP_TASKS: return "go_timetable";
+            case TYPE_HABITS: return "go_habits";
+            case TYPE_SCREEN:
+            case TYPE_GAUGE: return "go_analytics";
+            case TYPE_FITNESS: return "go_fitness";
+            default: return "go_home";
         }
     }
 
@@ -94,11 +101,16 @@ public class FocusFlowWidgetHelper {
         }
 
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        Bitmap bmp = renderWidgetBitmap(ctx, type, sp);
-        Intent launch = new Intent(ctx, MainActivity.class);
-        PendingIntent pi = PendingIntent.getActivity(ctx, type, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pi = actionPi(ctx, 200 + type, getDashboardAction(type));
 
         for (int id : ids) {
+            Bundle opts = mgr.getAppWidgetOptions(id);
+            int wDp = opts != null ? opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 220) : 220;
+            int hDp = opts != null ? opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) : 110;
+            int bmpW = Math.max(220, Math.min(960, Math.round(wDp * 2.2f)));
+            int bmpH = Math.max(150, Math.min(960, Math.round(hDp * 2.2f)));
+
+            Bitmap bmp = renderWidgetBitmap(type, sp, bmpW, bmpH);
             RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.focusflow_widget_canvas);
             views.setImageViewBitmap(R.id.widget_canvas_img, bmp);
             views.setOnClickPendingIntent(R.id.widget_root, pi);
@@ -109,39 +121,40 @@ public class FocusFlowWidgetHelper {
     private static PendingIntent actionPi(Context ctx, int reqCode, String action) {
         Intent i = new Intent(ctx, MainActivity.class);
         i.putExtra("ffAction", action);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(ctx, reqCode, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static Bitmap renderWidgetBitmap(Context ctx, int type, SharedPreferences sp) {
-        int w = 480;
-        int h = (type == TYPE_TOP_TASKS || type == TYPE_HUB) ? 260 : 220;
+    private static Bitmap renderWidgetBitmap(int type, SharedPreferences sp, int w, int h) {
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
+
+        float s = Math.max(0.65f, Math.min(2.1f, Math.min(w / 380f, h / 210f)));
+        float pad = 22f * s;
 
         int gold = Color.parseColor("#C5A46D");
         int sage = Color.parseColor("#8E9B80");
         int cream = Color.parseColor("#F5EFE6");
         int muted = Color.parseColor("#C4B7A6");
-        int track = Color.argb(48, 255, 255, 255);
+        int track = Color.argb(46, 255, 255, 255);
 
         Paint titleP = new Paint(Paint.ANTI_ALIAS_FLAG);
         titleP.setColor(gold);
-        titleP.setTextSize(22f);
+        titleP.setTextSize(17f * s);
         titleP.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
 
         Paint bigP = new Paint(Paint.ANTI_ALIAS_FLAG);
         bigP.setColor(cream);
-        bigP.setTextSize(46f);
+        bigP.setTextSize(38f * s);
         bigP.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
 
         Paint subP = new Paint(Paint.ANTI_ALIAS_FLAG);
         subP.setColor(muted);
-        subP.setTextSize(22f);
+        subP.setTextSize(16f * s);
 
         Paint bodyP = new Paint(Paint.ANTI_ALIAS_FLAG);
         bodyP.setColor(cream);
-        bodyP.setTextSize(24f);
+        bodyP.setTextSize(19f * s);
         bodyP.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
 
         int scoreVal = 0;
@@ -156,92 +169,117 @@ public class FocusFlowWidgetHelper {
         String habitLabel = sp.getString("habitLabel", "0/0");
         int screenMins = sp.getInt("screenMins", 0);
         String fitnessLabel = sp.getString("fitnessLabel", "Move Today");
+        int fitMins = sp.getInt("fitnessMins7d", 0);
+
+        float topY = pad + 16f * s;
 
         if (type == TYPE_HUB) {
-            c.drawText("FOCUSFLOW HUB", 28, 42, titleP);
-            drawRing(c, 395, 118, 56, scoreVal, gold, track, bigP);
-            c.drawText("Study: " + studyLabel, 28, 94, bodyP);
-            drawBar(c, 28, 110, 285, 14, studyPct, gold, track);
-            c.drawText("Next: " + ellipsize(nextTitle, 22), 28, 174, bodyP);
-            c.drawText(nextTime.isEmpty() ? "Habits: " + habitLabel : nextTime + "  •  Habits " + habitLabel, 28, 212, subP);
+            c.drawText("FOCUSFLOW HUB", pad, topY, titleP);
+            float r = Math.min((h - pad * 2) * 0.34f, w * 0.14f);
+            drawRing(c, w - pad - r, h * 0.54f, r, scoreVal, gold, track, bigP, s);
+            float textMaxW = w - pad * 3 - r * 2;
+            c.drawText("Study: " + studyLabel, pad, h * 0.44f, bodyP);
+            drawBar(c, pad, h * 0.50f, Math.max(80f, textMaxW), 11f * s, studyPct, gold, track);
+            c.drawText("Next: " + ellipsize(nextTitle, Math.max(12, (int)(textMaxW / (10f * s)))), pad, h * 0.75f, bodyP);
+            c.drawText((nextTime.isEmpty() ? "" : nextTime + " • ") + "Habits " + habitLabel, pad, h * 0.90f, subP);
         } else if (type == TYPE_SCORE) {
-            c.drawText("DAILY SCORE", 28, 42, titleP);
-            drawRing(c, 105, 132, 62, scoreVal, gold, track, bigP);
-            c.drawText(scoreVal + " / 100", 198, 122, bigP);
-            c.drawText("Study " + studyPct + "%  •  Habits " + habitPct + "%", 198, 164, subP);
+            c.drawText("DAILY SCORE", pad, topY, titleP);
+            if (w < h * 1.35f) {
+                float r = Math.min(w, h - pad * 2.4f) * 0.32f;
+                drawRing(c, w * 0.5f, h * 0.55f, r, scoreVal, gold, track, bigP, s);
+                subP.setTextAlign(Paint.Align.CENTER);
+                c.drawText("Study " + studyPct + "% • Habits " + habitPct + "%", w * 0.5f, h - pad * 0.7f, subP);
+            } else {
+                float r = Math.min((h - pad * 2.5f) * 0.42f, w * 0.18f);
+                float cx = pad + r + 4f * s;
+                drawRing(c, cx, h * 0.58f, r, scoreVal, gold, track, bigP, s);
+                float tx = cx + r + 20f * s;
+                c.drawText(scoreVal + " / 100", tx, h * 0.56f, bigP);
+                c.drawText("Study " + studyPct + "%  •  Habits " + habitPct + "%", tx, h * 0.78f, subP);
+            }
         } else if (type == TYPE_STUDY) {
-            c.drawText("STUDY DIAL", 28, 42, titleP);
-            drawRing(c, 105, 132, 62, studyPct, sage, track, bigP);
-            c.drawText(studyLabel, 198, 124, bodyP);
-            c.drawText(studyPct + "% of daily goal", 198, 162, subP);
+            c.drawText("STUDY DIAL", pad, topY, titleP);
+            float r = Math.min((h - pad * 2.4f) * 0.40f, w * 0.18f);
+            float cx = pad + r + 4f * s;
+            drawRing(c, cx, h * 0.58f, r, studyPct, sage, track, bigP, s);
+            float tx = cx + r + 18f * s;
+            if (tx + 90f * s < w) {
+                c.drawText(studyLabel, tx, h * 0.56f, bodyP);
+                c.drawText(studyPct + "% of daily goal", tx, h * 0.76f, subP);
+            }
         } else if (type == TYPE_NEXT_TASK) {
-            c.drawText("NEXT TASK", 28, 42, titleP);
+            c.drawText("NEXT TASK", pad, topY, titleP);
             Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
             bar.setColor(gold);
-            c.drawRoundRect(new RectF(28, 74, 38, 184), 5, 5, bar);
-            c.drawText(ellipsize(nextTitle, 24), 56, 118, bodyP);
-            c.drawText(nextTime.isEmpty() ? "Tap to open Timetable" : "Scheduled: " + nextTime, 56, 160, subP);
+            c.drawRoundRect(new RectF(pad, h * 0.38f, pad + 7f * s, h - pad), 4f * s, 4f * s, bar);
+            c.drawText(ellipsize(nextTitle, Math.max(14, (int)((w - pad * 3) / (11f * s)))), pad + 18f * s, h * 0.56f, bodyP);
+            c.drawText(nextTime.isEmpty() ? "Tap to open Timetable" : "Scheduled: " + nextTime, pad + 18f * s, h * 0.78f, subP);
         } else if (type == TYPE_TOP_TASKS) {
-            c.drawText("TODAY'S SCHEDULE", 28, 42, titleP);
+            c.drawText("TODAY'S SCHEDULE", pad, topY, titleP);
             try {
                 JSONArray arr = new JSONArray(sp.getString("topTasksJson", "[]"));
                 if (arr.length() == 0) {
-                    c.drawText("All tasks complete today", 28, 132, bodyP);
+                    c.drawText("All tasks complete today", pad, h * 0.58f, bodyP);
                 } else {
-                    for (int i = 0; i < Math.min(3, arr.length()); i++) {
+                    int count = Math.min(3, arr.length());
+                    float rowStep = (h - pad * 2.5f) / 3f;
+                    for (int i = 0; i < count; i++) {
                         JSONObject o = arr.getJSONObject(i);
-                        int y = 92 + i * 62;
+                        float y = pad * 2.1f + i * rowStep + 14f * s;
                         Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
                         dot.setColor(i == 0 ? gold : sage);
-                        c.drawCircle(36, y - 8, 7, dot);
-                        c.drawText(ellipsize(o.optString("title", ""), 20), 58, y, bodyP);
-                        c.drawText(o.optString("time", ""), 365, y, subP);
+                        c.drawCircle(pad + 6f * s, y - 6f * s, 5.5f * s, dot);
+                        c.drawText(ellipsize(o.optString("title", ""), Math.max(14, (int)((w - 130f * s) / (11f * s)))), pad + 20f * s, y, bodyP);
+                        subP.setTextAlign(Paint.Align.RIGHT);
+                        c.drawText(o.optString("time", ""), w - pad, y, subP);
+                        subP.setTextAlign(Paint.Align.LEFT);
                     }
                 }
             } catch (Exception ignored) {
-                c.drawText(ellipsize(nextTitle, 24), 28, 120, bodyP);
+                c.drawText(ellipsize(nextTitle, 22), pad, h * 0.58f, bodyP);
             }
         } else if (type == TYPE_HABITS) {
-            c.drawText("HABIT RHYTHM", 28, 42, titleP);
-            c.drawText(habitLabel + " (" + habitPct + "%)", 28, 92, bodyP);
-            drawWeekDots(c, sp.getString("weekHabitDotsJson", "[]"), 28, 152, gold, sage, track, subP);
+            c.drawText("HABIT RHYTHM", pad, topY, titleP);
+            c.drawText(habitLabel + " (" + habitPct + "%)", pad, h * 0.44f, bodyP);
+            drawWeekDots(c, sp.getString("weekHabitDotsJson", "[]"), pad, w - pad * 2, h * 0.70f, gold, sage, track, subP, s);
         } else if (type == TYPE_SCREEN) {
-            c.drawText("SCREEN TIME", 28, 42, titleP);
-            c.drawText((screenMins / 60) + "h " + (screenMins % 60) + "m", 28, 114, bigP);
+            c.drawText("SCREEN TIME", pad, topY, titleP);
+            c.drawText((screenMins / 60) + "h " + (screenMins % 60) + "m", pad, h * 0.52f, bigP);
             int pct = Math.min(100, Math.round((screenMins * 100f) / 240f));
-            drawBar(c, 28, 146, 420, 18, pct, gold, track);
-            c.drawText("Daily reference gauge (4h)", 28, 192, subP);
+            drawBar(c, pad, h * 0.66f, w - pad * 2, 13f * s, pct, gold, track);
+            c.drawText("Tap for Analytics", pad, h - pad * 0.6f, subP);
         } else if (type == TYPE_FITNESS) {
-            c.drawText("FITNESS & RECOVERY", 28, 42, titleP);
-            c.drawText(fitnessLabel, 28, 102, bodyP);
-            c.drawText("7d movement: " + sp.getInt("fitnessMins7d", 0) + " mins", 28, 142, subP);
-            drawBar(c, 28, 168, 420, 14, Math.min(100, sp.getInt("fitnessMins7d", 0)), sage, track);
+            c.drawText("FITNESS & RECOVERY", pad, topY, titleP);
+            c.drawText(fitnessLabel, pad, h * 0.48f, bodyP);
+            c.drawText("7d movement: " + fitMins + " mins", pad, h * 0.66f, subP);
+            drawBar(c, pad, h * 0.76f, w - pad * 2, 11f * s, Math.min(100, fitMins), sage, track);
         } else if (type == TYPE_GAUGE) {
-            c.drawText("7-DAY STUDY MOMENTUM", 28, 42, titleP);
-            drawSparkBars(c, sp.getString("weekStudyPctJson", "[]"), 32, 185, gold, sage, track);
+            c.drawText("7-DAY STUDY MOMENTUM", pad, topY, titleP);
+            drawSparkBars(c, sp.getString("weekStudyPctJson", "[]"), pad, w - pad * 2, h * 0.30f, h - pad * 0.8f, gold, sage, track);
         }
         return bmp;
     }
 
-    private static void drawRing(Canvas c, float cx, float cy, float r, int pct, int fg, int bg, Paint textP) {
+    private static void drawRing(Canvas c, float cx, float cy, float r, int pct, int fg, int bg, Paint textP, float s) {
+        float stroke = Math.max(8f, 11f * s);
         Paint pBg = new Paint(Paint.ANTI_ALIAS_FLAG);
         pBg.setStyle(Paint.Style.STROKE);
-        pBg.setStrokeWidth(14f);
+        pBg.setStrokeWidth(stroke);
         pBg.setColor(bg);
         RectF oval = new RectF(cx - r, cy - r, cx + r, cy + r);
         c.drawArc(oval, 0, 360, false, pBg);
 
         Paint pFg = new Paint(Paint.ANTI_ALIAS_FLAG);
         pFg.setStyle(Paint.Style.STROKE);
-        pFg.setStrokeWidth(14f);
+        pFg.setStrokeWidth(stroke);
         pFg.setStrokeCap(Paint.Cap.ROUND);
         pFg.setColor(fg);
         c.drawArc(oval, -90, (Math.max(0, Math.min(100, pct)) / 100f) * 360f, false, pFg);
 
         Paint num = new Paint(textP);
-        num.setTextSize(28f);
+        num.setTextSize(Math.max(16f, r * 0.44f));
         num.setTextAlign(Paint.Align.CENTER);
-        c.drawText(pct + "%", cx, cy + 10, num);
+        c.drawText(pct + "%", cx, cy + (num.getTextSize() * 0.35f), num);
     }
 
     private static void drawBar(Canvas c, float x, float y, float w, float h, int pct, int fg, int bg) {
@@ -254,37 +292,43 @@ public class FocusFlowWidgetHelper {
         c.drawRoundRect(new RectF(x, y, x + fillW, y + h), h / 2f, h / 2f, pFg);
     }
 
-    private static void drawWeekDots(Canvas c, String json, float startX, float cy, int gold, int sage, int bg, Paint lblP) {
+    private static void drawWeekDots(Canvas c, String json, float startX, float availW, float cy, int gold, int sage, int bg, Paint lblP, float s) {
         try {
             JSONArray arr = new JSONArray(json);
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            float step = availW / 7f;
+            float r = Math.min(17f * s, step * 0.34f);
+            lblP.setTextAlign(Paint.Align.CENTER);
             for (int i = 0; i < 7; i++) {
                 int v = i < arr.length() ? arr.getInt(i) : 0;
                 p.setColor(v >= 100 ? gold : v > 0 ? sage : bg);
-                float cx = startX + 24 + i * 60;
-                c.drawCircle(cx, cy, 19, p);
-                lblP.setTextAlign(Paint.Align.CENTER);
-                c.drawText(v + "%", cx, cy + 44, lblP);
+                float cx = startX + step * i + step * 0.5f;
+                c.drawCircle(cx, cy, r, p);
+                c.drawText(v + "%", cx, cy + r + 16f * s, lblP);
             }
+            lblP.setTextAlign(Paint.Align.LEFT);
         } catch (Exception ignored) {}
     }
 
-    private static void drawSparkBars(Canvas c, String json, float startX, float bottomY, int gold, int sage, int bg) {
+    private static void drawSparkBars(Canvas c, String json, float startX, float availW, float topY, float bottomY, int gold, int sage, int bg) {
         try {
             JSONArray arr = new JSONArray(json);
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            float step = availW / 7f;
+            float barW = step * 0.56f;
+            float maxH = Math.max(30f, bottomY - topY);
             for (int i = 0; i < 7; i++) {
                 int v = i < arr.length() ? arr.getInt(i) : 0;
-                float barH = Math.max(14f, (Math.min(100, v) / 100f) * 110f);
-                float x = startX + i * 60;
+                float barH = Math.max(10f, (Math.min(100, v) / 100f) * maxH);
+                float x = startX + i * step + (step - barW) * 0.5f;
                 p.setColor(v >= 100 ? gold : v > 0 ? sage : bg);
-                c.drawRoundRect(new RectF(x, bottomY - barH, x + 36, bottomY), 8, 8, p);
+                c.drawRoundRect(new RectF(x, bottomY - barH, x + barW, bottomY), 6, 6, p);
             }
         } catch (Exception ignored) {}
     }
 
     private static String ellipsize(String s, int max) {
         if (s == null) return "";
-        return s.length() <= max ? s : s.substring(0, max - 1) + "…";
+        return s.length() <= max ? s : s.substring(0, Math.max(1, max - 1)) + "…";
     }
 }
