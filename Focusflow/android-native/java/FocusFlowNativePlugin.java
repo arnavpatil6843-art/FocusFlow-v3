@@ -1,4 +1,3 @@
-
 package com.focusflow.app;
 
 import android.Manifest;
@@ -9,11 +8,12 @@ import android.app.usage.UsageStatsManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
@@ -22,7 +22,9 @@ import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.net.VpnService;
 import android.os.Build;
+import android.os.SystemClock;
 import android.provider.Settings;
+import android.util.Base64;
 import android.view.KeyEvent;
 import android.view.Window;
 import android.view.WindowManager;
@@ -51,10 +53,10 @@ import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.ApiException;
-import com.google.android.gms.tasks.Task;
 
 import org.json.JSONException;
 
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -62,7 +64,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.Executor;
 
 @CapacitorPlugin(
@@ -73,7 +74,24 @@ import java.util.concurrent.Executor;
 )
 public class FocusFlowNativePlugin extends Plugin {
     public static final String SHIELD_PREFS = "FocusFlowShieldPrefs";
+    private static String pendingAction = "";
+    private static String pendingCompletedTaskId = "";
     private ArrayList<String> pendingBlockedWebsites = new ArrayList<>();
+
+    public static void setPendingLaunch(String action, String taskId) {
+        if (action != null && !action.isEmpty()) pendingAction = action;
+        if (taskId != null && !taskId.isEmpty()) pendingCompletedTaskId = taskId;
+    }
+
+    @PluginMethod
+    public void consumePendingLaunchAction(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("action", pendingAction != null ? pendingAction : "");
+        ret.put("completedTaskId", pendingCompletedTaskId != null ? pendingCompletedTaskId : "");
+        pendingAction = "";
+        pendingCompletedTaskId = "";
+        call.resolve(ret);
+    }
 
     private boolean hasUsageStatsPermission() {
         Context ctx = getContext();
@@ -104,6 +122,70 @@ public class FocusFlowNativePlugin extends Plugin {
         return flat != null && flat.contains(ctx.getPackageName());
     }
 
+    private MediaController findActiveSpotifyController() {
+        if (!isNotificationListenerEnabled()) return null;
+        try {
+            Context ctx = getContext();
+            MediaSessionManager msm = (MediaSessionManager) ctx.getSystemService(Context.MEDIA_SESSION_SERVICE);
+            List<MediaController> ctrls = msm != null
+                ? msm.getActiveSessions(new ComponentName(ctx, FocusFlowMediaListenerService.class))
+                : Collections.emptyList();
+            for (MediaController mc : ctrls) {
+                if ("com.spotify.music".equals(mc.getPackageName())) return mc;
+            }
+            return ctrls.isEmpty() ? null : ctrls.get(0);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private String getAudioOutputDeviceLabel() {
+        try {
+            AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            if (am != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                AudioDeviceInfo[] devs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+                for (AudioDeviceInfo d : devs) {
+                    int t = d.getType();
+                    if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == 26 || t == 27 ||
+                        t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                        t == AudioDeviceInfo.TYPE_USB_HEADSET) {
+                        CharSequence pname = d.getProductName();
+                        if (pname != null && pname.length() > 0) return pname.toString();
+                        return (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES) ? "Wired Headphones" : "Bluetooth Audio";
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return "Phone Speaker";
+    }
+
+    private String[] extractAmbientColors(Bitmap bmp) {
+        try {
+            Bitmap tiny = Bitmap.createScaledBitmap(bmp, 16, 16, true);
+            int c1 = sampleRegionAvg(tiny, 0, 0, 16, 8);
+            int c2 = sampleRegionAvg(tiny, 0, 8, 16, 16);
+            return new String[]{ toHex(c1), toHex(c2) };
+        } catch (Exception ignored) {
+            return new String[]{ "#1C1E24", "#0C0D10" };
+        }
+    }
+
+    private int sampleRegionAvg(Bitmap b, int x0, int y0, int x1, int y1) {
+        long r = 0, g = 0, bl = 0, n = 0;
+        for (int y = y0; y < y1; y++) {
+            for (int x = x0; x < x1; x++) {
+                int p = b.getPixel(x, y);
+                r += Color.red(p); g += Color.green(p); bl += Color.blue(p); n++;
+            }
+        }
+        if (n == 0) return Color.parseColor("#18191D");
+        return Color.rgb((int)(r / n), (int)(g / n), (int)(bl / n));
+    }
+
+    private String toHex(int c) {
+        return String.format("#%02X%02X%02X", Color.red(c), Color.green(c), Color.blue(c));
+    }
+
     @PluginMethod
     public void getPermissionStatuses(PluginCall call) {
         Context ctx = getContext();
@@ -122,45 +204,22 @@ public class FocusFlowNativePlugin extends Plugin {
         call.resolve(ret);
     }
 
-    @PluginMethod
-    public void openUsageStatsSettings(PluginCall call) {
-        Intent intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        getContext().startActivity(intent);
-        call.resolve(new JSObject().put("opened", true));
-    }
+    @PluginMethod public void openUsageStatsSettings(PluginCall call) { openSettingsIntent(Settings.ACTION_USAGE_ACCESS_SETTINGS, false, call); }
+    @PluginMethod public void openOverlaySettings(PluginCall call) { openSettingsIntent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, true, call); }
+    @PluginMethod public void openAccessibilitySettings(PluginCall call) { openSettingsIntent(Settings.ACTION_ACCESSIBILITY_SETTINGS, false, call); }
+    @PluginMethod public void openNotificationListenerSettings(PluginCall call) { openSettingsIntent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, false, call); }
 
-    @PluginMethod
-    public void openOverlaySettings(PluginCall call) {
-        Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getContext().getPackageName()));
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        getContext().startActivity(intent);
-        call.resolve(new JSObject().put("opened", true));
-    }
-
-    @PluginMethod
-    public void openAccessibilitySettings(PluginCall call) {
-        Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        getContext().startActivity(intent);
-        call.resolve(new JSObject().put("opened", true));
-    }
-
-    @PluginMethod
-    public void openNotificationListenerSettings(PluginCall call) {
-        Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        getContext().startActivity(intent);
+    private void openSettingsIntent(String action, boolean withPkgUri, PluginCall call) {
+        Intent i = withPkgUri ? new Intent(action, Uri.parse("package:" + getContext().getPackageName())) : new Intent(action);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(i);
         call.resolve(new JSObject().put("opened", true));
     }
 
     @PluginMethod
     public void requestNotificationPermission(PluginCall call) {
-        if (Build.VERSION.SDK_INT >= 33) {
-            requestPermissionForAlias("notifications", call, "notifPermCallback");
-        } else {
-            call.resolve(new JSObject().put("granted", true));
-        }
+        if (Build.VERSION.SDK_INT >= 33) requestPermissionForAlias("notifications", call, "notifPermCallback");
+        else call.resolve(new JSObject().put("granted", true));
     }
 
     @PermissionCallback
@@ -192,10 +251,7 @@ public class FocusFlowNativePlugin extends Plugin {
 
         JSArray arr = new JSArray();
         for (Map.Entry<String, String> e : list) {
-            JSObject row = new JSObject();
-            row.put("packageName", e.getKey());
-            row.put("name", e.getValue());
-            arr.put(row);
+            arr.put(new JSObject().put("packageName", e.getKey()).put("name", e.getValue()));
         }
         call.resolve(new JSObject().put("apps", arr));
     }
@@ -208,52 +264,34 @@ public class FocusFlowNativePlugin extends Plugin {
         }
         Context ctx = getContext();
         UsageStatsManager usm = (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
-        if (usm == null) {
-            call.resolve(new JSObject().put("totalMinutes", 0).put("apps", new JSArray()));
-            return;
-        }
+        if (usm == null) { call.resolve(new JSObject().put("totalMinutes", 0).put("apps", new JSArray())); return; }
 
         Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.HOUR_OF_DAY, 0);
-        cal.set(Calendar.MINUTE, 0);
-        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0);
         List<UsageStats> stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, cal.getTimeInMillis(), System.currentTimeMillis());
         PackageManager pm = ctx.getPackageManager();
         Map<String, Long> totals = new HashMap<>();
-
         if (stats != null) {
             for (UsageStats u : stats) {
                 long fgMs = u.getTotalTimeInForeground();
                 if (fgMs < 60000L) continue;
-                String pkg = u.getPackageName();
-                totals.put(pkg, totals.getOrDefault(pkg, 0L) + fgMs);
+                totals.put(u.getPackageName(), totals.getOrDefault(u.getPackageName(), 0L) + fgMs);
             }
         }
-
         List<Map.Entry<String, Long>> sorted = new ArrayList<>(totals.entrySet());
         Collections.sort(sorted, (a, b) -> Long.compare(b.getValue(), a.getValue()));
 
         JSArray appsArr = new JSArray();
         long totalMinutes = 0;
-        int limit = Math.min(15, sorted.size());
-        for (int i = 0; i < limit; i++) {
+        for (int i = 0; i < Math.min(15, sorted.size()); i++) {
             Map.Entry<String, Long> e = sorted.get(i);
             long mins = Math.round(e.getValue() / 60000.0);
             if (mins <= 0) continue;
             totalMinutes += mins;
             String label = e.getKey();
-            try {
-                ApplicationInfo ai = pm.getApplicationInfo(e.getKey(), 0);
-                label = pm.getApplicationLabel(ai).toString();
-            } catch (Exception ignored) {}
-
-            JSObject row = new JSObject();
-            row.put("packageName", e.getKey());
-            row.put("name", label);
-            row.put("minutes", mins);
-            appsArr.put(row);
+            try { label = pm.getApplicationLabel(pm.getApplicationInfo(e.getKey(), 0)).toString(); } catch (Exception ignored) {}
+            appsArr.put(new JSObject().put("packageName", e.getKey()).put("name", label).put("minutes", mins));
         }
-
         call.resolve(new JSObject().put("permissionMissing", false).put("totalMinutes", totalMinutes).put("apps", appsArr));
     }
 
@@ -261,9 +299,7 @@ public class FocusFlowNativePlugin extends Plugin {
     public void googleSignIn(PluginCall call) {
         String webClientId = call.getString("webClientId", "");
         GoogleSignInOptions.Builder b = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).requestEmail();
-        if (webClientId != null && !webClientId.trim().isEmpty()) {
-            b.requestIdToken(webClientId.trim());
-        }
+        if (webClientId != null && !webClientId.trim().isEmpty()) b.requestIdToken(webClientId.trim());
         GoogleSignInClient client = GoogleSignIn.getClient(getActivity(), b.build());
         startActivityForResult(call, client.getSignInIntent(), "handleGoogleResult");
     }
@@ -272,13 +308,8 @@ public class FocusFlowNativePlugin extends Plugin {
     private void handleGoogleResult(PluginCall call, ActivityResult result) {
         if (call == null) return;
         try {
-            Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(result.getData());
-            GoogleSignInAccount account = task.getResult(ApiException.class);
-            JSObject ret = new JSObject();
-            ret.put("idToken", account.getIdToken());
-            ret.put("email", account.getEmail());
-            ret.put("displayName", account.getDisplayName());
-            call.resolve(ret);
+            GoogleSignInAccount account = GoogleSignIn.getSignedInAccountFromIntent(result.getData()).getResult(ApiException.class);
+            call.resolve(new JSObject().put("idToken", account.getIdToken()).put("email", account.getEmail()).put("displayName", account.getDisplayName()));
         } catch (ApiException e) {
             call.reject("Google Sign-In failed (code " + e.getStatusCode() + ")");
         } catch (Exception e) {
@@ -296,31 +327,20 @@ public class FocusFlowNativePlugin extends Plugin {
 
         ArrayList<String> blockedPkgs = new ArrayList<>();
         JSArray pkgArr = call.getArray("blockedPackages");
-        if (pkgArr != null) {
-            for (int i = 0; i < pkgArr.length(); i++) {
-                try { blockedPkgs.add(pkgArr.getString(i)); } catch (JSONException ignored) {}
-            }
-        }
+        if (pkgArr != null) for (int i = 0; i < pkgArr.length(); i++) { try { blockedPkgs.add(pkgArr.getString(i)); } catch (JSONException ignored) {} }
 
         pendingBlockedWebsites = new ArrayList<>();
         JSArray webArr = call.getArray("blockedWebsites");
-        if (webArr != null) {
-            for (int i = 0; i < webArr.length(); i++) {
-                try { pendingBlockedWebsites.add(webArr.getString(i)); } catch (JSONException ignored) {}
-            }
-        }
+        if (webArr != null) for (int i = 0; i < webArr.length(); i++) { try { pendingBlockedWebsites.add(webArr.getString(i)); } catch (JSONException ignored) {} }
 
-        Set<String> pkgSet = new HashSet<>(blockedPkgs);
-        Set<String> webSet = new HashSet<>(pendingBlockedWebsites);
-        SharedPreferences sp = ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE);
-        sp.edit()
+        ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("active", appBlock || webBlock)
             .putBoolean("appBlock", appBlock)
             .putBoolean("webBlock", webBlock)
             .putBoolean("strictExit", strictExit)
             .putString("warningMessage", warningMessage)
-            .putStringSet("blockedPackages", pkgSet)
-            .putStringSet("blockedWebsites", webSet)
+            .putStringSet("blockedPackages", new HashSet<>(blockedPkgs))
+            .putStringSet("blockedWebsites", new HashSet<>(pendingBlockedWebsites))
             .apply();
 
         if (appBlock) {
@@ -333,14 +353,9 @@ public class FocusFlowNativePlugin extends Plugin {
 
         if (webBlock && !pendingBlockedWebsites.isEmpty()) {
             Intent vpnIntent = VpnService.prepare(ctx);
-            if (vpnIntent != null) {
-                startActivityForResult(call, vpnIntent, "handleVpnConsent");
-                return;
-            } else {
-                startVpnService();
-            }
+            if (vpnIntent != null) { startActivityForResult(call, vpnIntent, "handleVpnConsent"); return; }
+            else startVpnService();
         }
-
         call.resolve(new JSObject().put("started", true));
     }
 
@@ -410,39 +425,22 @@ public class FocusFlowNativePlugin extends Plugin {
     @PluginMethod
     public void mediaControl(PluginCall call) {
         String action = call.getString("action", "play_pause");
-        Context ctx = getContext();
         int keyCode = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
         if ("next".equals(action)) keyCode = KeyEvent.KEYCODE_MEDIA_NEXT;
         else if ("previous".equals(action)) keyCode = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
 
-        boolean handledBySession = false;
-        if (isNotificationListenerEnabled()) {
-            try {
-                MediaSessionManager msm = (MediaSessionManager) ctx.getSystemService(Context.MEDIA_SESSION_SERVICE);
-                List<MediaController> ctrls = msm != null
-                    ? msm.getActiveSessions(new ComponentName(ctx, FocusFlowMediaListenerService.class))
-                    : Collections.emptyList();
-                MediaController target = null;
-                for (MediaController mc : ctrls) {
-                    if ("com.spotify.music".equals(mc.getPackageName())) { target = mc; break; }
-                }
-                if (target == null && !ctrls.isEmpty()) target = ctrls.get(0);
-                if (target != null) {
-                    MediaController.TransportControls tc = target.getTransportControls();
-                    if ("next".equals(action)) tc.skipToNext();
-                    else if ("previous".equals(action)) tc.skipToPrevious();
-                    else {
-                        PlaybackState ps = target.getPlaybackState();
-                        if (ps != null && ps.getState() == PlaybackState.STATE_PLAYING) tc.pause();
-                        else tc.play();
-                    }
-                    handledBySession = true;
-                }
-            } catch (Exception ignored) {}
-        }
-
-        if (!handledBySession) {
-            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        MediaController target = findActiveSpotifyController();
+        if (target != null) {
+            MediaController.TransportControls tc = target.getTransportControls();
+            if ("next".equals(action)) tc.skipToNext();
+            else if ("previous".equals(action)) tc.skipToPrevious();
+            else {
+                PlaybackState ps = target.getPlaybackState();
+                if (ps != null && ps.getState() == PlaybackState.STATE_PLAYING) tc.pause();
+                else tc.play();
+            }
+        } else {
+            AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
             if (am != null) {
                 am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
                 am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
@@ -452,40 +450,77 @@ public class FocusFlowNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void seekTo(PluginCall call) {
+        long posMs = call.getData().optLong("positionMs", 0L);
+        MediaController target = findActiveSpotifyController();
+        if (target != null) {
+            target.getTransportControls().seekTo(Math.max(0L, posMs));
+            call.resolve(new JSObject().put("seeked", true));
+        } else {
+            call.resolve(new JSObject().put("seeked", false));
+        }
+    }
+
+    @PluginMethod
     public void getNowPlaying(PluginCall call) {
-        Context ctx = getContext();
         boolean nlEnabled = isNotificationListenerEnabled();
         JSObject ret = new JSObject();
         ret.put("listenerEnabled", nlEnabled);
         ret.put("active", false);
         ret.put("title", "");
         ret.put("artist", "");
+        ret.put("album", "");
+        ret.put("durationMs", 0L);
+        ret.put("positionMs", 0L);
+        ret.put("canSeek", false);
+        ret.put("audioDevice", getAudioOutputDeviceLabel());
         ret.put("packageName", "");
+        ret.put("albumArt", "");
+        ret.put("color1", "#181A20");
+        ret.put("color2", "#090A0D");
 
-        if (nlEnabled) {
-            try {
-                MediaSessionManager msm = (MediaSessionManager) ctx.getSystemService(Context.MEDIA_SESSION_SERVICE);
-                List<MediaController> ctrls = msm != null
-                    ? msm.getActiveSessions(new ComponentName(ctx, FocusFlowMediaListenerService.class))
-                    : Collections.emptyList();
-                MediaController picked = null;
-                for (MediaController mc : ctrls) {
-                    if ("com.spotify.music".equals(mc.getPackageName())) { picked = mc; break; }
+        MediaController picked = findActiveSpotifyController();
+        if (picked != null) {
+            MediaMetadata meta = picked.getMetadata();
+            PlaybackState ps = picked.getPlaybackState();
+            int state = ps != null ? ps.getState() : PlaybackState.STATE_NONE;
+            boolean isPlaying = (state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING);
+            ret.put("active", isPlaying);
+            ret.put("packageName", picked.getPackageName());
+
+            long dur = 0L;
+            if (meta != null) {
+                String t = meta.getString(MediaMetadata.METADATA_KEY_TITLE);
+                String a = meta.getString(MediaMetadata.METADATA_KEY_ARTIST);
+                String alb = meta.getString(MediaMetadata.METADATA_KEY_ALBUM);
+                dur = Math.max(0L, meta.getLong(MediaMetadata.METADATA_KEY_DURATION));
+                ret.put("title", t != null ? t : "");
+                ret.put("artist", a != null ? a : "");
+                ret.put("album", alb != null ? alb : "");
+                ret.put("durationMs", dur);
+
+                Bitmap art = meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+                if (art == null) art = meta.getBitmap(MediaMetadata.METADATA_KEY_ART);
+                if (art != null) {
+                    String[] colors = extractAmbientColors(art);
+                    ret.put("color1", colors[0]);
+                    ret.put("color2", colors[1]);
+                    Bitmap scaled = Bitmap.createScaledBitmap(art, 220, 220, true);
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 82, baos);
+                    ret.put("albumArt", "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP));
                 }
-                if (picked == null && !ctrls.isEmpty()) picked = ctrls.get(0);
-                if (picked != null) {
-                    MediaMetadata meta = picked.getMetadata();
-                    PlaybackState ps = picked.getPlaybackState();
-                    ret.put("active", ps != null && ps.getState() == PlaybackState.STATE_PLAYING);
-                    ret.put("packageName", picked.getPackageName());
-                    if (meta != null) {
-                        String t = meta.getString(MediaMetadata.METADATA_KEY_TITLE);
-                        String a = meta.getString(MediaMetadata.METADATA_KEY_ARTIST);
-                        ret.put("title", t != null ? t : "");
-                        ret.put("artist", a != null ? a : "");
-                    }
+            }
+            if (ps != null) {
+                long pos = ps.getPosition();
+                if (isPlaying && ps.getLastPositionUpdateTime() > 0) {
+                    long delta = SystemClock.elapsedRealtime() - ps.getLastPositionUpdateTime();
+                    pos += (long) (delta * Math.max(0.5f, ps.getPlaybackSpeed()));
                 }
-            } catch (Exception ignored) {}
+                if (dur > 0) pos = Math.min(dur, Math.max(0L, pos));
+                ret.put("positionMs", Math.max(0L, pos));
+                ret.put("canSeek", (ps.getActions() & PlaybackState.ACTION_SEEK_TO) != 0);
+            }
         }
         call.resolve(ret);
     }
@@ -494,9 +529,7 @@ public class FocusFlowNativePlugin extends Plugin {
     public void openSpotifyApp(PluginCall call) {
         Context ctx = getContext();
         Intent i = ctx.getPackageManager().getLaunchIntentForPackage("com.spotify.music");
-        if (i == null) {
-            i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com"));
-        }
+        if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com"));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         ctx.startActivity(i);
         call.resolve(new JSObject().put("opened", true));
@@ -506,42 +539,30 @@ public class FocusFlowNativePlugin extends Plugin {
     public void biometricAuthenticate(PluginCall call) {
         String reason = call.getString("reason", "Unlock FocusFlow");
         FragmentActivity activity = getActivity();
-        if (activity == null) {
-            call.reject("Activity unavailable");
-            return;
-        }
+        if (activity == null) { call.reject("Activity unavailable"); return; }
         activity.runOnUiThread(() -> {
             Executor executor = ContextCompat.getMainExecutor(activity);
             BiometricPrompt prompt = new BiometricPrompt(activity, executor, new BiometricPrompt.AuthenticationCallback() {
                 @Override
-                public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
-                    call.resolve(new JSObject().put("authenticated", true));
-                }
+                public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) { call.resolve(new JSObject().put("authenticated", true)); }
                 @Override
-                public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
-                    call.resolve(new JSObject().put("authenticated", false).put("error", errString.toString()));
-                }
+                public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) { call.resolve(new JSObject().put("authenticated", false).put("error", errString.toString())); }
             });
-
             BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle("FocusFlow Security")
-                .setSubtitle(reason)
-                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
-                .build();
+                .setTitle("FocusFlow Security").setSubtitle(reason)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL).build();
             prompt.authenticate(info);
         });
     }
 
     @PluginMethod
     public void scheduleNotification(PluginCall call) {
-        int id = call.getInt("id", (int) (System.currentTimeMillis() % 100000));
-        String title = call.getString("title", "FocusFlow Reminder");
-        String body = call.getString("body", "");
-        long triggerAtMs = call.getLong("triggerAtMs", System.currentTimeMillis() + 1000L);
-        String taskId = call.getString("taskId", "");
-        String category = call.getString("category", "timetable");
-
-        FocusFlowNotificationHelper.schedule(getContext(), id, title, body, triggerAtMs, taskId, category);
+        FocusFlowNotificationHelper.schedule(
+            getContext(), call.getInt("id", (int) (System.currentTimeMillis() % 100000)),
+            call.getString("title", "FocusFlow Reminder"), call.getString("body", ""),
+            call.getLong("triggerAtMs", System.currentTimeMillis() + 1000L),
+            call.getString("taskId", ""), call.getString("category", "timetable")
+        );
         call.resolve(new JSObject().put("scheduled", true));
     }
 
