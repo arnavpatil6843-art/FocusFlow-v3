@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - main
+      - master
+
   workflow_dispatch:
 
 permissions:
@@ -12,7 +14,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build Android APK
+    name: Build FocusFlow Android APK
     runs-on: ubuntu-latest
 
     defaults:
@@ -24,74 +26,51 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Setup Node.js (Caching disabled to fix your error)
-      - name: Set up Node.js
+      # 2. Setup Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
       # 3. Setup Java 17
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - name: Setup Java JDK 17
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
-          cache-dependency-path: Focusflow/android/**/*.gradle*
 
-      # 4. Install dependencies
+      # 4. Install npm dependencies
       - name: Install dependencies
         run: npm install
 
-      # 5. Prepare web assets
-      - name: Prepare FocusFlow web assets
+      # 5. Prepare FocusFlow web assets
+      - name: Prepare web assets
         run: npm run prepare:www
 
-      # 6. Add Capacitor Android project if missing
-      - name: Add Android project
+      # 6. Create Android project if missing
+      - name: Add Capacitor Android
         run: |
           if [ ! -d android ]; then
             npx cap add android
           fi
 
-      # 7. Copy native Android files
-      - name: Apply native Android files
-        run: |
-          mkdir -p android/app/src/main/java/com/focusflow/app
-          mkdir -p android/app/src/main/res
+      # 7. Prepare native Android files
+      - name: Prepare native Android files
+        run: npm run prepare:www
 
-          # Copy Java files
-          cp -r android-native/java/. android/app/src/main/java/com/focusflow/app/
-
-          # Copy Android resources
-          cp -r android-native/res/. android/app/src/main/res/
-
-          # Apply Android Manifest
-          cp android-native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
-
-          # Copy strings if available
-          if [ -f android-native/strings.xml ]; then
-            mkdir -p android/app/src/main/res/values
-            cp android-native/strings.xml android/app/src/main/res/values/strings.xml
-          fi
-
-      # 8. Patch Gradle
-      - name: Patch Android Gradle
-        run: node android-native/patch-gradle.js
-
-      # 9. Sync Capacitor
+      # 8. Sync Capacitor
       - name: Sync Capacitor
         run: npx cap sync android
 
-      # 10. Build APK
+      # 9. Build Debug APK
       - name: Build Debug APK
         working-directory: Focusflow/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      # 11. Upload APK
-      - name: Upload APK artifact
+      # 10. Upload APK
+      - name: Upload FocusFlow APK
         uses: actions/upload-artifact@v4
         with:
           name: FocusFlow-debug-apk
