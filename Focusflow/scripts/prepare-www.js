@@ -27,8 +27,28 @@ fs.mkdirSync(www, { recursive: true });
 });
 ['css', 'js', 'assets'].forEach((d) => copyRecursive(path.join(root, d), path.join(www, d)));
 
+// Normalize JS filenames inside www/js/ for case-sensitive Android WebView
+const wwwJs = path.join(www, 'js');
+if (fs.existsSync(wwwJs)) {
+  const caseMap = {
+    'firebaseconfig.js': 'firebaseConfig.js',
+    'stylestudio.js': 'styleStudio.js',
+    'Sync.js': 'sync.js',
+    'notification.js': 'notifications.js'
+  };
+  for (const file of fs.readdirSync(wwwJs)) {
+    const target = caseMap[file] || caseMap[file.toLowerCase()];
+    if (target && file !== target && !fs.existsSync(path.join(wwwJs, target))) {
+      fs.copyFileSync(path.join(wwwJs, file), path.join(wwwJs, target));
+    }
+  }
+}
+
 const androidMain = path.join(root, 'android', 'app', 'src', 'main');
 if (fs.existsSync(androidMain)) {
+  const oldRobot = path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml');
+  if (fs.existsSync(oldRobot)) fs.rmSync(oldRobot, { force: true });
+
   copyRecursive(path.join(root, 'android-native', 'java'), path.join(androidMain, 'java', 'com', 'focusflow', 'app'));
   copyRecursive(path.join(root, 'android-native', 'res'), path.join(androidMain, 'res'));
 
@@ -41,12 +61,8 @@ if (fs.existsSync(androidMain)) {
   if (fs.existsSync(gradlePath)) {
     let gradle = fs.readFileSync(gradlePath, 'utf8');
     const additions = [];
-    if (!gradle.includes('androidx.biometric:biometric')) {
-      additions.push("    implementation 'androidx.biometric:biometric:1.1.0'");
-    }
-    if (!gradle.includes('play-services-auth')) {
-      additions.push("    implementation 'com.google.android.gms:play-services-auth:21.2.0'");
-    }
+    if (!gradle.includes('androidx.biometric:biometric')) additions.push("    implementation 'androidx.biometric:biometric:1.1.0'");
+    if (!gradle.includes('play-services-auth')) additions.push("    implementation 'com.google.android.gms:play-services-auth:21.2.0'");
     if (additions.length > 0) {
       gradle = gradle.replace(/dependencies\s*\{/, `dependencies {\n${additions.join('\n')}`);
       fs.writeFileSync(gradlePath, gradle, 'utf8');
