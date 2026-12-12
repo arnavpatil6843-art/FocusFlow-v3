@@ -104,7 +104,7 @@
         <service
             android:name=".FocusFlowTileService"
             android:exported="true"
-            android:icon="@drawable/ic_launcher_foreground"
+            android:icon="@drawable/ff_icon_fg"
             android:label="FocusFlow Focus"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
