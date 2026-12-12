@@ -27,11 +27,13 @@ public class FocusFlowTileService extends TileService {
         Intent launch = new Intent(this, MainActivity.class);
         launch.putExtra("ffAction", "start_focus");
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        if (Build.VERSION.SDK_INT >= 34) {
-            PendingIntent pi = PendingIntent.getActivity(this, 701, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            startActivityAndCollapse(pi);
-        } else {
-            startActivityAndCollapse(launch);
-        }
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                PendingIntent pi = PendingIntent.getActivity(this, 701, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                TileService.class.getMethod("startActivityAndCollapse", PendingIntent.class).invoke(this, pi);
+                return;
+            }
+        } catch (Exception ignored) {}
+        startActivityAndCollapse(launch);
     }
 }
