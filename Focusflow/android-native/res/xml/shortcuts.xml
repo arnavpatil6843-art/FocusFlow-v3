@@ -1,13 +1,10 @@
-
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-
     <shortcut
         android:shortcutId="add_task"
         android:enabled="true"
         android:icon="@drawable/ff_icon_fg"
         android:shortcutShortLabel="@string/shortcut_add_task">
-
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.focusflow.app"
@@ -15,13 +12,11 @@
             <extra android:name="ffAction" android:value="add_task" />
         </intent>
     </shortcut>
-
     <shortcut
         android:shortcutId="start_focus"
         android:enabled="true"
         android:icon="@drawable/ff_icon_fg"
         android:shortcutShortLabel="@string/shortcut_start_focus">
-
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.focusflow.app"
@@ -29,13 +24,11 @@
             <extra android:name="ffAction" android:value="start_focus" />
         </intent>
     </shortcut>
-
     <shortcut
         android:shortcutId="log_workout"
         android:enabled="true"
         android:icon="@drawable/ff_icon_fg"
         android:shortcutShortLabel="@string/shortcut_log_workout">
-
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.focusflow.app"
@@ -43,13 +36,11 @@
             <extra android:name="ffAction" android:value="log_workout" />
         </intent>
     </shortcut>
-
     <shortcut
         android:shortcutId="open_style"
         android:enabled="true"
         android:icon="@drawable/ff_icon_fg"
         android:shortcutShortLabel="@string/shortcut_open_style">
-
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.focusflow.app"
@@ -57,5 +48,4 @@
             <extra android:name="ffAction" android:value="open_style" />
         </intent>
     </shortcut>
-
 </shortcuts>
