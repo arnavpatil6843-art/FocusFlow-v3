@@ -6,6 +6,8 @@ import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
+import android.os.Handler;
+import android.os.Looper;
 import android.service.notification.NotificationListenerService;
 
 import java.util.List;
@@ -14,6 +16,7 @@ public class FocusFlowMediaListenerService extends NotificationListenerService {
     private MediaSessionManager sessionManager;
     private MediaController trackedController;
     private boolean listenerRegistered = false;
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final MediaController.Callback mediaCallback = new MediaController.Callback() {
         @Override
@@ -32,9 +35,12 @@ public class FocusFlowMediaListenerService extends NotificationListenerService {
         }
     };
 
-    private final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener = controllers -> {
-        attachBestController(controllers);
-        FocusFlowNativePlugin.emitMediaUpdate();
+    private final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener = new MediaSessionManager.OnActiveSessionsChangedListener() {
+        @Override
+        public void onActiveSessionsChanged(List<MediaController> controllers) {
+            attachBestController(controllers);
+            FocusFlowNativePlugin.emitMediaUpdate();
+        }
     };
 
     @Override
@@ -55,7 +61,7 @@ public class FocusFlowMediaListenerService extends NotificationListenerService {
             sessionManager = (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
             if (sessionManager == null) return;
             ComponentName cn = new ComponentName(this, FocusFlowMediaListenerService.class);
-            sessionManager.addOnActiveSessionsChangedListener(sessionsListener, cn);
+            sessionManager.addOnActiveSessionsChangedListener(sessionsListener, cn, handler);
             listenerRegistered = true;
             attachBestController(sessionManager.getActiveSessions(cn));
         } catch (Exception ignored) {
@@ -80,7 +86,7 @@ public class FocusFlowMediaListenerService extends NotificationListenerService {
         if (picked == null) picked = controllers.get(0);
         if (picked != null) {
             trackedController = picked;
-            try { trackedController.registerCallback(mediaCallback); } catch (Exception ignored) {}
+            try { trackedController.registerCallback(mediaCallback, handler); } catch (Exception ignored) {}
         }
     }
 
