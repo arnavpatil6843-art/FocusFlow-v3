@@ -1,9 +1,4 @@
 package com.focusflow.app;
-import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
-import android.content.Context;
-public class FocusFlowWidgetStudyProvider extends AppWidgetProvider {
-    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        FocusFlowWidgetHelper.updateWidgets(c, m, ids, FocusFlowWidgetHelper.TYPE_STUDY);
-    }
+public class FocusFlowWidgetStudyProvider extends FocusFlowWidgetBase {
+    @Override protected int getWidgetType() { return FocusFlowWidgetHelper.TYPE_STUDY; }
 }
