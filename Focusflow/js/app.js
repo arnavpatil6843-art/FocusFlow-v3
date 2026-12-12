@@ -33,15 +33,10 @@
     ambientCanvas.setAttribute('aria-hidden', 'true');
     document.body.insertBefore(ambientCanvas, document.body.firstChild);
     ambientCtx = ambientCanvas.getContext('2d');
-
-    const resize = () => {
-      ambientCanvas.width = window.innerWidth;
-      ambientCanvas.height = window.innerHeight;
-    };
+    const resize = () => { ambientCanvas.width = window.innerWidth; ambientCanvas.height = window.innerHeight; };
     resize();
     window.addEventListener('resize', resize);
     window.addEventListener('scroll', () => { scrollPauseUntil = Date.now() + 180; }, { passive: true });
-
     motes = Array.from({ length: 22 }, () => ({
       x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
       r: 2 + Math.random() * 4, vy: 0.25 + Math.random() * 0.4, vx: (Math.random() - 0.5) * 0.25,
@@ -52,13 +47,11 @@
   function syncAmbientCanvas() {
     ensureAmbientCanvas();
     if (ambientRaf) { cancelAnimationFrame(ambientRaf); ambientRaf = null; }
-
     const st = FF.Storage.getState();
     const disabled = Boolean(st.settings.reducedMotion || !st.settings.animationsEnabled);
     const fx = disabled ? 'none' : (st.settings.signatureAnimation || 'all');
     const drawWaves = fx === 'all' || fx === 'silk-wave';
     const drawMotes = fx === 'all' || fx === 'motes';
-
     if (!drawWaves && !drawMotes) { ambientCtx.clearRect(0, 0, window.innerWidth, window.innerHeight); return; }
 
     let lastTick = 0;
@@ -67,17 +60,12 @@
       if (document.visibilityState === 'hidden' || Date.now() < scrollPauseUntil) return;
       if (ts - lastTick < 32) return;
       lastTick = ts;
-
       const w = window.innerWidth, h = window.innerHeight;
       ambientCtx.clearRect(0, 0, w, h);
-
       if (drawWaves) {
         wavePhase += 0.012;
-        const waves = [
-          { yBase: h * 0.70, amp: 28, freq: 0.0042, speed: 1, color: 'rgba(197, 164, 109, 0.15)', width: 2.5 },
-          { yBase: h * 0.78, amp: 36, freq: 0.0033, speed: -0.75, color: 'rgba(142, 155, 128, 0.16)', width: 2 }
-        ];
-        waves.forEach((wv) => {
+        [{ yBase: h * 0.70, amp: 28, freq: 0.0042, speed: 1, color: 'rgba(197, 164, 109, 0.15)', width: 2.5 },
+         { yBase: h * 0.78, amp: 36, freq: 0.0033, speed: -0.75, color: 'rgba(142, 155, 128, 0.16)', width: 2 }].forEach((wv) => {
           ambientCtx.beginPath();
           for (let x = 0; x <= w + 36; x += 36) {
             const y = wv.yBase + Math.sin(x * wv.freq + wavePhase * wv.speed) * wv.amp;
@@ -86,7 +74,6 @@
           ambientCtx.strokeStyle = wv.color; ambientCtx.lineWidth = wv.width; ambientCtx.stroke();
         });
       }
-
       if (drawMotes) {
         motes.forEach((m) => {
           const dx = m.x - pointerPos.x, dy = m.y - pointerPos.y, dist = Math.hypot(dx, dy);
@@ -105,30 +92,19 @@
   function wirePointerFx() {
     let activeCard = null, rafPending = false, lastEv = null;
     function processMove() {
-      rafPending = false;
-      if (!lastEv) return;
-      const e = lastEv;
-      pointerPos = { x: e.clientX, y: e.clientY };
-      const hasSpec = document.body.classList.contains('fx-specular');
-      const hasTilt = document.body.classList.contains('fx-tilt') && !homeEditMode;
+      rafPending = false; if (!lastEv) return;
+      const e = lastEv; pointerPos = { x: e.clientX, y: e.clientY };
+      const hasSpec = document.body.classList.contains('fx-specular'), hasTilt = document.body.classList.contains('fx-tilt') && !homeEditMode;
       if (!hasSpec && !hasTilt) return;
-
       const card = e.target?.closest('.main-content .glass-card');
       if (activeCard && activeCard !== card) { activeCard.style.setProperty('--rx', '0deg'); activeCard.style.setProperty('--ry', '0deg'); }
-      activeCard = card;
-      if (!card) return;
-
-      const r = card.getBoundingClientRect();
-      const px = ((e.clientX - r.left) / Math.max(1, r.width)) * 100;
-      const py = ((e.clientY - r.top) / Math.max(1, r.height)) * 100;
+      activeCard = card; if (!card) return;
+      const r = card.getBoundingClientRect(), px = ((e.clientX - r.left) / Math.max(1, r.width)) * 100, py = ((e.clientY - r.top) / Math.max(1, r.height)) * 100;
       if (hasSpec) { card.style.setProperty('--mx', `${px}%`); card.style.setProperty('--my', `${py}%`); }
       if (hasTilt) { card.style.setProperty('--rx', `${(((50 - py) / 50) * 3).toFixed(2)}deg`); card.style.setProperty('--ry', `${(((px - 50) / 50) * 3).toFixed(2)}deg`); }
     }
     document.addEventListener('pointermove', (e) => { lastEv = e; if (!rafPending) { rafPending = true; requestAnimationFrame(processMove); } });
-    window.addEventListener('pointerup', () => {
-      pointerPos = { x: -9999, y: -9999 };
-      if (activeCard) { activeCard.style.setProperty('--rx', '0deg'); activeCard.style.setProperty('--ry', '0deg'); activeCard = null; }
-    });
+    window.addEventListener('pointerup', () => { pointerPos = { x: -9999, y: -9999 }; if (activeCard) { activeCard.style.setProperty('--rx', '0deg'); activeCard.style.setProperty('--ry', '0deg'); activeCard = null; } });
   }
 
   function setHomeEditMode(flag) { homeEditMode = Boolean(flag); }
@@ -148,65 +124,32 @@
   }
 
   function svgRing(pct, label, valueText) {
-    const r = 30, c = 2 * Math.PI * r;
-    const offset = c - (Math.max(0, Math.min(100, pct)) / 100) * c;
-    return `
-      <div class="ring-wrap">
-        <svg viewBox="0 0 76 76" aria-hidden="true">
-          <circle cx="38" cy="38" r="${r}" fill="none" stroke="rgba(var(--taupe-rgb),0.16)" stroke-width="6.5"/>
-          <circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--gold)" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${offset}"/>
-        </svg>
-        <div class="ring-center tabular"><span>${FF.Utils.escapeHtml(valueText)}</span><span style="font-size:0.62rem;color:var(--taupe);">${FF.Utils.escapeHtml(label)}</span></div>
-      </div>
-    `;
+    const r = 30, c = 2 * Math.PI * r, offset = c - (Math.max(0, Math.min(100, pct)) / 100) * c;
+    return `<div class="ring-wrap"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="${r}" fill="none" stroke="rgba(var(--taupe-rgb),0.16)" stroke-width="6.5"/><circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--gold)" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${offset}"/></svg><div class="ring-center tabular"><span>${FF.Utils.escapeHtml(valueText)}</span><span style="font-size:0.62rem;color:var(--taupe);">${FF.Utils.escapeHtml(label)}</span></div></div>`;
   }
 
   function renderHeader() {
-    const st = FF.Storage.getState();
-    const now = new Date();
-    const dateEl = document.getElementById('header-date');
-    const greetEl = document.getElementById('header-greeting');
-    const avatarEl = document.getElementById('header-avatar');
+    const st = FF.Storage.getState(), now = new Date();
+    const dateEl = document.getElementById('header-date'), greetEl = document.getElementById('header-greeting'), avatarEl = document.getElementById('header-avatar');
     if (dateEl) dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-    const hr = now.getHours();
-    const sal = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+    const hr = now.getHours(), sal = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
     if (greetEl) greetEl.textContent = `${sal}, ${st.profile.name || 'Friend'}`;
     if (avatarEl) avatarEl.textContent = (st.profile.name || 'F').charAt(0).toUpperCase();
   }
 
   function renderLiveFocusPill() {
-    const slot = document.getElementById('live-focus-pill-slot');
-    if (!slot) return;
-    const st = FF.Storage.getState();
-    const t = st.study?.timer;
+    const slot = document.getElementById('live-focus-pill-slot'); if (!slot) return;
+    const t = FF.Storage.getState().study?.timer;
     if (!t || t.status === 'idle') { slot.innerHTML = ''; return; }
-    const sec = Math.max(0, t.remainingSeconds || 0);
-    const mmss = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-    slot.innerHTML = `
-      <div class="glass-card live-focus-pill">
-        <div class="flex-center">
-          <span class="badge-pill badge-sage">${t.phase === 'break' ? 'Break' : 'Focus'}</span>
-          <strong class="tabular" id="live-pill-digits" style="font-size:1rem;">${mmss}</strong>
-        </div>
-        <div class="flex-center">
-          <button type="button" class="btn btn-ghost btn-sm" id="live-pill-toggle">${t.status === 'running' ? 'Pause' : 'Resume'}</button>
-          <button type="button" class="btn btn-primary btn-sm" id="live-pill-standby">StandBy</button>
-        </div>
-      </div>
-    `;
-    slot.querySelector('#live-pill-toggle')?.addEventListener('click', () => {
-      FF.Utils.haptic?.(8);
-      if (t.status === 'running') FF.Study?.pauseTimer?.(); else FF.Study?.startTimer?.();
-      renderLiveFocusPill();
-    });
+    const sec = Math.max(0, t.remainingSeconds || 0), mmss = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    slot.innerHTML = `<div class="glass-card live-focus-pill"><div class="flex-center"><span class="badge-pill badge-sage">${t.phase === 'break' ? 'Break' : 'Focus'}</span><strong class="tabular" id="live-pill-digits" style="font-size:1rem;">${mmss}</strong></div><div class="flex-center"><button type="button" class="btn btn-ghost btn-sm" id="live-pill-toggle">${t.status === 'running' ? 'Pause' : 'Resume'}</button><button type="button" class="btn btn-primary btn-sm" id="live-pill-standby">StandBy</button></div></div>`;
+    slot.querySelector('#live-pill-toggle')?.addEventListener('click', () => { FF.Utils.haptic?.(8); if (t.status === 'running') FF.Study?.pauseTimer?.(); else FF.Study?.startTimer?.(); renderLiveFocusPill(); });
     slot.querySelector('#live-pill-standby')?.addEventListener('click', () => FF.Study?.enterStandBy?.());
   }
 
   function getSmartLayoutSuggestion() {
-    const st = FF.Storage.getState();
-    if (st.homeLayout.mode !== 'automatic') return null;
-    const hr = new Date().getHours();
-    const slotKey = hr < 11 ? 'morning' : hr < 17 ? 'focus' : 'evening';
+    const st = FF.Storage.getState(); if (st.homeLayout.mode !== 'automatic') return null;
+    const hr = new Date().getHours(), slotKey = hr < 11 ? 'morning' : hr < 17 ? 'focus' : 'evening';
     if (st.homeLayout.dismissedSuggestionKey === `${FF.Utils.todayStr()}_${slotKey}`) return null;
     if (slotKey === 'morning') return { key: `${FF.Utils.todayStr()}_${slotKey}`, label: 'Morning Routine: Focus Hub, Habits & Timetable at top.', orderTypes: ['focus_hub', 'habits', 'timetable', 'next_task', 'daily_score', 'study', 'fitness', 'screentime', 'consistency', 'styleStudio'] };
     if (slotKey === 'focus') return { key: `${FF.Utils.todayStr()}_${slotKey}`, label: 'Deep Work: Focus Hub, Study Dial & Next Task first.', orderTypes: ['focus_hub', 'study', 'next_task', 'timetable', 'daily_score', 'habits', 'fitness', 'consistency', 'screentime', 'styleStudio'] };
@@ -218,32 +161,15 @@
   }
 
   function openWidgetConfigModal(widgetId) {
-    const st = FF.Storage.getState();
-    const w = st.homeLayout.widgets.find((x) => x.id === widgetId);
-    if (!w) return;
+    const w = FF.Storage.getState().homeLayout.widgets.find((x) => x.id === widgetId); if (!w) return;
     FF.Utils.openModal({
       title: `Configure: ${w.title}`,
-      bodyHtml: `
-        <div class="stack-sm">
-          <div class="form-group"><label class="form-label" for="wcfg-title">Widget Title</label><input id="wcfg-title" class="input-field" value="${FF.Utils.escapeHtml(w.title)}"></div>
-          ${w.type === 'timetable' ? `
-            <div class="form-group"><label class="form-label" for="wcfg-filter">Task Filter</label><select id="wcfg-filter" class="input-field"><option value="today" ${w.config?.filter === 'today' ? 'selected' : ''}>All Today Tasks</option><option value="remaining" ${w.config?.filter === 'remaining' ? 'selected' : ''}>Remaining Incomplete Only</option><option value="coaching" ${w.config?.filter === 'coaching' ? 'selected' : ''}>Coaching Entries Only</option></select></div>
-            <label class="switch-row"><span>Hide Completed Tasks</span><span class="switch"><input type="checkbox" id="wcfg-hide-done" ${w.config?.hideCompleted ? 'checked' : ''}><span class="switch-slider"></span></span></label>
-            <label class="switch-row"><span>Show Priority</span><span class="switch"><input type="checkbox" id="wcfg-prio" ${w.config?.showPriority ? 'checked' : ''}><span class="switch-slider"></span></span></label>
-            <label class="switch-row"><span>Show Notes</span><span class="switch"><input type="checkbox" id="wcfg-notes" ${w.config?.showNotes ? 'checked' : ''}><span class="switch-slider"></span></span></label>
-          ` : ''}
-        </div>
-      `,
+      bodyHtml: `<div class="stack-sm"><div class="form-group"><label class="form-label" for="wcfg-title">Widget Title</label><input id="wcfg-title" class="input-field" value="${FF.Utils.escapeHtml(w.title)}"></div>${w.type === 'timetable' ? `<div class="form-group"><label class="form-label" for="wcfg-filter">Task Filter</label><select id="wcfg-filter" class="input-field"><option value="today" ${w.config?.filter === 'today' ? 'selected' : ''}>All Today Tasks</option><option value="remaining" ${w.config?.filter === 'remaining' ? 'selected' : ''}>Remaining Incomplete Only</option><option value="coaching" ${w.config?.filter === 'coaching' ? 'selected' : ''}>Coaching Entries Only</option></select></div><label class="switch-row"><span>Hide Completed Tasks</span><span class="switch"><input type="checkbox" id="wcfg-hide-done" ${w.config?.hideCompleted ? 'checked' : ''}><span class="switch-slider"></span></span></label><label class="switch-row"><span>Show Priority</span><span class="switch"><input type="checkbox" id="wcfg-prio" ${w.config?.showPriority ? 'checked' : ''}><span class="switch-slider"></span></span></label><label class="switch-row"><span>Show Notes</span><span class="switch"><input type="checkbox" id="wcfg-notes" ${w.config?.showNotes ? 'checked' : ''}><span class="switch-slider"></span></span></label>` : ''}</div>`,
       footerHtml: '<button type="button" class="btn btn-primary" id="wcfg-save">Save Widget</button>',
       onOpen: (wb, wf) => wf.querySelector('#wcfg-save').addEventListener('click', () => {
         FF.Storage.updateState((s) => {
           const target = s.homeLayout.widgets.find((x) => x.id === w.id);
-          if (target) {
-            target.title = wb.querySelector('#wcfg-title').value.trim() || target.title;
-            if (target.type === 'timetable') {
-              target.config = { ...target.config, filter: wb.querySelector('#wcfg-filter').value, hideCompleted: wb.querySelector('#wcfg-hide-done').checked, showPriority: wb.querySelector('#wcfg-prio').checked, showNotes: wb.querySelector('#wcfg-notes').checked };
-            }
-          }
+          if (target) { target.title = wb.querySelector('#wcfg-title').value.trim() || target.title; if (target.type === 'timetable') target.config = { ...target.config, filter: wb.querySelector('#wcfg-filter').value, hideCompleted: wb.querySelector('#wcfg-hide-done').checked, showPriority: wb.querySelector('#wcfg-prio').checked, showNotes: wb.querySelector('#wcfg-notes').checked }; }
         });
         FF.Utils.closeModal(); renderHome();
       })
@@ -269,29 +195,19 @@
     }
     function onUp() {
       window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp);
-      clearMarks(); if (ghost) ghost.remove();
-      if (!started) return;
+      clearMarks(); if (ghost) ghost.remove(); if (!started) return;
       const nw = createWidgetFromTemplate(tpl);
-      FF.Storage.updateState((s) => {
-        if (!dropTargetId || dropTargetId === '__END__') s.homeLayout.widgets.push(nw);
-        else { const idx = s.homeLayout.widgets.findIndex((w) => w.id === dropTargetId); if (idx >= 0) s.homeLayout.widgets.splice(idx, 0, nw); else s.homeLayout.widgets.push(nw); }
-      });
+      FF.Storage.updateState((s) => { if (!dropTargetId || dropTargetId === '__END__') s.homeLayout.widgets.push(nw); else { const idx = s.homeLayout.widgets.findIndex((w) => w.id === dropTargetId); if (idx >= 0) s.homeLayout.widgets.splice(idx, 0, nw); else s.homeLayout.widgets.push(nw); } });
       renderHome();
     }
     window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
   }
 
   function openWidgetLibraryModal() {
-    const st = FF.Storage.getState();
-    const hiddenWidgets = (st.homeLayout.widgets || []).filter((w) => !w.visible && w.type !== 'quick_actions');
+    const hiddenWidgets = (FF.Storage.getState().homeLayout.widgets || []).filter((w) => !w.visible && w.type !== 'quick_actions');
     FF.Utils.openModal({
       title: 'Widget Library',
-      bodyHtml: `
-        <div class="stack-md">
-          ${hiddenWidgets.length > 0 ? `<div class="stack-sm"><strong>Hidden Widgets</strong>${hiddenWidgets.map((hw) => `<div class="glass-subcard flex-between"><span>${FF.Utils.escapeHtml(hw.title)}</span><button type="button" class="btn btn-sage btn-sm" data-wl-restore="${hw.id}">Restore</button></div>`).join('')}</div>` : ''}
-          <div class="grid-2">${WIDGET_LIBRARY_TEMPLATES.map((tpl) => `<div class="glass-subcard stack-sm"><div class="flex-between"><strong>${FF.Utils.escapeHtml(tpl.title)}</strong><span class="widget-drag-handle" style="display:inline-flex;" data-lib-drag="${tpl.key}">&#8942;&#8942;</span></div><div class="tiny-note">${FF.Utils.escapeHtml(tpl.desc)}</div><button type="button" class="btn btn-primary btn-sm" data-lib-add="${tpl.key}">+ Add</button></div>`).join('')}</div>
-        </div>
-      `,
+      bodyHtml: `<div class="stack-md">${hiddenWidgets.length > 0 ? `<div class="stack-sm"><strong>Hidden Widgets</strong>${hiddenWidgets.map((hw) => `<div class="glass-subcard flex-between"><span>${FF.Utils.escapeHtml(hw.title)}</span><button type="button" class="btn btn-sage btn-sm" data-wl-restore="${hw.id}">Restore</button></div>`).join('')}</div>` : ''}<div class="grid-2">${WIDGET_LIBRARY_TEMPLATES.map((tpl) => `<div class="glass-subcard stack-sm"><div class="flex-between"><strong>${FF.Utils.escapeHtml(tpl.title)}</strong><span class="widget-drag-handle" style="display:inline-flex;" data-lib-drag="${tpl.key}">&#8942;&#8942;</span></div><div class="tiny-note">${FF.Utils.escapeHtml(tpl.desc)}</div><button type="button" class="btn btn-primary btn-sm" data-lib-add="${tpl.key}">+ Add</button></div>`).join('')}</div></div>`,
       onOpen: (body) => {
         body.querySelectorAll('[data-wl-restore]').forEach((b) => b.addEventListener('click', () => { FF.Storage.updateState((s) => { const w = s.homeLayout.widgets.find((x) => x.id === b.dataset.wlRestore); if (w) w.visible = true; }); FF.Utils.closeModal(); renderHome(); }));
         body.querySelectorAll('[data-lib-add]').forEach((b) => b.addEventListener('click', () => { const tpl = WIDGET_LIBRARY_TEMPLATES.find((t) => t.key === b.dataset.libAdd); if (tpl) FF.Storage.updateState((s) => { s.homeLayout.widgets.push(createWidgetFromTemplate(tpl)); }); FF.Utils.closeModal(); renderHome(); }));
@@ -312,19 +228,10 @@
     switch (widget.type) {
       case 'focus_hub': {
         const appMins = st.analytics.screenTime.sessionMinutesByDate?.[today] || 0;
-        const manualMins = st.analytics.screenTime.manualLogsByDate?.[today]?.totalMins || 0;
-        const totalScreenMins = manualMins > 0 ? manualMins : appMins;
-        const studyHrs = (studyStats.totalMins / 60).toFixed(1), targetHrs = (studyStats.targetMins / 60).toFixed(1);
+        const totalScreenMins = (st.analytics.screenTime.manualLogsByDate?.[today]?.totalMins || 0) || appMins;
         const studyPct = Math.min(100, Math.round((studyStats.totalMins / Math.max(1, studyStats.targetMins)) * 100));
         const nextTwo = remainingTasks.slice(0, 2);
-        return `
-          <div class="stack-sm">
-            <div class="focus-hub-metrics">
-              <div class="focus-hub-stat"><div class="tiny-note" style="margin:0;">Screen Time</div><strong id="fh-screen-val" class="tabular" style="font-size:1.05rem;">${Math.floor(totalScreenMins / 60)}h ${totalScreenMins % 60}m</strong><div class="progress-track" style="margin-top:0.35rem;height:5px;"><div class="progress-fill" style="width:${Math.min(100, Math.round((totalScreenMins / 240) * 100))}%;"></div></div></div>
-              <div class="focus-hub-stat"><div class="tiny-note" style="margin:0;">Study Target</div><strong class="tabular" style="font-size:1.05rem;">${studyHrs}h / ${targetHrs}h</strong><div class="progress-track" style="margin-top:0.35rem;height:5px;"><div class="progress-fill" style="width:${studyPct}%;"></div></div></div>
-            </div>
-            <div>${nextTwo.length === 0 ? '<div class="glass-subcard tiny-note" style="margin:0;">All scheduled tasks complete.</div>' : '<div class="stack-sm">' + nextTwo.map((t) => `<div class="glass-subcard flex-between" style="padding:0.5rem 0.7rem;border-left:3px solid ${FF.Utils.escapeHtml(t.color || '#C5A46D')};"><div class="flex-center"><button type="button" class="check-circle" data-home-tt-toggle="${t.id}"></button><div><div style="font-weight:600;font-size:0.86rem;">${FF.Utils.escapeHtml(t.title)}</div><div class="tiny-note" style="margin:0;">${t.type === 'fixed' ? `${t.startTime}–${t.endTime}` : 'Deadline'}</div></div></div><button type="button" class="btn btn-ghost btn-sm" data-home-focus="${t.id}">Focus</button></div>`).join('') + '</div>'}</div>
-          </div>`;
+        return `<div class="stack-sm"><div class="focus-hub-metrics"><div class="focus-hub-stat"><div class="tiny-note" style="margin:0;">Screen Time</div><strong id="fh-screen-val" class="tabular" style="font-size:1.05rem;">${Math.floor(totalScreenMins / 60)}h ${totalScreenMins % 60}m</strong><div class="progress-track" style="margin-top:0.35rem;height:5px;"><div class="progress-fill" style="width:${Math.min(100, Math.round((totalScreenMins / 240) * 100))}%;"></div></div></div><div class="focus-hub-stat"><div class="tiny-note" style="margin:0;">Study Target</div><strong class="tabular" style="font-size:1.05rem;">${(studyStats.totalMins / 60).toFixed(1)}h / ${(studyStats.targetMins / 60).toFixed(1)}h</strong><div class="progress-track" style="margin-top:0.35rem;height:5px;"><div class="progress-fill" style="width:${studyPct}%;"></div></div></div></div><div>${nextTwo.length === 0 ? '<div class="glass-subcard tiny-note" style="margin:0;">All scheduled tasks complete.</div>' : '<div class="stack-sm">' + nextTwo.map((t) => `<div class="glass-subcard flex-between" style="padding:0.5rem 0.7rem;border-left:3px solid ${FF.Utils.escapeHtml(t.color || '#C5A46D')};"><div class="flex-center"><button type="button" class="check-circle" data-home-tt-toggle="${t.id}"></button><div><div style="font-weight:600;font-size:0.86rem;">${FF.Utils.escapeHtml(t.title)}</div><div class="tiny-note" style="margin:0;">${t.type === 'fixed' ? `${t.startTime}–${t.endTime}` : 'Deadline'}</div></div></div><button type="button" class="btn btn-ghost btn-sm" data-home-focus="${t.id}">Focus</button></div>`).join('') + '</div>'}</div></div>`;
       }
       case 'daily_score': {
         const studyPct = Math.min(100, Math.round((studyStats.totalMins / Math.max(1, studyStats.targetMins)) * 100));
@@ -332,39 +239,23 @@
       }
       case 'timetable': return FF.Timetable?.renderWidgetContent ? FF.Timetable.renderWidgetContent(widget) : '';
       case 'next_task': return nextTask ? `<div class="stack-sm"><div class="flex-between"><span class="badge-pill">${FF.Utils.escapeHtml(nextTask.category)}</span><span class="tiny-note tabular" style="margin:0;">${nextTask.type === 'fixed' ? nextTask.startTime : 'Due'}</span></div><strong>${FF.Utils.escapeHtml(nextTask.title)}</strong><div class="flex-center"><button type="button" class="btn btn-primary btn-sm" data-home-done="${nextTask.id}">Done</button><button type="button" class="btn btn-ghost btn-sm" data-home-focus="${nextTask.id}">Focus</button></div></div>` : '<p class="muted-text">All tasks complete today.</p>';
-      case 'study': {
-        const pct = Math.min(100, Math.round((studyStats.totalMins / Math.max(1, studyStats.targetMins)) * 100));
-        return `<div class="flex-between">${svgRing(pct, 'Target', `${(studyStats.totalMins / 60).toFixed(1)}h`)}<div style="flex:1;" class="stack-sm"><div class="tiny-note" style="margin:0;">Goal: ${(studyStats.targetMins / 60).toFixed(1)}h</div><button type="button" class="btn btn-sage btn-sm" data-go="study">Start Focus</button><button type="button" class="btn btn-ghost btn-sm" id="home-standby-btn">StandBy</button></div></div>`;
-      }
+      case 'study': return `<div class="flex-between">${svgRing(Math.min(100, Math.round((studyStats.totalMins / Math.max(1, studyStats.targetMins)) * 100)), 'Target', `${(studyStats.totalMins / 60).toFixed(1)}h`)}<div style="flex:1;" class="stack-sm"><div class="tiny-note" style="margin:0;">Goal: ${(studyStats.targetMins / 60).toFixed(1)}h</div><button type="button" class="btn btn-sage btn-sm" data-go="study">Start Focus</button><button type="button" class="btn btn-ghost btn-sm" id="home-standby-btn">StandBy</button></div></div>`;
       case 'fitness': {
         const dayLetters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-        const dots = Array.from({ length: 7 }, (_, i) => {
-          const d = FF.Utils.addDays(today, i - 6), dow = new Date(d + 'T12:00:00').getDay();
-          return `<div class="week-dot-pill ${(st.fitness.logs || []).some((l) => l.date === d) ? 'done' : (st.fitness.restDaysPerWeek || []).includes(dow) ? 'gold' : ''}">${dayLetters[dow]}</div>`;
-        }).join('');
+        const dots = Array.from({ length: 7 }, (_, i) => { const d = FF.Utils.addDays(today, i - 6), dow = new Date(d + 'T12:00:00').getDay(); return `<div class="week-dot-pill ${(st.fitness.logs || []).some((l) => l.date === d) ? 'done' : (st.fitness.restDaysPerWeek || []).includes(dow) ? 'gold' : ''}">${dayLetters[dow]}</div>`; }).join('');
         return `<div class="stack-sm"><div class="flex-between"><strong>${fitOv.isRestDay ? 'Rest Day' : fitOv.loggedToday ? 'Completed' : 'Move Today'}</strong><span class="badge-pill badge-sage tabular">${fitOv.totalMins7d}m</span></div><div class="week-dots-row">${dots}</div><button type="button" class="btn btn-ghost btn-sm" data-go="fitness">Open Fitness</button></div>`;
       }
       case 'habits': {
         const totalHabits = (st.habits.items || []).length;
-        const dots = Array.from({ length: 7 }, (_, i) => {
-          const d = FF.Utils.addDays(today, i - 6);
-          const count = (st.habits.items || []).filter((h) => h.completedDates?.[d]).length;
-          return `<div class="week-dot-pill ${totalHabits > 0 && count === totalHabits ? 'gold' : count > 0 ? 'done' : ''}">${count}</div>`;
-        }).join('');
+        const dots = Array.from({ length: 7 }, (_, i) => { const d = FF.Utils.addDays(today, i - 6), count = (st.habits.items || []).filter((h) => h.completedDates?.[d]).length; return `<div class="week-dot-pill ${totalHabits > 0 && count === totalHabits ? 'gold' : count > 0 ? 'done' : ''}">${count}</div>`; }).join('');
         return `<div class="stack-sm"><div class="flex-between"><strong class="tabular">${habitProg.done}/${habitProg.total} today</strong><span class="badge-pill tabular">${habitProg.pct}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${habitProg.pct}%;"></div></div><div class="week-dots-row">${dots}</div></div>`;
       }
       case 'screentime': {
-        const appMins = st.analytics.screenTime.sessionMinutesByDate?.[today] || 0;
-        const shownMins = (st.analytics.screenTime.manualLogsByDate?.[today]?.totalMins || 0) || appMins;
+        const appMins = st.analytics.screenTime.sessionMinutesByDate?.[today] || 0, shownMins = (st.analytics.screenTime.manualLogsByDate?.[today]?.totalMins || 0) || appMins;
         return `<div class="stack-sm"><div class="flex-between"><strong class="tabular">${Math.floor(shownMins / 60)}h ${shownMins % 60}m</strong><button type="button" class="btn btn-ghost btn-sm" id="home-st-expand">${screenTimeExpanded ? 'Less' : 'More'}</button></div><div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, Math.round((shownMins / 240) * 100))}%;"></div></div>${screenTimeExpanded ? `<div class="tiny-note">${appMins}m in FocusFlow • <button type="button" class="btn btn-ghost btn-sm" style="padding:0 0.5rem;min-height:24px;" data-go="analytics">Analytics</button></div>` : ''}</div>`;
       }
       case 'consistency': {
-        const bars = Array.from({ length: 7 }, (_, i) => {
-          const d = FF.Utils.addDays(today, i - 6);
-          const mins = (st.study.sessions || []).filter((s) => s.date === d).reduce((a, b) => a + b.durationMinutes, 0);
-          const h = Math.max(8, Math.min(46, Math.round((mins / Math.max(60, st.study.dailyTargetMinutes)) * 46)));
-          return `<rect x="${i * 22 + 4}" y="${50 - h}" width="14" height="${h}" rx="4" fill="${mins >= st.study.dailyTargetMinutes ? 'var(--gold)' : 'var(--olive)'}" opacity="${mins > 0 ? '0.92' : '0.28'}"/>`;
-        }).join('');
+        const bars = Array.from({ length: 7 }, (_, i) => { const d = FF.Utils.addDays(today, i - 6), mins = (st.study.sessions || []).filter((s) => s.date === d).reduce((a, b) => a + b.durationMinutes, 0), h = Math.max(8, Math.min(46, Math.round((mins / Math.max(60, st.study.dailyTargetMinutes)) * 46))); return `<rect x="${i * 22 + 4}" y="${50 - h}" width="14" height="${h}" rx="4" fill="${mins >= st.study.dailyTargetMinutes ? 'var(--gold)' : 'var(--olive)'}" opacity="${mins > 0 ? '0.92' : '0.28'}"/>`; }).join('');
         return `<div class="stack-sm"><svg viewBox="0 0 158 54" width="100%" height="58">${bars}</svg><div class="flex-between tiny-note" style="margin:0;"><span>Last 7 days</span><button type="button" class="btn btn-ghost btn-sm" style="padding:0.15rem 0.55rem;min-height:26px;" data-go="analytics">Insights</button></div></div>`;
       }
       case 'styleStudio': {
@@ -379,34 +270,20 @@
   function wireHomeWidgetDragAndResize(root) {
     root.querySelectorAll('[data-widget-drag]').forEach((handle) => {
       handle.addEventListener('pointerdown', (ev) => {
-        ev.preventDefault();
-        const card = handle.closest('[data-widget-id]');
-        if (!card) return;
+        ev.preventDefault(); const card = handle.closest('[data-widget-id]'); if (!card) return;
         const dragId = card.dataset.widgetId, rect = card.getBoundingClientRect(), startX = ev.clientX, startY = ev.clientY;
         let moving = false, ghost = null, targetId = null;
         const clearMarks = () => root.querySelectorAll('.widget-drop-target').forEach((el) => el.classList.remove('widget-drop-target'));
         function onMove(e) {
-          if (!moving && Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
-            moving = true; ghost = card.cloneNode(true); ghost.classList.add('widget-drag-ghost');
-            ghost.style.width = `${rect.width}px`; ghost.style.height = `${Math.min(rect.height, 160)}px`;
-            document.body.appendChild(ghost); card.style.opacity = '0.35';
-          }
+          if (!moving && Math.hypot(e.clientX - startX, e.clientY - startY) > 6) { moving = true; ghost = card.cloneNode(true); ghost.classList.add('widget-drag-ghost'); ghost.style.width = `${rect.width}px`; ghost.style.height = `${Math.min(rect.height, 160)}px`; document.body.appendChild(ghost); card.style.opacity = '0.35'; }
           if (!moving || !ghost) return;
-          ghost.style.left = `${e.clientX - rect.width / 2}px`; ghost.style.top = `${e.clientY - 26}px`;
-          clearMarks();
+          ghost.style.left = `${e.clientX - rect.width / 2}px`; ghost.style.top = `${e.clientY - 26}px`; clearMarks();
           const overCard = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-widget-id]');
           if (overCard && overCard.dataset.widgetId !== dragId) { overCard.classList.add('widget-drop-target'); targetId = overCard.dataset.widgetId; } else targetId = null;
         }
         function onUp() {
-          window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp);
-          clearMarks(); card.style.opacity = ''; if (ghost) ghost.remove();
-          if (moving && targetId && targetId !== dragId) {
-            FF.Storage.updateState((s) => {
-              const arr = s.homeLayout.widgets, fromIdx = arr.findIndex((x) => x.id === dragId), toIdx = arr.findIndex((x) => x.id === targetId);
-              if (fromIdx >= 0 && toIdx >= 0) { const [item] = arr.splice(fromIdx, 1); arr.splice(toIdx, 0, item); }
-            });
-            FF.Utils.haptic?.(10); renderHome();
-          }
+          window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); clearMarks(); card.style.opacity = ''; if (ghost) ghost.remove();
+          if (moving && targetId && targetId !== dragId) { FF.Storage.updateState((s) => { const arr = s.homeLayout.widgets, fromIdx = arr.findIndex((x) => x.id === dragId), toIdx = arr.findIndex((x) => x.id === targetId); if (fromIdx >= 0 && toIdx >= 0) { const [item] = arr.splice(fromIdx, 1); arr.splice(toIdx, 0, item); } }); FF.Utils.haptic?.(10); renderHome(); }
         }
         window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
       });
@@ -414,20 +291,16 @@
 
     root.querySelectorAll('[data-widget-resize]').forEach((grip) => {
       grip.addEventListener('pointerdown', (ev) => {
-        ev.preventDefault(); ev.stopPropagation();
-        const card = grip.closest('[data-widget-id]'); if (!card) return;
-        const wId = card.dataset.widgetId, startX = ev.clientX, startY = ev.clientY;
-        const startWidth = card.getBoundingClientRect().width, gridWidth = card.parentElement.getBoundingClientRect().width || 360;
+        ev.preventDefault(); ev.stopPropagation(); const card = grip.closest('[data-widget-id]'); if (!card) return;
+        const wId = card.dataset.widgetId, startX = ev.clientX, startY = ev.clientY, startWidth = card.getBoundingClientRect().width, gridWidth = card.parentElement.getBoundingClientRect().width || 360;
         let dragged = false, currentSize = card.dataset.widgetSize || 'small', currentTall = card.dataset.widgetTall === 'true';
         function onMove(e) {
           const dx = e.clientX - startX, dy = e.clientY - startY;
-          if (!dragged && Math.hypot(dx, dy) > 8) dragged = true;
-          if (!dragged) return;
+          if (!dragged && Math.hypot(dx, dy) > 8) dragged = true; if (!dragged) return;
           const ratio = (startWidth + dx) / gridWidth;
           currentSize = ratio > 0.72 ? 'large' : ratio > 0.42 ? 'medium' : 'small';
           if (dy > 55) currentTall = true; if (dy < -45) currentTall = false;
-          card.classList.remove('widget-small', 'widget-medium', 'widget-large', 'widget-tall');
-          card.classList.add(`widget-${currentSize}`); if (currentTall) card.classList.add('widget-tall');
+          card.classList.remove('widget-small', 'widget-medium', 'widget-large', 'widget-tall'); card.classList.add(`widget-${currentSize}`); if (currentTall) card.classList.add('widget-tall');
         }
         function onUp() {
           window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp);
@@ -459,23 +332,12 @@
     const todayTasks = (FF.Timetable?.getTasksForDate ? FF.Timetable.getTasksForDate(today) : []).filter((t) => t.type !== 'unscheduled');
     const remTasks = todayTasks.filter((t) => !t.completedDates?.[today]);
     const nextT = remTasks[0];
-
-    const weekHabitDots = Array.from({ length: 7 }, (_, i) => {
-      const d = FF.Utils.addDays(today, i - 6), total = (st.habits.items || []).length;
-      const count = (st.habits.items || []).filter((h) => h.completedDates?.[d]).length;
-      return total > 0 ? Math.round((count / total) * 100) : 0;
-    });
-    const weekStudyPct = Array.from({ length: 7 }, (_, i) => {
-      const d = FF.Utils.addDays(today, i - 6);
-      const mins = (st.study.sessions || []).filter((s) => s.date === d).reduce((a, b) => a + b.durationMinutes, 0);
-      return Math.min(100, Math.round((mins / Math.max(1, studyStats.targetMins)) * 100));
-    });
-    const appMins = st.analytics.screenTime.sessionMinutesByDate?.[today] || 0;
-    const manualMins = st.analytics.screenTime.manualLogsByDate?.[today]?.totalMins || 0;
+    const weekHabitDots = Array.from({ length: 7 }, (_, i) => { const d = FF.Utils.addDays(today, i - 6), total = (st.habits.items || []).length, count = (st.habits.items || []).filter((h) => h.completedDates?.[d]).length; return total > 0 ? Math.round((count / total) * 100) : 0; });
+    const weekStudyPct = Array.from({ length: 7 }, (_, i) => { const d = FF.Utils.addDays(today, i - 6), mins = (st.study.sessions || []).filter((s) => s.date === d).reduce((a, b) => a + b.durationMinutes, 0); return Math.min(100, Math.round((mins / Math.max(1, studyStats.targetMins)) * 100)); });
+    const appMins = st.analytics.screenTime.sessionMinutesByDate?.[today] || 0, manualMins = st.analytics.screenTime.manualLogsByDate?.[today]?.totalMins || 0;
 
     FF.Native.updateHomeWidget({
-      score: String(score.total),
-      studyLabel: `${(studyStats.totalMins / 60).toFixed(1)}h / ${(studyStats.targetMins / 60).toFixed(1)}h`,
+      score: String(score.total), studyLabel: `${(studyStats.totalMins / 60).toFixed(1)}h / ${(studyStats.targetMins / 60).toFixed(1)}h`,
       studyMins: studyStats.totalMins, studyTargetMins: studyStats.targetMins,
       nextTaskTitle: nextT ? nextT.title : 'All tasks complete',
       nextTaskTime: nextT && nextT.type === 'fixed' ? `${nextT.startTime}–${nextT.endTime}` : (nextT ? 'Due today' : ''),
@@ -489,61 +351,32 @@
   }
 
   function renderHome() {
-    const root = document.getElementById('view-home');
-    if (!root) return;
+    const root = document.getElementById('view-home'); if (!root) return;
     try {
-      const st = FF.Storage.getState();
-      const today = FF.Utils.todayStr();
-      const score = computeDailyScore(today);
-      const suggestion = getSmartLayoutSuggestion();
+      const st = FF.Storage.getState(), today = FF.Utils.todayStr(), score = computeDailyScore(today), suggestion = getSmartLayoutSuggestion();
       const visibleWidgets = (st.homeLayout.widgets || []).filter((w) => w.visible && w.type !== 'quick_actions');
-
       syncAndroidWidgets(score, today);
 
       root.innerHTML = `
-        <div class="section-header">
-          <h2 class="section-title">Home</h2>
-          ${homeEditMode ? '<button type="button" class="btn btn-primary btn-sm" id="home-edit-done">Done Editing</button>' : ''}
-        </div>
+        <div class="section-header"><h2 class="section-title">Home</h2>${homeEditMode ? '<button type="button" class="btn btn-primary btn-sm" id="home-edit-done">Done Editing</button>' : ''}</div>
         ${st.syncMetadata?.pendingConflict ? `<div class="glass-card card-pad flex-between" style="margin-bottom:0.85rem;border-left:4px solid var(--danger);"><div><strong>Cloud Sync Conflict</strong><div class="tiny-note">Tap to choose which copy to keep.</div></div><button type="button" class="btn btn-danger btn-sm" id="home-review-conflict">Review</button></div>` : ''}
         ${suggestion ? `<div class="glass-card card-pad flex-between" style="margin-bottom:0.85rem;border-left:4px solid var(--gold);"><div><strong>Smart Layout</strong><div class="tiny-note">${FF.Utils.escapeHtml(suggestion.label)}</div></div><div class="flex-center"><button type="button" class="btn btn-primary btn-sm" id="home-accept-sug">Apply</button><button type="button" class="btn btn-ghost btn-sm" id="home-reject-sug">Keep</button></div></div>` : ''}
         <div class="widget-grid ${homeEditMode ? 'home-editing' : ''}">
-          ${visibleWidgets.map((w) => `
-            <div class="glass-card widget-card widget-${w.size || 'small'} ${w.tall ? 'widget-tall' : ''}" data-widget-id="${w.id}" data-widget-size="${w.size || 'small'}" data-widget-tall="${Boolean(w.tall)}">
-              <div class="widget-head">
-                <div class="widget-title-wrap"><span class="widget-drag-handle" data-widget-drag="${w.id}">&#8942;&#8942;</span><span class="widget-title">${FF.Utils.escapeHtml(w.title)}</span></div>
-                <div class="widget-edit-controls"><button type="button" class="btn btn-ghost btn-sm" data-w-cfg="${w.id}">Edit</button><button type="button" class="widget-remove-badge" data-w-hide="${w.id}">&times;</button></div>
-              </div>
-              ${renderWidgetBody(w, score, today)}
-              <div class="widget-resize-handle" data-widget-resize="${w.id}">&#8690;</div>
-            </div>
-          `).join('')}
+          ${visibleWidgets.map((w) => `<div class="glass-card widget-card widget-${w.size || 'small'} ${w.tall ? 'widget-tall' : ''}" data-widget-id="${w.id}" data-widget-size="${w.size || 'small'}" data-widget-tall="${Boolean(w.tall)}"><div class="widget-head"><div class="widget-title-wrap"><span class="widget-drag-handle" data-widget-drag="${w.id}">&#8942;&#8942;</span><span class="widget-title">${FF.Utils.escapeHtml(w.title)}</span></div><div class="widget-edit-controls"><button type="button" class="btn btn-ghost btn-sm" data-w-cfg="${w.id}">Edit</button><button type="button" class="widget-remove-badge" data-w-hide="${w.id}">&times;</button></div></div>${renderWidgetBody(w, score, today)}<div class="widget-resize-handle" data-widget-resize="${w.id}">&#8690;</div></div>`).join('')}
           ${homeEditMode ? '<button type="button" id="home-widget-add-tile" class="widget-add-tile"><span style="font-size:1.5rem;line-height:1;">+</span><strong>Widget Library</strong></button>' : ''}
         </div>
       `;
 
       if (FF.Native?.isNativeAndroid()) {
-        FF.Native.getAppUsageToday().then((res) => {
-          if (res.available && !res.permissionMissing && res.totalMinutes > 0) {
-            const vEl = root.querySelector('#fh-screen-val');
-            if (vEl) vEl.textContent = `${Math.floor(res.totalMinutes / 60)}h ${res.totalMinutes % 60}m`;
-          }
-        });
+        FF.Native.getAppUsageToday().then((res) => { if (res.available && !res.permissionMissing && res.totalMinutes > 0) { const vEl = root.querySelector('#fh-screen-val'); if (vEl) vEl.textContent = `${Math.floor(res.totalMinutes / 60)}h ${res.totalMinutes % 60}m`; } });
       }
-
       root.querySelector('#home-review-conflict')?.addEventListener('click', () => FF.Sync?.openConflictModal());
       root.querySelector('#home-edit-done')?.addEventListener('click', () => { homeEditMode = false; renderHome(); });
       root.querySelector('#home-widget-add-tile')?.addEventListener('click', openWidgetLibraryModal);
       root.querySelector('#home-standby-btn')?.addEventListener('click', () => FF.Study?.enterStandBy?.());
       root.querySelector('#home-accept-sug')?.addEventListener('click', () => {
         if (!suggestion) return;
-        FF.Storage.updateState((s) => {
-          s.homeLayout.widgets.sort((a, b) => {
-            const ia = suggestion.orderTypes.indexOf(a.type), ib = suggestion.orderTypes.indexOf(b.type);
-            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-          });
-          s.homeLayout.dismissedSuggestionKey = suggestion.key;
-        });
+        FF.Storage.updateState((s) => { s.homeLayout.widgets.sort((a, b) => { const ia = suggestion.orderTypes.indexOf(a.type), ib = suggestion.orderTypes.indexOf(b.type); return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib); }); s.homeLayout.dismissedSuggestionKey = suggestion.key; });
         renderHome();
       });
       root.querySelector('#home-reject-sug')?.addEventListener('click', () => { if (suggestion) FF.Storage.updateState((s) => { s.homeLayout.dismissedSuggestionKey = suggestion.key; }); renderHome(); });
@@ -561,69 +394,40 @@
   }
 
   function wirePullToRefresh() {
-    let startY = 0, pulling = false;
-    const banner = document.getElementById('ptr-banner');
-    document.addEventListener('touchstart', (e) => {
-      if (window.scrollY <= 2 && e.touches.length === 1 && !homeEditMode && !document.getElementById('ff-standby-overlay')) {
-        startY = e.touches[0].clientY; pulling = true;
-      }
-    }, { passive: true });
-    document.addEventListener('touchend', async (e) => {
-      if (!pulling) return; pulling = false;
-      if (((e.changedTouches?.[0]?.clientY || 0) - startY) > 95 && window.scrollY <= 2) {
-        FF.Utils.haptic?.(12); banner?.classList.remove('hidden');
-        try { await FF.Sync?.syncNow?.(); } catch (_) {}
-        FF.Navigation.refreshActiveView();
-        setTimeout(() => banner?.classList.add('hidden'), 850);
-      }
-    }, { passive: true });
+    let startY = 0, pulling = false; const banner = document.getElementById('ptr-banner');
+    document.addEventListener('touchstart', (e) => { if (window.scrollY <= 2 && e.touches.length === 1 && !homeEditMode && !document.getElementById('ff-standby-overlay')) { startY = e.touches[0].clientY; pulling = true; } }, { passive: true });
+    document.addEventListener('touchend', async (e) => { if (!pulling) return; pulling = false; if (((e.changedTouches?.[0]?.clientY || 0) - startY) > 95 && window.scrollY <= 2) { FF.Utils.haptic?.(12); banner?.classList.remove('hidden'); try { await FF.Sync?.syncNow?.(); } catch (_) {} FF.Navigation.refreshActiveView(); setTimeout(() => banner?.classList.add('hidden'), 850); } }, { passive: true });
   }
 
   function openSetupWizard() {
     const overlay = document.getElementById('setup-wizard'), ind = document.getElementById('wizard-steps-indicator'), body = document.getElementById('wizard-body'), prevBtn = document.getElementById('wizard-prev-btn'), nextBtn = document.getElementById('wizard-next-btn');
     if (!overlay || !body) return;
-    const st = FF.Storage.getState();
-    let step = 0;
+    const st = FF.Storage.getState(); let step = 0;
     const draft = { name: st.profile.name === 'Friend' ? '' : st.profile.name, primaryFocus: st.profile.primaryFocus, studyTargetHours: st.study.dailyTargetMinutes / 60, studyMins: st.study.studyDurationMinutes, breakMins: st.study.breakDurationMinutes, coachingNote: st.profile.coachingScheduleNote || '', coachingShirt: st.profile.coachingShirtName || 'Coaching Tee', restDays: [...(st.fitness.restDaysPerWeek || [0, 3])], homeMode: st.homeLayout.mode || 'manual' };
-
     const steps = [
       () => `<h2 id="wizard-heading" class="serif-title">Welcome to FocusFlow</h2><div class="form-group" style="margin-top:1rem;"><label class="form-label" for="wz-name">Your Name</label><input id="wz-name" class="input-field" value="${FF.Utils.escapeHtml(draft.name)}" placeholder="e.g., Aarav"></div><div class="form-group"><label class="form-label" for="wz-focus">Main Focus Right Now</label><input id="wz-focus" class="input-field" value="${FF.Utils.escapeHtml(draft.primaryFocus)}"></div>`,
       () => `<h2 id="wizard-heading" class="serif-title">Study Rhythm</h2><div class="form-row" style="margin-top:1rem;"><div class="form-group"><label class="form-label" for="wz-shrs">Daily Target (Hours)</label><input type="number" step="0.5" min="1" max="16" id="wz-shrs" class="input-field" value="${draft.studyTargetHours}"></div><div class="form-group"><label class="form-label" for="wz-smin">Focus Block (Mins)</label><input type="number" min="10" max="120" id="wz-smin" class="input-field" value="${draft.studyMins}"></div></div><div class="form-group"><label class="form-label" for="wz-bmin">Break Length (Mins)</label><input type="number" min="2" max="45" id="wz-bmin" class="input-field" value="${draft.breakMins}"></div>`,
-      () => `<h2 id="wizard-heading" class="serif-title">Coaching & Wardrobe</h2><div class="form-group" style="margin-top:1rem;"><label class="form-label" for="wz-cnote">Coaching Schedule Note</label><input id="wz-cnote" class="input-field" value="${FF.Utils.escapeHtml(draft.coachingNote)}" placeholder="Optional"></div><div class="form-group"><label class="form-label" for="wz-cshirt">Designated Coaching T-Shirt</label><input id="wz-cshirt" class="input-field" value="${FF.Utils.escapeHtml(draft.coachingShirt)}"></div>`,
-      () => `<h2 id="wizard-heading" class="serif-title">Recovery & Home</h2><div class="form-group" style="margin-top:1rem;"><span class="form-label">Planned Rest Days</span><div class="chip-group">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, idx) => `<button type="button" class="chip-btn ${draft.restDays.includes(idx) ? 'active' : ''}" data-wz-rest="${idx}">${d}</button>`).join('')}</div></div><div class="form-group"><label class="form-label" for="wz-hmode">Home Layout Mode</label><select id="wz-hmode" class="input-field"><option value="manual" ${draft.homeMode === 'manual' ? 'selected' : ''}>Manual Control</option><option value="automatic" ${draft.homeMode === 'automatic' ? 'selected' : ''}>Automatic Suggestions</option></select></div>`
+      () => `<h2 id="wizard-heading" class="serif-title">Coaching &amp; Wardrobe</h2><div class="form-group" style="margin-top:1rem;"><label class="form-label" for="wz-cnote">Coaching Schedule Note</label><input id="wz-cnote" class="input-field" value="${FF.Utils.escapeHtml(draft.coachingNote)}" placeholder="Optional"></div><div class="form-group"><label class="form-label" for="wz-cshirt">Designated Coaching T-Shirt</label><input id="wz-cshirt" class="input-field" value="${FF.Utils.escapeHtml(draft.coachingShirt)}"></div>`,
+      () => `<h2 id="wizard-heading" class="serif-title">Recovery &amp; Home</h2><div class="form-group" style="margin-top:1rem;"><span class="form-label">Planned Rest Days</span><div class="chip-group">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, idx) => `<button type="button" class="chip-btn ${draft.restDays.includes(idx) ? 'active' : ''}" data-wz-rest="${idx}">${d}</button>`).join('')}</div></div><div class="form-group"><label class="form-label" for="wz-hmode">Home Layout Mode</label><select id="wz-hmode" class="input-field"><option value="manual" ${draft.homeMode === 'manual' ? 'selected' : ''}>Manual Control</option><option value="automatic" ${draft.homeMode === 'automatic' ? 'selected' : ''}>Automatic Suggestions</option></select></div>`
     ];
-
     function collectStep() {
       if (step === 0) { draft.name = body.querySelector('#wz-name')?.value.trim() || 'Friend'; draft.primaryFocus = body.querySelector('#wz-focus')?.value.trim() || 'Deep Study & Balanced Habits'; }
       else if (step === 1) { draft.studyTargetHours = Math.max(0.5, Number(body.querySelector('#wz-shrs')?.value || 6)); draft.studyMins = Math.max(5, Number(body.querySelector('#wz-smin')?.value || 50)); draft.breakMins = Math.max(1, Number(body.querySelector('#wz-bmin')?.value || 10)); }
       else if (step === 2) { draft.coachingNote = body.querySelector('#wz-cnote')?.value.trim() || ''; draft.coachingShirt = body.querySelector('#wz-cshirt')?.value.trim() || 'Coaching Tee'; }
       else if (step === 3) { draft.homeMode = body.querySelector('#wz-hmode')?.value || 'manual'; }
     }
-
     function drawStep() {
       ind.innerHTML = steps.map((_, i) => `<span class="wizard-dot ${i === step ? 'active' : i < step ? 'done' : ''}"></span>`).join('');
-      body.innerHTML = steps[step]();
-      prevBtn.style.visibility = step === 0 ? 'hidden' : 'visible';
+      body.innerHTML = steps[step](); prevBtn.style.visibility = step === 0 ? 'hidden' : 'visible';
       nextBtn.textContent = step === steps.length - 1 ? 'Launch FocusFlow' : 'Continue';
-      body.querySelectorAll('[data-wz-rest]').forEach((chip) => chip.addEventListener('click', () => {
-        const idx = Number(chip.dataset.wzRest);
-        draft.restDays = draft.restDays.includes(idx) ? draft.restDays.filter((x) => x !== idx) : [...draft.restDays, idx];
-        chip.classList.toggle('active');
-      }));
+      body.querySelectorAll('[data-wz-rest]').forEach((chip) => chip.addEventListener('click', () => { const idx = Number(chip.dataset.wzRest); draft.restDays = draft.restDays.includes(idx) ? draft.restDays.filter((x) => x !== idx) : [...draft.restDays, idx]; chip.classList.toggle('active'); }));
     }
-
     prevBtn.onclick = () => { collectStep(); if (step > 0) { step--; drawStep(); } };
     nextBtn.onclick = () => {
       collectStep();
       if (step < steps.length - 1) { step++; drawStep(); }
       else {
-        FF.Storage.updateState((s) => {
-          s.setupCompleted = true; s.profile.name = draft.name || 'Friend'; s.profile.primaryFocus = draft.primaryFocus;
-          s.profile.coachingScheduleNote = draft.coachingNote; s.profile.coachingShirtName = draft.coachingShirt;
-          s.study.dailyTargetMinutes = Math.round(draft.studyTargetHours * 60); s.study.studyDurationMinutes = draft.studyMins; s.study.breakDurationMinutes = draft.breakMins;
-          if (s.study.timer.status === 'idle') s.study.timer.remainingSeconds = draft.studyMins * 60;
-          s.fitness.restDaysPerWeek = draft.restDays; s.homeLayout.mode = draft.homeMode;
-        });
+        FF.Storage.updateState((s) => { s.setupCompleted = true; s.profile.name = draft.name || 'Friend'; s.profile.primaryFocus = draft.primaryFocus; s.profile.coachingScheduleNote = draft.coachingNote; s.profile.coachingShirtName = draft.coachingShirt; s.study.dailyTargetMinutes = Math.round(draft.studyTargetHours * 60); s.study.studyDurationMinutes = draft.studyMins; s.study.breakDurationMinutes = draft.breakMins; if (s.study.timer.status === 'idle') s.study.timer.remainingSeconds = draft.studyMins * 60; s.fitness.restDaysPerWeek = draft.restDays; s.homeLayout.mode = draft.homeMode; });
         overlay.classList.add('hidden'); renderHeader(); FF.Navigation.goTo('home');
       }
     };
@@ -632,13 +436,11 @@
 
   async function tryBiometricUnlock() {
     if (!FF.Native?.isNativeAndroid()) return;
-    const res = await FF.Native.authenticateBiometric('Unlock FocusFlow');
-    if (res.authenticated) document.getElementById('app-lock-overlay')?.classList.add('hidden');
+    if ((await FF.Native.authenticateBiometric('Unlock FocusFlow')).authenticated) document.getElementById('app-lock-overlay')?.classList.add('hidden');
   }
 
   function showLockOverlay() {
-    const st = FF.Storage.getState();
-    const lockEl = document.getElementById('app-lock-overlay'), input = document.getElementById('app-lock-input'), err = document.getElementById('app-lock-error'), bioBtn = document.getElementById('app-lock-bio-btn');
+    const st = FF.Storage.getState(), lockEl = document.getElementById('app-lock-overlay'), input = document.getElementById('app-lock-input'), err = document.getElementById('app-lock-error'), bioBtn = document.getElementById('app-lock-bio-btn');
     if (!lockEl) return;
     if (input) input.value = ''; if (err) err.classList.add('hidden');
     const showBio = Boolean(FF.Native?.isNativeAndroid() && st.settings.biometricLockEnabled);
@@ -658,6 +460,9 @@
     if (res?.completedTaskId && FF.Timetable?.toggleTaskComplete) {
       FF.Timetable.toggleTaskComplete(res.completedTaskId, FF.Utils.todayStr());
       FF.Navigation.refreshActiveView();
+    }
+    if (res?.spotifyCode || res?.spotifyError) {
+      setTimeout(() => FF.SpotifyAPI?.handleAuthCallback?.(res.spotifyCode, res.spotifyError), 160);
     }
     if (res?.action) {
       setTimeout(() => FF.Native.handleNativeAction(res.action), 120);
@@ -679,13 +484,10 @@
 
     FF.Settings?.applyAccessibilityClasses?.();
     FF.TimePicker?.init?.();
-    wirePointerFx();
-    wirePullToRefresh();
-
+    wirePointerFx(); wirePullToRefresh();
     if (FF.Native?.isNativeAndroid()) FF.Native.setAppSwitcherPrivacy(Boolean(st.settings.appLockEnabled && st.settings.recentAppSecurity));
 
-    const splash = document.getElementById('welcome-splash');
-    setTimeout(() => splash?.classList.add('fade-out'), st.settings.reducedMotion ? 100 : 850);
+    setTimeout(() => document.getElementById('welcome-splash')?.classList.add('fade-out'), st.settings.reducedMotion ? 100 : 850);
 
     document.getElementById('modal-close-btn')?.addEventListener('click', FF.Utils.closeModal);
     document.getElementById('modal-backdrop')?.addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') FF.Utils.closeModal(); });
@@ -702,17 +504,10 @@
       if (hashed === FF.Storage.getState().settings.appLockHash) document.getElementById('app-lock-overlay').classList.add('hidden');
       else { const err = document.getElementById('app-lock-error'); err.textContent = 'Incorrect PIN or password.'; err.classList.remove('hidden'); }
     });
-
-    document.getElementById('reactivate-btn')?.addEventListener('click', () => {
-      FF.Storage.updateState((s) => { s.deactivated = false; });
-      document.getElementById('deactivated-overlay').classList.add('hidden');
-      FF.Navigation.refreshActiveView();
-    });
-
+    document.getElementById('reactivate-btn')?.addEventListener('click', () => { FF.Storage.updateState((s) => { s.deactivated = false; }); document.getElementById('deactivated-overlay').classList.add('hidden'); FF.Navigation.refreshActiveView(); });
     document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); FF.Navigation.openGlobalSearch(); } });
 
-    renderHeader();
-    FF.Navigation.renderNavigation();
+    renderHeader(); FF.Navigation.renderNavigation();
     try { FF.Study?.syncTimerOnLoad?.(); } catch (err) { FF.Storage.logError('Study init', err); }
     try { FF.Notifications?.start?.(); } catch (err) { FF.Storage.logError('Notifications', err); }
     try { FF.Sync?.init?.(); } catch (err) { FF.Storage.logError('Sync', err); }
@@ -728,12 +523,8 @@
     if (st.deactivated) document.getElementById('deactivated-overlay')?.classList.remove('hidden');
     else if (st.settings.appLockEnabled && st.settings.appLockHash) showLockOverlay();
 
-    if (!st.setupCompleted) {
-      openSetupWizard();
-    } else {
-      FF.Navigation.goTo('home');
-      handleColdStartLaunchIntent();
-    }
+    if (!st.setupCompleted) openSetupWizard();
+    else { FF.Navigation.goTo('home'); handleColdStartLaunchIntent(); }
   }
 
   document.addEventListener('DOMContentLoaded', init);
