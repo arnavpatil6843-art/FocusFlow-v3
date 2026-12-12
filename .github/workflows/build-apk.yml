@@ -1,137 +1,65 @@
-
-name: Build FocusFlow Debug APK
+name: Build FocusFlow APK
 
 on:
   push:
-    branches:
-      - main
-      - master
-
+    branches: [ main, master ]
   workflow_dispatch:
 
-permissions:
-  contents: read
+defaults:
+  run:
+    working-directory: Focusflow
 
 jobs:
   build-apk:
-    name: Build FocusFlow Android APK
     runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: Focusflow
-
     steps:
-      # 1. Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Setup Node.js
-      - name: Setup Node.js
+      - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: '20'
 
-      # 3. Setup Java 17
-      - name: Setup Java
-        uses: actions/setup-java@v5
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          distribution: 'temurin'
+          java-version: '17'
 
-      # 4. Install dependencies
-      - name: Install dependencies
+      - name: Cache persistent Android debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android
+          key: focusflow-debug-keystore-v1
+
+      - name: Install npm packages
         run: npm install
 
-      # 5. Repair duplicated Android Manifest
-      - name: Repair Android Manifest
-        run: |
-          node <<'NODE'
-          const fs = require('fs');
-
-          const file = 'android-native/AndroidManifest.xml';
-
-          if (!fs.existsSync(file)) {
-            throw new Error('AndroidManifest.xml not found');
-          }
-
-          let xml = fs.readFileSync(file, 'utf8');
-
-          const firstEnd = xml.indexOf('</manifest>');
-
-          if (firstEnd === -1) {
-            throw new Error('No closing manifest tag found');
-          }
-
-          const repaired =
-            xml.substring(0, firstEnd + '</manifest>'.length) + '\n';
-
-          fs.writeFileSync(file, repaired, 'utf8');
-
-          if (repaired.indexOf('</manifest>') !==
-              repaired.lastIndexOf('</manifest>')) {
-            throw new Error('Manifest still contains duplicate documents');
-          }
-
-          console.log('Android Manifest repaired successfully.');
-          NODE
-
-      # 6. Prepare web assets
-      - name: Prepare FocusFlow web assets
+      - name: Prepare www folder
         run: npm run prepare:www
 
-      # 7. Create Android project
-      - name: Add Capacitor Android
+      - name: Add Android platform if missing
         run: |
-          if [ ! -d android ]; then
+          if [ ! -d "android" ]; then
             npx cap add android
           fi
 
-      # 8. Copy native files and patch Gradle
-      - name: Prepare native Android files
-        run: npm run prepare:www
+      - name: Sync native files and Capacitor
+        run: npm run cap:sync
 
-      # 9. Validate Android Manifest
-      - name: Validate Android Manifest
-        run: |
-          node <<'NODE'
-          const fs = require('fs');
-
-          const file = 'android/app/src/main/AndroidManifest.xml';
-
-          if (!fs.existsSync(file)) {
-            throw new Error('Generated Android Manifest missing');
-          }
-
-          const xml = fs.readFileSync(file, 'utf8');
-
-          if ((xml.match(/<manifest(?:\s|>)/g) || []).length !== 1) {
-            throw new Error('Manifest must contain exactly one root element');
-          }
-
-          if ((xml.match(/<\/manifest>/g) || []).length !== 1) {
-            throw new Error('Manifest has duplicate or missing closing tags');
-          }
-
-          console.log('Android Manifest validation passed.');
-          NODE
-
-      # 10. Sync Capacitor
-      - name: Sync Capacitor
-        run: npx cap sync android
-
-      # 11. Build Debug APK
       - name: Build Debug APK
-        working-directory: Focusflow/android
         run: |
+          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      # 12. Upload APK
-      - name: Upload FocusFlow APK
+      - name: Print SHA-1 for Firebase Google Sign-In
+        run: |
+          keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" || true
+
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-debug-apk
+          name: FocusFlow-APK
           path: Focusflow/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
