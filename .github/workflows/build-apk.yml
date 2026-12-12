@@ -48,11 +48,11 @@ jobs:
       - name: Sync native files and Capacitor
         run: npm run cap:sync
 
-      - name: Build Debug APK with Verbose Compiler Output
+      - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --info --stacktrace
+          ./gradlew assembleDebug
 
       - name: Print SHA-1 for Firebase Google Sign-In
         run: |
