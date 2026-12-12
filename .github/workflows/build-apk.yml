@@ -30,26 +30,27 @@ jobs:
           java-version: '17'
 
       - name: Install dependencies
-        run: |
-          npm install
-          npm run prepare:www
+        run: npm install
+
+      - name: Prepare web assets
+        run: npm run prepare:www
 
       - name: Generate Android project
         run: |
-          if [ ! -d "android" ]; then
+          if [ ! -d android ]; then
             npx cap add android
           fi
 
-      - name: Copy native Android files
+      - name: Copy native Java files and resources
         run: |
           mkdir -p android/app/src/main/java/com/focusflow/app
-          mkdir -p android/app/src/main/res/layout
-          mkdir -p android/app/src/main/res/xml
           mkdir -p android/app/src/main/res/values
 
           cp -r android-native/java/. android/app/src/main/java/com/focusflow/app/
-          cp -r android-native/res/layout/. android/app/src/main/res/layout/ 2>/dev/null || true
-          cp -r android-native/res/xml/. android/app/src/main/res/xml/ 2>/dev/null || true
+
+          if [ -d android-native/res ]; then
+            cp -r android-native/res/. android/app/src/main/res/
+          fi
 
           cp android-native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
 
@@ -58,10 +59,16 @@ jobs:
           fi
 
       - name: Patch Gradle dependencies
-        run: node android-native/patch-gradle.js
+        run: |
+          node android-native/patch-gradle.js
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Verify launcher resources
+        run: |
+          test -f android/app/src/main/res/drawable/ff_icon_fg.xml
+          echo "FocusFlow drawable resources found."
 
       - name: Build Debug APK
         working-directory: Focusflow/android
