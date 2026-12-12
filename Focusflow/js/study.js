@@ -9,6 +9,10 @@
   let wakeLockSentinel = null;
   let pixelShiftOffset = 0;
   let isSeeking = false;
+  let isAdjustingVolume = false;
+  let mediaListenerBound = false;
+  let previousTrack = null; // Stores real previously played track artwork from this session
+  let galleryFocus = 0;     // -1 = inspect left card, 0 = center current track, 1 = inspect right card
 
   let lastNowPlaying = {
     listenerEnabled: true,
@@ -20,11 +24,15 @@
     positionMs: 0,
     canSeek: false,
     audioDevice: 'Phone Speaker',
+    volume: 8,
+    maxVolume: 15,
     packageName: '',
     albumArt: '',
     color1: '#1C1E24',
     color2: '#0C0D10'
   };
+
+  const VOLUME_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
 
   function formatMMSS(sec) {
     const s = Math.max(0, Math.floor(sec));
@@ -74,38 +82,73 @@
     try { if (wakeLockSentinel) { wakeLockSentinel.release(); wakeLockSentinel = null; } } catch (_) {}
   }
 
+  function ensureMediaPushListener() {
+    if (mediaListenerBound) return;
+    mediaListenerBound = true;
+    window.addEventListener('ff-native-media-update', () => {
+      if (!standbyOpen) return;
+      const ov = document.getElementById('ff-standby-overlay');
+      if (ov) refreshStandByNowPlaying(ov);
+    });
+  }
+
+  function artFallbackHtml(size = 28) {
+    return `<div style="opacity:0.42;transform:scale(${size / 18});">${FF.Icons.spotify}</div>`;
+  }
+
   function updateSpotifyLiveDom(overlay) {
     if (!overlay) return;
     overlay.style.setProperty('--sp-c1', lastNowPlaying.color1 || '#1C1E24');
     overlay.style.setProperty('--sp-c2', lastNowPlaying.color2 || '#0C0D10');
 
+    const amb = overlay.querySelector('.standby-sp-ambient');
+    const reduced = Boolean(FF.Storage.getState().settings?.reducedMotion);
+    if (amb) amb.classList.toggle('is-playing', Boolean(lastNowPlaying.active && !reduced));
+
+    const l1Art = overlay.querySelector('.sp-l1-art');
+    if (l1Art) l1Art.classList.toggle('floating', Boolean(lastNowPlaying.active && !reduced));
+
     const titleEl = overlay.querySelector('#sb-np-title');
     const subEl = overlay.querySelector('#sb-np-sub');
+    const albumEl = overlay.querySelector('#sb-np-album');
     const artEl = overlay.querySelector('#sb-np-art');
+    const prevArtEl = overlay.querySelector('#sb-gal-prev-art');
     const playBtn = overlay.querySelector('#sb-playpause-btn');
     const posEl = overlay.querySelector('#sb-pos-time');
     const durEl = overlay.querySelector('#sb-dur-time');
     const seekEl = overlay.querySelector('#sb-seek-range');
     const fillEl = overlay.querySelector('#sb-prog-fill');
+    const volEl = overlay.querySelector('#sb-vol-range');
     const devEl = overlay.querySelector('#sb-audio-dev');
-    const vizEl = overlay.querySelector('#sb-viz-bars');
+    const devDot = overlay.querySelector('#sb-dev-dot');
     const permEl = overlay.querySelector('#sb-np-perm-hint');
 
     const hasTrack = Boolean(lastNowPlaying.title);
     if (titleEl) titleEl.textContent = lastNowPlaying.title || 'Spotify Idle';
     if (subEl) {
-      const parts = [lastNowPlaying.artist, lastNowPlaying.album].filter(Boolean);
-      subEl.textContent = parts.length ? parts.join(' • ') : (hasTrack ? 'Playing' : 'Open Spotify or press Play');
-    }
-    if (artEl) {
-      const nextHtml = lastNowPlaying.albumArt
-        ? `<img src="${lastNowPlaying.albumArt}" alt="Album artwork">`
-        : `<div style="opacity:0.42;">${FF.Icons.spotify}</div>`;
-      if (artEl.dataset.artSig !== (lastNowPlaying.albumArt ? lastNowPlaying.title : 'none')) {
-        artEl.dataset.artSig = lastNowPlaying.albumArt ? lastNowPlaying.title : 'none';
-        artEl.innerHTML = nextHtml;
+      if (albumEl) {
+        subEl.textContent = lastNowPlaying.artist || (hasTrack ? 'Playing on Spotify' : 'Open Spotify or press Play');
+        albumEl.textContent = lastNowPlaying.album || '';
+      } else {
+        const parts = [lastNowPlaying.artist, lastNowPlaying.album].filter(Boolean);
+        subEl.textContent = parts.length ? parts.join(' • ') : (hasTrack ? 'Playing' : 'Open Spotify or press Play');
       }
     }
+
+    const artSig = lastNowPlaying.albumArt ? `${lastNowPlaying.title}_${lastNowPlaying.albumArt.length}` : 'none';
+    if (artEl && artEl.dataset.artSig !== artSig) {
+      artEl.dataset.artSig = artSig;
+      artEl.innerHTML = lastNowPlaying.albumArt ? `<img src="${lastNowPlaying.albumArt}" alt="Album artwork">` : artFallbackHtml(32);
+    }
+
+    if (prevArtEl) {
+      const pSig = previousTrack?.albumArt ? previousTrack.title : 'none';
+      if (prevArtEl.dataset.artSig !== pSig) {
+        prevArtEl.dataset.artSig = pSig;
+        prevArtEl.innerHTML = previousTrack?.albumArt ? `<img src="${previousTrack.albumArt}" alt="Previous artwork">` : artFallbackHtml(22);
+      }
+    }
+
     if (playBtn) {
       const want = lastNowPlaying.active ? 'pause' : 'play';
       if (playBtn.dataset.iconState !== want) {
@@ -126,29 +169,37 @@
       seekEl.value = String(dur > 0 ? pos : 0);
       seekEl.disabled = !(lastNowPlaying.canSeek && dur > 0);
     }
+    if (volEl && !isAdjustingVolume && typeof lastNowPlaying.volume === 'number') {
+      volEl.max = String(Math.max(1, lastNowPlaying.maxVolume || 15));
+      volEl.value = String(lastNowPlaying.volume);
+    }
     if (devEl) devEl.textContent = lastNowPlaying.audioDevice || 'Phone Speaker';
-    if (vizEl) vizEl.classList.toggle('playing', Boolean(lastNowPlaying.active));
+    if (devDot) devDot.classList.toggle('live', Boolean(lastNowPlaying.active));
     if (permEl) permEl.classList.toggle('hidden', Boolean(lastNowPlaying.listenerEnabled));
   }
 
   async function refreshStandByNowPlaying(overlay) {
-    if (!overlay || !FF.Native?.isNativeAndroid()) return;
+    if (!overlay || !FF.Native?.isNativeAndroid() || document.visibilityState === 'hidden') return;
     const np = await FF.Native.getNowPlaying();
     if (np && np.available) {
+      if (np.title && lastNowPlaying.title && np.title !== lastNowPlaying.title && lastNowPlaying.albumArt) {
+        previousTrack = { title: lastNowPlaying.title, albumArt: lastNowPlaying.albumArt };
+      }
       lastNowPlaying = { ...lastNowPlaying, ...np };
       updateSpotifyLiveDom(overlay);
     }
   }
 
-  function buildProgressHtml() {
+  function buildProgressHtml(thin = false) {
     const dur = Math.max(0, lastNowPlaying.durationMs || 0);
     const pos = Math.max(0, lastNowPlaying.positionMs || 0);
     const pct = dur > 0 ? Math.min(100, Math.round((pos / dur) * 100)) : 0;
+    const heightStyle = thin ? 'height:2.5px;' : 'height:4px;';
     if (lastNowPlaying.canSeek && dur > 0) {
       return `
         <div class="sp-prog-row">
           <span id="sb-pos-time">${formatMs(pos)}</span>
-          <input type="range" id="sb-seek-range" class="sp-seek-input" min="0" max="${dur}" value="${pos}" aria-label="Seek track">
+          <input type="range" id="sb-seek-range" class="sp-seek-input" style="${heightStyle}" min="0" max="${dur}" value="${pos}" aria-label="Seek track">
           <span id="sb-dur-time">${formatMs(dur)}</span>
         </div>
       `;
@@ -156,7 +207,7 @@
     return `
       <div class="sp-prog-row">
         <span id="sb-pos-time">${formatMs(pos)}</span>
-        <div class="standby-mono-track" style="flex:1;height:4px;"><div id="sb-prog-fill" class="standby-mono-fill" style="width:${pct}%;"></div></div>
+        <div class="standby-mono-track" style="flex:1;${heightStyle}"><div id="sb-prog-fill" class="standby-mono-fill" style="width:${pct}%;"></div></div>
         <span id="sb-dur-time">${formatMs(dur)}</span>
       </div>
     `;
@@ -172,98 +223,144 @@
     `;
   }
 
+  function buildVolumeSliderHtml() {
+    const maxV = Math.max(1, lastNowPlaying.maxVolume || 15);
+    const curV = Math.min(maxV, Math.max(0, Number(lastNowPlaying.volume ?? 8)));
+    return `
+      <div class="flex-center" style="gap:0.45rem;width:100%;">
+        <span style="opacity:0.72;display:flex;">${VOLUME_SVG}</span>
+        <input type="range" id="sb-vol-range" class="sp-seek-input" min="0" max="${maxV}" value="${curV}" aria-label="Media Volume">
+      </div>
+    `;
+  }
+
   function buildSpotifyLayoutHtml(layoutId) {
     const title = FF.Utils.escapeHtml(lastNowPlaying.title || 'Spotify Idle');
-    const subParts = [lastNowPlaying.artist, lastNowPlaying.album].filter(Boolean);
-    const sub = FF.Utils.escapeHtml(subParts.length ? subParts.join(' • ') : 'Open Spotify or press Play');
-    const artHtml = lastNowPlaying.albumArt ? `<img src="${lastNowPlaying.albumArt}" alt="Album artwork">` : `<div style="opacity:0.42;">${FF.Icons.spotify}</div>`;
+    const artist = FF.Utils.escapeHtml(lastNowPlaying.artist || (lastNowPlaying.title ? 'Playing on Spotify' : 'Open Spotify or press Play'));
+    const album = FF.Utils.escapeHtml(lastNowPlaying.album || '');
+    const subJoined = [lastNowPlaying.artist, lastNowPlaying.album].filter(Boolean).join(' • ');
+    const sub = FF.Utils.escapeHtml(subJoined || 'Open Spotify or press Play');
+    const artHtml = lastNowPlaying.albumArt ? `<img src="${lastNowPlaying.albumArt}" alt="Album artwork">` : artFallbackHtml(32);
+    const artSig = lastNowPlaying.albumArt ? `${lastNowPlaying.title}_${lastNowPlaying.albumArt.length}` : 'none';
     const dev = FF.Utils.escapeHtml(lastNowPlaying.audioDevice || 'Phone Speaker');
+    const reduced = Boolean(FF.Storage.getState().settings?.reducedMotion);
 
+    // LAYOUT 1: FLOATING SPATIAL PLAYER (Vision Pro-inspired hero artwork, zero boxy card)
+    if (layoutId === 1) {
+      return `
+        <div class="sp-l1-stage">
+          <div class="sp-l1-hero">
+            <div class="sp-l1-halo"></div>
+            <div class="sp-art-box sp-l1-art ${lastNowPlaying.active && !reduced ? 'floating' : ''}" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div>
+          </div>
+          <div class="sp-l1-dock">
+            <div>
+              <div class="sp-title" id="sb-np-title">${title}</div>
+              <div class="sp-sub" id="sb-np-sub">${sub}</div>
+            </div>
+            ${buildProgressHtml(true)}
+            ${buildControlsHtml()}
+          </div>
+        </div>
+      `;
+    }
+
+    // LAYOUT 2: GROOVESYNC — SPATIAL MUSIC INTERFACE (Staggered floating layers + separate control capsule)
     if (layoutId === 2) {
       return `
-        <div class="sp-l2-split">
-          <div class="sp-art-box" id="sb-np-art">${artHtml}</div>
-          <div style="min-width:0;display:flex;flex-direction:column;gap:0.45rem;padding-right:1.6rem;">
-            <div class="sp-title" id="sb-np-title">${title}</div>
-            <div class="sp-sub" id="sb-np-sub">${sub}</div>
-            <div style="margin-top:0.25rem;">${buildControlsHtml()}</div>
+        <div class="sp-l2-stage">
+          <div class="sp-l2-comp">
+            <div class="sp-art-box sp-l2-art" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div>
+            <div class="sp-l2-info-float">
+              <div class="sp-title" id="sb-np-title">${title}</div>
+              <div class="sp-sub" id="sb-np-sub">${artist}</div>
+              <div class="sp-sub" id="sb-np-album" style="font-size:0.72rem;opacity:0.7;">${album}</div>
+            </div>
           </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:0.5rem;">
-          ${buildProgressHtml()}
-          <div class="sp-glass-chip flex-between"><span>Output: <strong id="sb-audio-dev">${dev}</strong></span><button type="button" class="standby-btn" style="padding:0.2rem 0.65rem;font-size:0.72rem;" id="sb-open-spotify">Open Spotify</button></div>
+          ${buildProgressHtml(true)}
+          <div class="sp-l2-ctrl-capsule">${buildControlsHtml()}</div>
         </div>
       `;
     }
 
+    // LAYOUT 3: FLOATING GLASS ECOSYSTEM (Independent floating glass modules)
     if (layoutId === 3) {
       return `
-        <div style="display:flex;align-items:center;gap:0.8rem;padding-top:0.2rem;padding-right:2.2rem;">
-          <div class="sp-art-box" id="sb-np-art" style="width:74px;height:74px;">${artHtml}</div>
-          <div style="min-width:0;flex:1;">
-            <div class="sp-title" id="sb-np-title">${title}</div>
-            <div class="sp-sub" id="sb-np-sub">${sub}</div>
-            <div class="sp-sub" style="margin-top:0.2rem;font-size:0.72rem;" id="sb-audio-dev">${dev}</div>
-          </div>
-        </div>
-        <div class="sp-l3-dock">
-          ${buildProgressHtml()}
-          ${buildControlsHtml()}
-        </div>
-      `;
-    }
-
-    if (layoutId === 4) {
-      return `
-        <div class="sp-l4-cinema">
-          <div class="sp-art-box" id="sb-np-art">${artHtml}</div>
-          <div style="width:100%;max-width:90%;">
-            <div class="sp-title" id="sb-np-title">${title}</div>
-            <div class="sp-sub" id="sb-np-sub">${sub}</div>
-          </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:0.45rem;">
-          ${buildProgressHtml()}
-          ${buildControlsHtml()}
-        </div>
-      `;
-    }
-
-    if (layoutId === 5) {
-      return `
-        <div class="sp-l5-head">
-          <div class="sp-art-box" id="sb-np-art">${artHtml}</div>
-          <div style="min-width:0;flex:1;">
-            <div class="sp-title" id="sb-np-title">${title}</div>
-            <div class="sp-sub" id="sb-np-sub">${sub}</div>
-          </div>
-        </div>
-        ${buildProgressHtml()}
-        ${buildControlsHtml()}
-        <div class="sp-glass-chip flex-between">
-          <span>Output: <strong id="sb-audio-dev">${dev}</strong></span>
-          <div class="flex-center">
-            <div id="sb-viz-bars" class="sp-viz-bars ${lastNowPlaying.active ? 'playing' : ''}">
-              <span style="height:8px"></span><span style="height:14px"></span><span style="height:6px"></span><span style="height:12px"></span>
+        <div class="sp-l3-grid">
+          <div class="sp-l3-top">
+            <div class="sp-art-box sp-l3-art" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div>
+            <div class="sp-glass-mod" style="display:flex;flex-direction:column;justify-content:center;min-width:0;">
+              <div class="sp-title" id="sb-np-title">${title}</div>
+              <div class="sp-sub" id="sb-np-sub" style="margin-top:0.2rem;">${artist}</div>
+              <div class="sp-sub" id="sb-np-album" style="font-size:0.72rem;opacity:0.7;">${album}</div>
             </div>
-            <button type="button" class="standby-btn" style="padding:0.2rem 0.65rem;font-size:0.72rem;" id="sb-open-spotify">Open</button>
+          </div>
+          <div class="sp-glass-mod" style="padding:0.48rem 0.8rem;">${buildProgressHtml(false)}</div>
+          <div class="sp-l3-bottom">
+            <div class="sp-glass-mod" style="padding:0.4rem 0.7rem;">${buildControlsHtml()}</div>
+            <div class="sp-glass-mod stack-sm" style="gap:0.35rem;padding:0.5rem 0.75rem;min-width:0;">
+              <div class="sp-sub" style="font-size:0.7rem;" id="sb-audio-dev">${dev}</div>
+              ${buildVolumeSliderHtml()}
+            </div>
           </div>
         </div>
       `;
     }
 
-    // Layout 1 — Elegant Glass Card (Default)
-    return `
-      <div class="sp-l1-top">
-        <div class="sp-art-box" id="sb-np-art">${artHtml}</div>
-        <div style="width:100%;max-width:92%;">
-          <div class="sp-title" id="sb-np-title">${title}</div>
-          <div class="sp-sub" id="sb-np-sub">${sub}</div>
+    // LAYOUT 4: FLOATING ALBUM GALLERY (3D Perspective Carousel using Real Art Only)
+    if (layoutId === 4) {
+      const leftCls = galleryFocus === -1 ? 'pos-center' : galleryFocus === 1 ? 'pos-left' : 'pos-left';
+      const centerCls = galleryFocus === 0 ? 'pos-center' : galleryFocus === -1 ? 'pos-right' : 'pos-left';
+      const rightCls = galleryFocus === 1 ? 'pos-center' : 'pos-right';
+      const prevArtHtml = previousTrack?.albumArt ? `<img src="${previousTrack.albumArt}" alt="Previous album">` : artFallbackHtml(22);
+
+      return `
+        <div class="sp-l4-stage">
+          <div class="sp-l4-carousel">
+            <div class="sp-l4-card ${leftCls}" id="sb-gal-left" title="${previousTrack ? FF.Utils.escapeHtml(previousTrack.title) : 'Previous session art'}">
+              <div id="sb-gal-prev-art" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;" data-art-sig="${previousTrack?.albumArt ? previousTrack.title : 'none'}">${prevArtHtml}</div>
+            </div>
+            <div class="sp-l4-card ${centerCls}" id="sb-gal-center">
+              <div id="sb-np-art" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;" data-art-sig="${artSig}">${artHtml}</div>
+            </div>
+            <div class="sp-l4-card ${rightCls}" id="sb-gal-right" style="background:radial-gradient(circle at 40% 35%, var(--sp-c1), rgba(14,15,18,0.9));">
+              <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;opacity:0.28;">${FF.Icons.spotify}</div>
+            </div>
+          </div>
+          <div style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:0.45rem;">
+            <div>
+              <div class="sp-title" id="sb-np-title">${title}</div>
+              <div class="sp-sub" id="sb-np-sub">${sub}</div>
+            </div>
+            ${buildProgressHtml(true)}
+            ${buildControlsHtml()}
+          </div>
         </div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:0.55rem;">
-        ${buildProgressHtml()}
-        ${buildControlsHtml()}
+      `;
+    }
+
+    // LAYOUT 5: GLASS COMMAND DECK (Modular Futuristic Console)
+    return `
+      <div class="sp-l5-deck">
+        <div class="sp-l5-top">
+          <div class="sp-art-box sp-l5-art" id="sb-np-art" data-art-sig="${artSig}">${artHtml}</div>
+          <div class="sp-glass-mod" style="min-width:0;">
+            <div class="sp-title" id="sb-np-title">${title}</div>
+            <div class="sp-sub" id="sb-np-sub">${artist}</div>
+            <div class="flex-between" style="margin-top:0.28rem;">
+              <span class="sp-sub" style="font-size:0.72rem;"><span id="sb-dev-dot" class="sp-dev-dot ${lastNowPlaying.active ? 'live' : ''}"></span><span id="sb-audio-dev">${dev}</span></span>
+              <button type="button" class="standby-btn" id="sb-open-spotify" style="padding:0.18rem 0.6rem;font-size:0.7rem;">Spotify</button>
+            </div>
+          </div>
+        </div>
+        <div class="sp-glass-mod" style="padding:0.48rem 0.78rem;">${buildProgressHtml(false)}</div>
+        <div class="sp-l5-bottom">
+          <div class="sp-glass-mod" style="display:flex;align-items:center;justify-content:center;">${buildControlsHtml()}</div>
+          <div class="sp-glass-mod" style="display:flex;flex-direction:column;justify-content:center;gap:0.35rem;">
+            <span style="font-size:0.68rem;letter-spacing:0.1em;color:rgba(255,255,255,0.52);font-weight:700;">OUTPUT VOLUME</span>
+            ${buildVolumeSliderHtml()}
+          </div>
+        </div>
       </div>
     `;
   }
@@ -271,29 +368,29 @@
   function buildDrawerHtml(currentLayout) {
     if (!standbyDrawerOpen) return '';
     const layouts = [
-      { id: 1, name: '1. Elegant Glass Card', prev: '<i style="width:18px;height:18px;"></i><i style="flex:1;height:10px;"></i>' },
-      { id: 2, name: '2. Split Music Console', prev: '<i style="width:18px;height:18px;"></i><i style="flex:1;height:16px;"></i>' },
-      { id: 3, name: '3. Dynamic Blur', prev: '<i style="flex:1;height:18px;"></i>' },
-      { id: 4, name: '4. Immersive Album', prev: '<i style="width:24px;height:20px;margin:0 auto;"></i>' },
-      { id: 5, name: '5. Smart Music Dashboard', prev: '<i style="width:14px;height:14px;"></i><i style="flex:1;height:14px;"></i><i style="width:16px;height:14px;"></i>' }
+      { id: 1, name: 'Floating Spatial Player', prev: '<i style="width:18px;height:18px;border-radius:6px;"></i>' },
+      { id: 2, name: 'GrooveSync — Spatial Music Interface', prev: '<i style="width:14px;height:16px;"></i><i style="width:20px;height:10px;margin-top:8px;"></i>' },
+      { id: 3, name: 'Floating Glass Ecosystem', prev: '<i style="width:12px;height:16px;"></i><i style="flex:1;height:16px;"></i>' },
+      { id: 4, name: 'Floating Album Gallery', prev: '<i style="width:10px;height:14px;opacity:0.45;"></i><i style="width:16px;height:18px;"></i><i style="width:10px;height:14px;opacity:0.45;"></i>' },
+      { id: 5, name: 'Glass Command Deck', prev: '<i style="width:14px;height:14px;"></i><i style="flex:1;height:14px;"></i><i style="width:12px;height:14px;"></i>' }
     ];
     return `
       <div class="standby-settings-drawer" id="sb-settings-drawer">
         <div class="flex-between">
-          <strong style="font-size:0.9rem;color:#FFFFFF;">Spotify Panel Layout</strong>
-          <button type="button" class="standby-btn" style="padding:0.25rem 0.65rem;font-size:0.75rem;" id="sb-drawer-close">&times;</button>
+          <strong style="font-size:0.88rem;color:#FFFFFF;">Spotify StandBy Layout</strong>
+          <button type="button" class="standby-btn" style="padding:0.22rem 0.62rem;font-size:0.75rem;" id="sb-drawer-close" aria-label="Close layout settings">&times;</button>
         </div>
         <div class="standby-layout-grid">
           ${layouts.map((l) => `
-            <button type="button" class="standby-layout-opt ${currentLayout === l.id ? 'active' : ''}" data-sb-layout="${l.id}">
+            <button type="button" class="standby-layout-opt ${currentLayout === l.id ? 'active' : ''}" data-sb-layout="${l.id}" style="${l.id === 5 ? 'grid-column:span 2;' : ''}">
               <div class="sp-mini-prev">${l.prev}</div>
-              <span style="font-size:0.76rem;font-weight:600;">${l.name} ${currentLayout === l.id ? '✓' : ''}</span>
+              <span style="font-size:0.74rem;font-weight:600;line-height:1.25;">${l.id}. ${l.name} ${currentLayout === l.id ? '✓' : ''}</span>
             </button>
           `).join('')}
         </div>
-        <div class="flex-between" style="margin-top:auto;padding-top:0.35rem;">
-          <button type="button" class="standby-btn" style="font-size:0.74rem;" id="sb-open-spotify-drawer">Open Spotify App</button>
-          ${FF.Native?.isNativeAndroid() && !lastNowPlaying.listenerEnabled ? '<button type="button" class="standby-btn" style="font-size:0.74rem;" id="sb-grant-notif-listener">Enable Track Sync</button>' : ''}
+        <div class="flex-between" style="margin-top:auto;padding-top:0.25rem;">
+          <button type="button" class="standby-btn" style="font-size:0.72rem;" id="sb-open-spotify-drawer">Open Spotify</button>
+          ${FF.Native?.isNativeAndroid() && !lastNowPlaying.listenerEnabled ? '<button type="button" class="standby-btn" style="font-size:0.72rem;" id="sb-grant-notif-listener">Enable Track Sync</button>' : ''}
         </div>
       </div>
     `;
@@ -325,6 +422,7 @@
       : dayTasks.find((t) => !t.completedDates?.[today]);
     const pct = Math.min(100, Math.round((stats.totalMins / Math.max(1, stats.targetMins)) * 100));
     const currentLayout = Number(st.study.standbySpotifyLayout || 1);
+    const reduced = Boolean(st.settings?.reducedMotion);
     const isNative = FF.Native?.isNativeAndroid();
 
     overlay.style.setProperty('--sp-c1', lastNowPlaying.color1 || '#1C1E24');
@@ -332,21 +430,21 @@
 
     overlay.innerHTML = `
       <div class="standby-split">
-        <!-- LEFT PANEL: Full-Screen Black Liquid Glass Spotify Player -->
-        <div class="standby-panel">
-          <div class="standby-sp-ambient"></div>
+        <!-- LEFT PANEL: 5-Layout Spatial Black Liquid Glass Spotify Player -->
+        <div class="standby-panel" id="sb-spotify-panel">
+          <div class="standby-sp-ambient ${lastNowPlaying.active && !reduced ? 'is-playing' : ''}"></div>
           <div class="standby-sp-scrim"></div>
           <button type="button" class="standby-gear-btn" id="sb-gear-btn" aria-label="Spotify layout settings">${FF.Icons.settings}</button>
           <div class="standby-sp-content">
             ${buildSpotifyLayoutHtml(currentLayout)}
-            ${isNative ? `<div id="sb-np-perm-hint" class="${lastNowPlaying.listenerEnabled ? 'hidden' : ''}" style="text-align:center;margin-top:0.35rem;">
-              <button type="button" class="standby-btn" id="sb-grant-notif-listener" style="font-size:0.72rem;padding:0.28rem 0.7rem;">Enable Track Display</button>
+            ${isNative ? `<div id="sb-np-perm-hint" class="${lastNowPlaying.listenerEnabled ? 'hidden' : ''}" style="text-align:center;margin-top:0.25rem;">
+              <button type="button" class="standby-btn" id="sb-grant-notif-listener" style="font-size:0.7rem;padding:0.24rem 0.65rem;">Enable Track Display</button>
             </div>` : ''}
           </div>
           ${buildDrawerHtml(currentLayout)}
         </div>
 
-        <!-- RIGHT PANEL: Preserved Clock + Study Countdown (Black Liquid Glass) -->
+        <!-- RIGHT PANEL: Preserved Clock + Study Countdown (Untouched Logic, Monochrome Black Glass) -->
         <div class="standby-panel standby-clock-panel" id="sb-clock-panel">
           <button type="button" class="standby-exit-btn" id="sb-exit-btn">Exit</button>
           <div id="sb-right-shift" style="display:flex;flex-direction:column;align-items:center;gap:0.62rem;width:100%;transform:translate(${pixelShiftOffset}px, ${pixelShiftOffset}px);">
@@ -374,12 +472,12 @@
       </div>
     `;
 
+    // Preserved Right Clock Panel Events
     overlay.querySelector('#sb-exit-btn')?.addEventListener('click', exitStandBy);
     overlay.querySelector('#sb-start-btn')?.addEventListener('click', () => startTimer());
     overlay.querySelector('#sb-pause-btn')?.addEventListener('click', pauseTimer);
     overlay.querySelector('#sb-finish-btn')?.addEventListener('click', completeCurrentPhase);
 
-    // Double-Tap Clock panel (Right) to Pause/Resume
     let lastTap = 0;
     overlay.querySelector('#sb-clock-panel')?.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
@@ -392,12 +490,34 @@
       lastTap = nowMs;
     });
 
-    // Spotify Controls + Optimistic Play/Pause Icon Toggle
+    // Subtle Parallax for Layout 1 Hero Art
+    if (currentLayout === 1 && !reduced) {
+      const spPanel = overlay.querySelector('#sb-spotify-panel');
+      spPanel?.addEventListener('pointermove', (ev) => {
+        const r = spPanel.getBoundingClientRect();
+        const px = ((ev.clientX - r.left) / Math.max(1, r.width) - 0.5) * 10;
+        const py = (0.5 - (ev.clientY - r.top) / Math.max(1, r.height)) * 10;
+        overlay.style.setProperty('--sp-px', `${py.toFixed(1)}deg`);
+        overlay.style.setProperty('--sp-py', `${px.toFixed(1)}deg`);
+      });
+      spPanel?.addEventListener('pointerleave', () => {
+        overlay.style.setProperty('--sp-px', '0deg');
+        overlay.style.setProperty('--sp-py', '0deg');
+      });
+    }
+
+    // Layout 4 Visual Carousel Interaction (never interferes with playback)
+    if (currentLayout === 4) {
+      overlay.querySelector('#sb-gal-left')?.addEventListener('click', () => { galleryFocus = (galleryFocus === -1 ? 0 : -1); renderStandByOverlay(); });
+      overlay.querySelector('#sb-gal-center')?.addEventListener('click', () => { galleryFocus = 0; renderStandByOverlay(); });
+      overlay.querySelector('#sb-gal-right')?.addEventListener('click', () => { galleryFocus = (galleryFocus === 1 ? 0 : 1); renderStandByOverlay(); });
+    }
+
+    // Real Spotify Playback Controls
     overlay.querySelector('#sb-prev-btn')?.addEventListener('click', () => {
       FF.Utils.haptic?.(8);
       FF.Native.mediaControl('previous');
       setTimeout(() => refreshStandByNowPlaying(overlay), 450);
-      setTimeout(() => refreshStandByNowPlaying(overlay), 1100);
     });
     overlay.querySelector('#sb-playpause-btn')?.addEventListener('click', () => {
       FF.Utils.haptic?.(10);
@@ -405,28 +525,36 @@
       updateSpotifyLiveDom(overlay);
       FF.Native.mediaControl('play_pause');
       setTimeout(() => refreshStandByNowPlaying(overlay), 450);
-      setTimeout(() => refreshStandByNowPlaying(overlay), 1100);
     });
     overlay.querySelector('#sb-next-btn')?.addEventListener('click', () => {
       FF.Utils.haptic?.(8);
       FF.Native.mediaControl('next');
       setTimeout(() => refreshStandByNowPlaying(overlay), 450);
-      setTimeout(() => refreshStandByNowPlaying(overlay), 1100);
     });
 
     const seekEl = overlay.querySelector('#sb-seek-range');
     if (seekEl) {
       seekEl.addEventListener('pointerdown', () => { isSeeking = true; });
-      seekEl.addEventListener('input', () => {
-        const p = overlay.querySelector('#sb-pos-time');
-        if (p) p.textContent = formatMs(seekEl.value);
-      });
+      seekEl.addEventListener('input', () => { const p = overlay.querySelector('#sb-pos-time'); if (p) p.textContent = formatMs(seekEl.value); });
       seekEl.addEventListener('change', () => {
         isSeeking = false;
         const pos = Number(seekEl.value || 0);
         lastNowPlaying.positionMs = pos;
         FF.Native.seekTo(pos);
-        setTimeout(() => refreshStandByNowPlaying(overlay), 500);
+        setTimeout(() => refreshStandByNowPlaying(overlay), 450);
+      });
+    }
+
+    const volEl = overlay.querySelector('#sb-vol-range');
+    if (volEl) {
+      volEl.addEventListener('pointerdown', () => { isAdjustingVolume = true; });
+      volEl.addEventListener('input', () => {
+        lastNowPlaying.volume = Number(volEl.value || 0);
+        FF.Native.setMediaVolume(lastNowPlaying.volume);
+      });
+      volEl.addEventListener('change', () => {
+        isAdjustingVolume = false;
+        FF.Native.setMediaVolume(Number(volEl.value || 0));
       });
     }
 
@@ -434,7 +562,6 @@
     overlay.querySelector('#sb-open-spotify-drawer')?.addEventListener('click', () => FF.Native.openSpotifyApp());
     overlay.querySelectorAll('#sb-grant-notif-listener').forEach((b) => b.addEventListener('click', () => FF.Native.openNotificationListenerSettings()));
 
-    // Layout Settings Gear Drawer
     overlay.querySelector('#sb-gear-btn')?.addEventListener('click', () => {
       FF.Utils.haptic?.(6);
       standbyDrawerOpen = !standbyDrawerOpen;
@@ -450,6 +577,7 @@
         FF.Storage.updateState((s) => { s.study.standbySpotifyLayout = chosen; });
         FF.Utils.haptic?.(8);
         standbyDrawerOpen = false;
+        galleryFocus = 0;
         renderStandByOverlay();
       });
     });
@@ -469,12 +597,15 @@
   function enterStandBy() {
     standbyOpen = true;
     standbyDrawerOpen = false;
+    galleryFocus = 0;
+    ensureMediaPushListener();
     acquireWakeLock();
     try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (_) {}
 
     if (standbyClockTimer) clearInterval(standbyClockTimer);
     let secCount = 0;
     standbyClockTimer = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
       const clockEl = document.getElementById('standby-clock-now');
       if (clockEl) clockEl.textContent = formatClockNow();
       if (lastNowPlaying.active && lastNowPlaying.durationMs > 0 && !isSeeking) {
@@ -490,11 +621,12 @@
       }
     }, 1000);
 
+    // Lightweight 6s fallback sync (primary updates push in real time via ff-native-media-update)
     if (standbyMediaTimer) clearInterval(standbyMediaTimer);
     standbyMediaTimer = setInterval(() => {
       const ov = document.getElementById('ff-standby-overlay');
       if (ov) refreshStandByNowPlaying(ov);
-    }, 2500);
+    }, 6000);
 
     renderStandByOverlay();
   }
