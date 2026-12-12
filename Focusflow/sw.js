@@ -1,5 +1,4 @@
-
-const CACHE_NAME = 'focusflow-pearl-v3.1.0';
+const CACHE_NAME = 'focusflow-pearl-v3.2.0';
 const APP_ASSETS = [
   './',
   './index.html',
@@ -12,6 +11,7 @@ const APP_ASSETS = [
   './js/notifications.js',
   './js/navigation.js',
   './js/timetable.js',
+  './js/spotifyApi.js',
   './js/study.js',
   './js/fitness.js',
   './js/habits.js',
