@@ -1,8 +1,10 @@
-name: Build Debug APK
+
+name: Build FocusFlow Debug APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -10,69 +12,89 @@ permissions:
 
 jobs:
   build-apk:
+    name: Build Android APK
     runs-on: ubuntu-latest
+
     defaults:
       run:
         working-directory: Focusflow
 
     steps:
+      # 1. Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # 2. Setup Node.js (Caching disabled to fix your error)
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
-          cache-dependency-path: Focusflow/package-lock.json
 
-      - name: Set up Java (JDK 17)
+      # 3. Setup Java 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          distribution: "temurin"
+          distribution: temurin
           java-version: "17"
-          cache: "gradle"
+          cache: gradle
+          cache-dependency-path: Focusflow/android/**/*.gradle*
 
-      - name: Install dependencies and prepare web assets
-        run: |
-          npm install
-          if node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts.build ? 0 : 1)"; then
-            npm run build
-          elif [ -f scripts/prepare-www.js ]; then
-            node scripts/prepare-www.js
-          fi
+      # 4. Install dependencies
+      - name: Install dependencies
+        run: npm install
 
-      - name: Add or sync Capacitor Android project
+      # 5. Prepare web assets
+      - name: Prepare FocusFlow web assets
+        run: npm run prepare:www
+
+      # 6. Add Capacitor Android project if missing
+      - name: Add Android project
         run: |
           if [ ! -d android ]; then
             npx cap add android
           fi
-          npx cap sync android
 
-      - name: Apply native Android files and Gradle patches
+      # 7. Copy native Android files
+      - name: Apply native Android files
         run: |
-          if [ -d android-native ]; then
-            cp -r android-native/res/* android/app/src/main/res/ 2>/dev/null || true
-            if [ -f android-native/AndroidManifest.xml ]; then
-              cp android-native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
-            fi
-            if [ -d android-native/java ]; then
-              find android-native/java -name "*.java" -exec cp {} android/app/src/main/java/ \;
-            fi
-            if [ -f android-native/patch-gradle.js ]; then
-              node android-native/patch-gradle.js
-            fi
+          mkdir -p android/app/src/main/java/com/focusflow/app
+          mkdir -p android/app/src/main/res
+
+          # Copy Java files
+          cp -r android-native/java/. android/app/src/main/java/com/focusflow/app/
+
+          # Copy Android resources
+          cp -r android-native/res/. android/app/src/main/res/
+
+          # Apply Android Manifest
+          cp android-native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+
+          # Copy strings if available
+          if [ -f android-native/strings.xml ]; then
+            mkdir -p android/app/src/main/res/values
+            cp android-native/strings.xml android/app/src/main/res/values/strings.xml
           fi
 
+      # 8. Patch Gradle
+      - name: Patch Android Gradle
+        run: node android-native/patch-gradle.js
+
+      # 9. Sync Capacitor
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      # 10. Build APK
       - name: Build Debug APK
+        working-directory: Focusflow/android
         run: |
-          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      # 11. Upload APK
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: FocusFlow-debug-apk
-          path: Focusflow/android/app/build/outputs/apk/debug/*.apk
+          path: Focusflow/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
