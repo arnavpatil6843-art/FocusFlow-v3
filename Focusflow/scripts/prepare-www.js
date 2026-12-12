@@ -57,6 +57,34 @@ if (fs.existsSync(androidMain)) {
     fs.copyFileSync(manifestSrc, path.join(androidMain, 'AndroidManifest.xml'));
   }
 
+  // Ensure shortcuts strings exist in strings.xml and remove any duplicate files
+  const valuesDir = path.join(androidMain, 'res', 'values');
+  if (fs.existsSync(valuesDir)) {
+    const dupStrings = path.join(valuesDir, 'focusflow_strings.xml');
+    if (fs.existsSync(dupStrings)) fs.rmSync(dupStrings, { force: true });
+
+    const stringsFile = path.join(valuesDir, 'strings.xml');
+    let content = fs.existsSync(stringsFile)
+      ? fs.readFileSync(stringsFile, 'utf8')
+      : '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">FocusFlow</string>\n    <string name="title_activity_main">FocusFlow</string>\n    <string name="package_name">com.focusflow.app</string>\n    <string name="custom_url_scheme">com.focusflow.app</string>\n</resources>';
+
+    const requiredStrings = {
+      shortcut_add_task: 'New Task',
+      shortcut_start_focus: 'Start Focus',
+      shortcut_log_workout: 'Log Workout',
+      shortcut_open_style: 'AI StyleStudio'
+    };
+
+    let updated = false;
+    for (const [key, val] of Object.entries(requiredStrings)) {
+      if (!content.includes(`name="${key}"`)) {
+        content = content.replace('</resources>', `    <string name="${key}">${val}</string>\n</resources>`);
+        updated = true;
+      }
+    }
+    fs.writeFileSync(stringsFile, content, 'utf8');
+  }
+
   const gradlePath = path.join(root, 'android', 'app', 'build.gradle');
   if (fs.existsSync(gradlePath)) {
     let gradle = fs.readFileSync(gradlePath, 'utf8');
