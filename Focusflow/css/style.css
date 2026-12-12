@@ -207,7 +207,7 @@ textarea.input-field { min-height: 76px; resize: vertical; }
 
 /* =========================================================
    10-LAYOUT SPATIAL BLACK LIQUID GLASS STANDBY (SPOTIFY LEFT | CLOCK RIGHT)
-   Lighter dynamic album backdrop + Vision-OS Liquid Glass buttons
+   Lighter crisp album-art backdrop + uncluttered Vision-OS controls
    ========================================================= */
 .standby-overlay {
   --sp-c1: #1C1E24;
@@ -221,14 +221,14 @@ textarea.input-field { min-height: 76px; resize: vertical; }
 }
 .standby-split { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
 .standby-panel {
-  background: rgba(14, 15, 18, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(12, 13, 16, 0.70);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 26px;
-  backdrop-filter: blur(11px); -webkit-backdrop-filter: blur(11px);
+  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
   position: relative; overflow: hidden;
   display: flex; flex-direction: column; justify-content: space-between;
-  padding: 1rem 1.1rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px rgba(0, 0, 0, 0.65);
+  padding: 0.95rem 1.05rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 40px rgba(0, 0, 0, 0.65);
 }
 
 /* Right Clock Panel (Preserved Structure, Subtle Monochrome Black Glass) */
@@ -239,204 +239,234 @@ textarea.input-field { min-height: 76px; resize: vertical; }
 .standby-mono-track { width: 100%; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
 .standby-mono-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #A1A1AA, #FFFFFF); transition: width 0.35s ease; }
 
-/* Aesthetic Vision-OS Liquid Glass Pill Buttons */
+/* Aesthetic Vision-OS Liquid Glass Buttons */
 .standby-btn, .standby-exit-btn {
-  padding: 0.48rem 1.08rem; border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
-  color: #F4F5F7; font-family: inherit; font-weight: 600; font-size: 0.8rem; cursor: pointer;
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 16px rgba(0, 0, 0, 0.40);
-  transition: transform 0.14s ease, background 0.18s ease, box-shadow 0.18s ease;
+  padding: 0.46rem 1.05rem; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%);
+  color: #F4F5F7; font-family: inherit; font-weight: 600; font-size: 0.78rem; cursor: pointer;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px rgba(0, 0, 0, 0.42);
+  transition: transform 0.14s ease, box-shadow 0.16s ease;
 }
-.standby-btn:active, .standby-exit-btn:active { transform: scale(0.93); }
-.standby-exit-btn { position: absolute; top: 0.8rem; right: 0.85rem; z-index: 4; padding: 0.34rem 0.88rem; font-size: 0.74rem; }
+.standby-btn:active, .standby-exit-btn:active { transform: scale(0.92); }
+.standby-exit-btn { position: absolute; top: 0.8rem; right: 0.85rem; z-index: 4; padding: 0.34rem 0.9rem; font-size: 0.74rem; }
 .standby-btn.primary-mono {
-  background: linear-gradient(180deg, #FFFFFF 0%, #D4D4D8 100%);
-  border-color: rgba(255, 255, 255, 0.9); color: #09090B;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 22px rgba(255, 255, 255, 0.18);
+  background: linear-gradient(175deg, #FFFFFF 0%, #D4D4D8 100%);
+  border-color: #FFFFFF; color: #09090B;
+  box-shadow: inset 0 1px 1px #FFFFFF, 0 8px 22px rgba(255, 255, 255, 0.22);
 }
 
-/* Rich Dynamic Album-Art Background Layers (Lighter Blur so BG Shines Through) */
+/* Lighter Crisp Album-Art Background Layers */
 .standby-sp-art-bg {
-  position: absolute; inset: -12%; z-index: 0; pointer-events: none;
+  position: absolute; inset: -6%; z-index: 0; pointer-events: none;
   background-size: cover; background-position: center;
-  filter: blur(15px) saturate(1.25) brightness(0.62);
-  opacity: 0; transition: opacity 0.7s ease, background-image 0.7s ease;
+  filter: blur(4px) brightness(0.62) saturate(1.18);
+  opacity: 0; transition: opacity 0.6s ease, background-image 0.6s ease;
 }
-.standby-sp-art-bg.has-art { opacity: 0.56; }
+.standby-sp-art-bg.has-art { opacity: 0.78; }
 .standby-sp-ambient {
-  position: absolute; inset: -25%; z-index: 0; pointer-events: none;
-  background: radial-gradient(circle at 30% 25%, var(--sp-c1), transparent 64%), radial-gradient(circle at 75% 78%, var(--sp-c2), #000000 74%);
-  filter: blur(22px); opacity: 0.68; transition: background 0.85s ease;
+  position: absolute; inset: -20%; z-index: 0; pointer-events: none;
+  background: radial-gradient(circle at 30% 25%, var(--sp-c1), transparent 64%), radial-gradient(circle at 75% 78%, var(--sp-c2), #000000 76%);
+  filter: blur(12px); opacity: 0.50; transition: background 0.8s ease;
 }
 .standby-sp-ambient.is-playing { animation: spAmbientBreathe 11s ease-in-out infinite alternate; }
-.standby-sp-scrim { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.54) 100%); }
-.standby-sp-content { position: relative; z-index: 2; height: 100%; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; animation: spLayoutIn 0.28s ease; }
+.standby-sp-scrim { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.52) 100%); }
+.standby-sp-content { position: relative; z-index: 2; height: 100%; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; animation: spLayoutIn 0.26s ease; }
 
-.standby-gear-btn {
-  position: absolute; top: 0.75rem; right: 0.8rem; z-index: 6;
-  width: 32px; height: 32px; border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.20);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(20, 22, 28, 0.55));
-  color: rgba(255, 255, 255, 0.88);
+/* Top-Right Subtle Action Orbs (Search + Settings Gear) */
+.standby-top-actions { position: absolute; top: 0.72rem; right: 0.75rem; z-index: 6; display: flex; gap: 0.4rem; }
+.standby-mini-orb {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(20, 22, 28, 0.55));
+  color: rgba(255, 255, 255, 0.92);
   display: flex; align-items: center; justify-content: center; cursor: pointer;
-  backdrop-filter: blur(8px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 14px rgba(0, 0, 0, 0.48);
+  transition: transform 0.12s ease;
 }
-.standby-gear-btn:active { transform: scale(0.92); }
-.standby-gear-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.standby-mini-orb:active { transform: scale(0.90); }
+.standby-mini-orb svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; }
 
-/* Aesthetic Liquid-Glass Playback Controls */
-.sp-ctrl-row { display: flex; align-items: center; justify-content: center; gap: 0.9rem; }
+/* Uncluttered Vision-OS Playback Cluster + Shuffle/Repeat + Like + -15/+15 */
+.sp-ctrl-row { display: flex; align-items: center; justify-content: center; gap: 0.52rem; }
 .sp-cbtn {
-  width: 40px; height: 40px; border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.04) 100%);
-  color: #F4F5F7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 20px rgba(0, 0, 0, 0.45);
-  transition: transform 0.13s ease, box-shadow 0.16s ease;
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.05) 100%);
+  color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 8px 20px rgba(0, 0, 0, 0.45);
+  transition: transform 0.13s ease, opacity 0.16s ease;
 }
-.sp-cbtn:active { transform: scale(0.90); }
+.sp-cbtn:active, .sp-skip-pill:active, .sp-like-btn:active { transform: scale(0.89); }
 .sp-cbtn.main {
-  width: 52px; height: 52px;
+  width: 50px; height: 50px;
   background: linear-gradient(160deg, #FFFFFF 0%, #D4D4D8 100%);
-  border-color: rgba(255, 255, 255, 0.95); color: #050507;
-  box-shadow: inset 0 1px 1px #FFFFFF, 0 10px 28px rgba(255, 255, 255, 0.22);
+  border-color: #FFFFFF; color: #050507;
+  box-shadow: inset 0 1px 2px #FFFFFF, 0 10px 26px rgba(255, 255, 255, 0.28);
 }
-.sp-cbtn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.85; }
+.sp-cbtn.sub {
+  width: 30px; height: 30px;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+}
+.sp-cbtn.sub.active {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.22);
+}
+.sp-cbtn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.9; }
+.sp-cbtn.sub svg { width: 13px; height: 13px; }
+
+.sp-title-row { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-width: 0; }
+.sp-title-row.left { justify-content: flex-start; }
+.sp-like-btn {
+  width: 24px; height: 24px; border-radius: 50%; border: none; background: transparent;
+  color: rgba(255, 255, 255, 0.45); display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0; padding: 0; transition: transform 0.14s ease, color 0.16s ease;
+}
+.sp-like-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; }
+.sp-like-btn.liked { color: #FFFFFF; }
+.sp-like-btn.liked svg { fill: #FFFFFF; }
+
+.sp-prog-row { display: flex; align-items: center; gap: 0.4rem; font-size: 0.68rem; color: rgba(255, 255, 255, 0.72); font-variant-numeric: tabular-nums; }
+.sp-skip-pill {
+  padding: 0.16rem 0.42rem; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85); font-size: 0.62rem; font-weight: 700; cursor: pointer;
+  font-variant-numeric: tabular-nums; font-family: inherit; flex-shrink: 0;
+}
 
 .sp-art-box {
   border-radius: 18px; overflow: hidden; flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.20);
-  background: rgba(20, 21, 26, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(16, 17, 22, 0.55);
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
   display: flex; align-items: center; justify-content: center;
 }
 .sp-art-box img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.35s ease; }
-.sp-title { font-size: clamp(0.96rem, 2.1vw, 1.24rem); font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55); }
-.sp-sub { font-size: 0.78rem; color: rgba(255, 255, 255, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-title { font-size: clamp(0.94rem, 2vw, 1.2rem); font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65); }
+.sp-sub { font-size: 0.76rem; color: rgba(255, 255, 255, 0.76); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55); }
 
-.sp-prog-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.7rem; color: rgba(255, 255, 255, 0.65); font-variant-numeric: tabular-nums; }
-.sp-seek-input { -webkit-appearance: none; appearance: none; flex: 1; height: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.24); }
-.sp-seek-input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #FFFFFF; border: none; box-shadow: 0 0 8px rgba(255, 255, 255, 0.55); }
+.sp-seek-input { -webkit-appearance: none; appearance: none; flex: 1; height: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.26); }
+.sp-seek-input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #FFFFFF; border: none; box-shadow: 0 0 8px rgba(255, 255, 255, 0.65); }
 
 .sp-glass-mod {
-  background: rgba(14, 15, 19, 0.50); border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 16px; padding: 0.58rem 0.8rem;
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 22px rgba(0, 0, 0, 0.42);
+  background: rgba(12, 13, 17, 0.44); border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px; padding: 0.52rem 0.75rem;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 20px rgba(0, 0, 0, 0.38);
 }
 
 /* LAYOUT 1: FLOATING SPATIAL PLAYER */
 .sp-l1-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; padding-top: 0.2rem; }
 .sp-l1-hero { position: relative; display: flex; align-items: center; justify-content: center; margin: auto 0; }
-.sp-l1-halo { position: absolute; width: 132%; height: 132%; border-radius: 50%; background: radial-gradient(circle, var(--sp-c1), transparent 66%); opacity: 0.62; filter: blur(22px); pointer-events: none; }
-.sp-l1-art { width: clamp(114px, 30vh, 176px); height: clamp(114px, 30vh, 176px); border-radius: 24px; position: relative; z-index: 2; transform: perspective(750px) rotateX(var(--sp-px)) rotateY(var(--sp-py)); transition: transform 0.22s ease-out; }
+.sp-l1-halo { position: absolute; width: 128%; height: 128%; border-radius: 50%; background: radial-gradient(circle, var(--sp-c1), transparent 66%); opacity: 0.68; filter: blur(18px); pointer-events: none; }
+.sp-l1-art { width: clamp(112px, 29vh, 172px); height: clamp(112px, 29vh, 172px); border-radius: 24px; position: relative; z-index: 2; transform: perspective(750px) rotateX(var(--sp-px)) rotateY(var(--sp-py)); transition: transform 0.22s ease-out; }
 .sp-l1-art.floating { animation: spSpatialFloat 6s ease-in-out infinite; }
-.sp-l1-dock { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 0.45rem; }
+.sp-l1-dock { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 0.42rem; }
 
 /* LAYOUT 2: GROOVESYNC — SPATIAL MUSIC INTERFACE */
-.sp-l2-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; }
-.sp-l2-comp { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; padding-right: 1.5rem; }
-.sp-l2-art { width: clamp(104px, 28vh, 160px); height: clamp(104px, 28vh, 160px); border-radius: 20px; transform: rotate(-2.5deg); }
-.sp-l2-info-float { position: relative; z-index: 3; margin-left: -1.5rem; margin-top: 2.1rem; flex: 1; min-width: 0; background: rgba(14, 15, 19, 0.58); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 16px; padding: 0.62rem 0.85rem; backdrop-filter: blur(12px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 32px rgba(0, 0, 0, 0.60); }
-.sp-l2-ctrl-capsule { align-self: center; padding: 0.42rem 1.05rem; border-radius: 999px; background: rgba(16, 17, 22, 0.58); border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(12px); }
+.sp-l2-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 0.48rem; }
+.sp-l2-comp { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; padding-right: 4rem; }
+.sp-l2-art { width: clamp(102px, 27vh, 156px); height: clamp(102px, 27vh, 156px); border-radius: 20px; transform: rotate(-2.5deg); }
+.sp-l2-info-float { position: relative; z-index: 3; margin-left: -1.4rem; margin-top: 2rem; flex: 1; min-width: 0; background: rgba(12, 13, 17, 0.52); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 16px; padding: 0.58rem 0.8rem; backdrop-filter: blur(8px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 32px rgba(0, 0, 0, 0.55); }
+.sp-l2-ctrl-capsule { align-self: center; padding: 0.38rem 0.85rem; border-radius: 999px; background: rgba(14, 15, 20, 0.52); border: 1px solid rgba(255, 255, 255, 0.18); backdrop-filter: blur(8px); }
 
-/* LAYOUT 3: FLOATING GLASS ECOSYSTEM */
-.sp-l3-grid { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr auto auto; gap: 0.52rem; padding-top: 0.15rem; }
-.sp-l3-top { display: grid; grid-template-columns: auto 1fr; gap: 0.65rem; align-items: stretch; padding-right: 2rem; min-height: 0; }
-.sp-l3-art { width: clamp(82px, 21vh, 118px); height: clamp(82px, 21vh, 118px); border-radius: 16px; align-self: center; }
-.sp-l3-bottom { display: grid; grid-template-columns: auto 1fr; gap: 0.55rem; align-items: center; }
+/* NEW LAYOUT 3: LIQUID SOUNDWAVE RIBBON (Live Fluid Wave Canvas — Zero Bulk) */
+.sp-l3-wave-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 0.4rem; padding-top: 0.15rem; }
+.sp-l3-wave-head { display: flex; align-items: center; gap: 0.8rem; padding-right: 4.5rem; }
+.sp-l3-wave-art { width: clamp(64px, 16vh, 88px); height: clamp(64px, 16vh, 88px); border-radius: 16px; }
+.sp-wave-canvas { width: 100%; height: clamp(56px, 18vh, 92px); display: block; flex-shrink: 0; }
 
 /* LAYOUT 4: FLOATING ALBUM GALLERY */
 .sp-l4-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; }
-.sp-l4-carousel { position: relative; width: 100%; height: clamp(118px, 31vh, 180px); perspective: 900px; display: flex; align-items: center; justify-content: center; margin: auto 0; }
-.sp-l4-card { position: absolute; width: clamp(102px, 26vh, 150px); height: clamp(102px, 26vh, 150px); border-radius: 18px; overflow: hidden; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(16, 17, 22, 0.65); transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease; }
+.sp-l4-carousel { position: relative; width: 100%; height: clamp(114px, 30vh, 174px); perspective: 900px; display: flex; align-items: center; justify-content: center; margin: auto 0; }
+.sp-l4-card { position: absolute; width: clamp(98px, 25vh, 146px); height: clamp(98px, 25vh, 146px); border-radius: 18px; overflow: hidden; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.20); background: rgba(16, 17, 22, 0.58); transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease; }
 .sp-l4-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sp-l4-card.pos-center { transform: translateX(0) scale(1) rotateY(0deg); z-index: 4; opacity: 1; box-shadow: 0 20px 44px rgba(0, 0, 0, 0.80); }
-.sp-l4-card.pos-left { transform: translateX(-64%) scale(0.76) rotateY(24deg); z-index: 2; opacity: 0.62; }
-.sp-l4-card.pos-right { transform: translateX(64%) scale(0.76) rotateY(-24deg); z-index: 2; opacity: 0.60; }
+.sp-l4-card.pos-left { transform: translateX(-64%) scale(0.76) rotateY(24deg); z-index: 2; opacity: 0.68; }
+.sp-l4-card.pos-right { transform: translateX(64%) scale(0.76) rotateY(-24deg); z-index: 2; opacity: 0.64; }
 
 /* LAYOUT 5: VINYL TURNTABLE PRO */
 .sp-l5-vinyl-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; }
-.sp-vinyl-deck { position: relative; display: flex; align-items: center; justify-content: center; margin: auto 0; width: clamp(148px, 36vh, 215px); height: clamp(122px, 30vh, 176px); }
-.sp-vinyl-sleeve { position: absolute; left: 0; width: clamp(112px, 28vh, 162px); height: clamp(112px, 28vh, 162px); z-index: 3; border-radius: 14px; }
-.sp-vinyl-disc {
-  position: absolute; right: 0; width: clamp(112px, 28vh, 162px); height: clamp(112px, 28vh, 162px);
-  border-radius: 50%; z-index: 2;
-  background: repeating-radial-gradient(circle at center, #0c0d10 0px, #0c0d10 3px, #1d1e24 4px, #0c0d10 5px);
-  border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.78);
-  display: flex; align-items: center; justify-content: center;
-  animation: spVinylSpin 5s linear infinite; animation-play-state: paused;
-}
+.sp-vinyl-deck { position: relative; display: flex; align-items: center; justify-content: center; margin: auto 0; width: clamp(146px, 35vh, 210px); height: clamp(118px, 29vh, 172px); }
+.sp-vinyl-sleeve { position: absolute; left: 0; width: clamp(108px, 27vh, 158px); height: clamp(108px, 27vh, 158px); z-index: 3; border-radius: 14px; }
+.sp-vinyl-disc { position: absolute; right: 0; width: clamp(108px, 27vh, 158px); height: clamp(108px, 27vh, 158px); border-radius: 50%; z-index: 2; background: repeating-radial-gradient(circle at center, #0c0d10 0px, #0c0d10 3px, #1d1e24 4px, #0c0d10 5px); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.78); display: flex; align-items: center; justify-content: center; animation: spVinylSpin 5s linear infinite; animation-play-state: paused; }
 .sp-vinyl-disc.spinning { animation-play-state: running; }
 .sp-vinyl-label { width: 42%; height: 42%; border-radius: 50%; overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.25); position: relative; }
 .sp-vinyl-label img { width: 100%; height: 100%; object-fit: cover; }
 .sp-vinyl-spindle { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #E4E4E7; border: 2px solid #09090B; top: 50%; left: 50%; transform: translate(-50%, -50%); }
-.sp-tonearm {
-  position: absolute; top: 4px; right: 8px; width: 4px; height: 68%; z-index: 4;
-  background: linear-gradient(180deg, #E4E4E7, #71717A); border-radius: 99px;
-  transform-origin: top center; transform: rotate(-28deg); transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-}
+.sp-tonearm { position: absolute; top: 4px; right: 8px; width: 4px; height: 68%; z-index: 4; background: linear-gradient(180deg, #E4E4E7, #71717A); border-radius: 99px; transform-origin: top center; transform: rotate(-28deg); transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
 .sp-tonearm.engaged { transform: rotate(12deg); }
 
 /* LAYOUT 6: CINEMA LETTERBOX STAGE */
-.sp-l6-cinema { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; }
-.sp-l6-frame {
-  flex: 1; min-height: 0; border-radius: 18px; position: relative; overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(10, 11, 14, 0.5);
-  display: flex; align-items: flex-end; padding: 0.85rem;
-}
-.sp-l6-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; }
-.sp-l6-sheen { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.08) 15%, rgba(0,0,0,0.88) 100%); }
+.sp-l6-cinema { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 0.45rem; }
+.sp-l6-frame { flex: 1; min-height: 0; border-radius: 18px; position: relative; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.20); background: rgba(10, 11, 14, 0.42); display: flex; align-items: flex-end; padding: 0.85rem; }
+.sp-l6-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.86; }
+.sp-l6-sheen { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.05) 15%, rgba(0,0,0,0.82) 100%); }
 .sp-l6-meta { position: relative; z-index: 2; width: 100%; }
 
-/* LAYOUT 7: ORBITAL LIQUID CORE (Live SVG Circular Progress Ring Around Art) */
+/* LAYOUT 7: ORBITAL LIQUID CORE */
 .sp-l7-orbital { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
-.sp-orbit-wrap { position: relative; width: clamp(134px, 34vh, 196px); height: clamp(134px, 34vh, 196px); display: flex; align-items: center; justify-content: center; margin: auto 0; }
+.sp-orbit-wrap { position: relative; width: clamp(130px, 33vh, 190px); height: clamp(130px, 33vh, 190px); display: flex; align-items: center; justify-content: center; margin: auto 0; }
 .sp-orbit-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
 .sp-orbit-art { width: 76%; height: 76%; border-radius: 50%; }
 
 /* LAYOUT 8: MONOLITH SPLIT BLADE */
-.sp-l8-blade { flex: 1; min-height: 0; display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 0.75rem; margin: -1rem -1.1rem; }
-.sp-l8-left { position: relative; overflow: hidden; background: rgba(10, 11, 14, 0.6); }
+.sp-l8-blade { flex: 1; min-height: 0; display: grid; grid-template-columns: 0.88fr 1.12fr; gap: 0.65rem; margin: -0.95rem -1.05rem; }
+.sp-l8-left { position: relative; overflow: hidden; background: rgba(10, 11, 14, 0.5); }
 .sp-l8-left img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.sp-l8-fade { position: absolute; inset: 0; background: linear-gradient(90deg, transparent 55%, rgba(14, 15, 18, 0.92) 100%); }
-.sp-l8-right { padding: 1.05rem 1.05rem 1.05rem 0; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.sp-l8-fade { position: absolute; inset: 0; background: linear-gradient(90deg, transparent 58%, rgba(12, 13, 16, 0.90) 100%); }
+.sp-l8-right { padding: 0.9rem 0.9rem 0.9rem 0; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
 
 /* LAYOUT 9: HOLOGRAPHIC PRISM DECK */
 .sp-l9-prism { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
-.sp-prism-stack { position: relative; width: clamp(120px, 30vh, 174px); height: clamp(120px, 30vh, 174px); margin: auto 0; display: flex; align-items: center; justify-content: center; }
-.sp-prism-echo { position: absolute; inset: 0; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(8px); }
-.sp-prism-echo.e1 { background: linear-gradient(135deg, var(--sp-c1), transparent); transform: rotate(-7deg) translate(-8px, 4px); opacity: 0.65; }
-.sp-prism-echo.e2 { background: linear-gradient(135deg, var(--sp-c2), rgba(255,255,255,0.08)); transform: rotate(6deg) translate(8px, -4px); opacity: 0.55; }
+.sp-prism-stack { position: relative; width: clamp(114px, 28vh, 164px); height: clamp(114px, 28vh, 164px); margin: auto 0; display: flex; align-items: center; justify-content: center; }
+.sp-prism-echo { position: absolute; inset: 0; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.18); backdrop-filter: blur(5px); }
+.sp-prism-echo.e1 { background: linear-gradient(135deg, var(--sp-c1), transparent); transform: rotate(-7deg) translate(-8px, 4px); opacity: 0.72; }
+.sp-prism-echo.e2 { background: linear-gradient(135deg, var(--sp-c2), rgba(255,255,255,0.08)); transform: rotate(6deg) translate(8px, -4px); opacity: 0.60; }
 
-/* LAYOUT 10: KINETIC STUDIO CONSOLE */
-.sp-l10-console { flex: 1; min-height: 0; display: grid; grid-template-rows: auto auto 1fr; gap: 0.5rem; }
-.sp-l10-top { display: grid; grid-template-columns: auto 1fr; gap: 0.7rem; align-items: center; padding-right: 2rem; }
-.sp-l10-art { width: clamp(68px, 17vh, 94px); height: clamp(68px, 17vh, 94px); border-radius: 14px; }
-.sp-l10-bottom { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0.55rem; align-items: stretch; min-height: 0; }
-.sp-dev-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #A1A1AA; margin-right: 5px; }
-.sp-dev-dot.live { background: #FFFFFF; box-shadow: 0 0 8px rgba(255, 255, 255, 0.8); }
+/* NEW LAYOUT 10: CHRONOS PLAYLIST DOCK (Sleek Zero-Bulk Playlist Picker) */
+.sp-l10-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 0.42rem; }
+.sp-l10-head { display: flex; align-items: center; gap: 0.72rem; padding-right: 4.5rem; }
+.sp-l10-art { width: clamp(60px, 16vh, 82px); height: clamp(60px, 16vh, 82px); border-radius: 14px; }
+.sp-playlist-row { display: flex; align-items: center; gap: 0.42rem; overflow-x: auto; padding: 0.2rem 0; scrollbar-width: none; }
+.sp-playlist-row::-webkit-scrollbar { display: none; }
+.sp-pl-pill {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.38rem;
+  padding: 0.34rem 0.75rem; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+  color: #F4F5F7; font-size: 0.74rem; font-weight: 600; cursor: pointer; font-family: inherit;
+  backdrop-filter: blur(6px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.12s ease;
+}
+.sp-pl-pill img { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; }
+.sp-pl-pill:active { transform: scale(0.93); }
+.sp-pl-pill.add { border-style: dashed; color: rgba(255, 255, 255, 0.76); }
 
-/* Dark Glass Layout Switcher Drawer (10 Thumbnails) */
+/* Dark Glass Settings & Search Drawers */
 .standby-settings-drawer {
-  position: absolute; inset: 0.5rem; z-index: 12; border-radius: 20px;
+  position: absolute; inset: 0.45rem; z-index: 12; border-radius: 20px;
   background: rgba(10, 11, 14, 0.93); border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 0.85rem;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 0.85rem;
   display: flex; flex-direction: column; gap: 0.55rem; overflow-y: auto; animation: spLayoutIn 0.2s ease;
 }
-.standby-layout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+.standby-layout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.42rem; }
 .standby-layout-opt {
-  padding: 0.48rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.45rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05); color: #D4D4D8; text-align: left; cursor: pointer; font-family: inherit;
-  display: flex; flex-direction: column; gap: 0.25rem; transition: border-color 0.16s ease, background 0.16s ease;
+  display: flex; flex-direction: column; gap: 0.22rem; transition: border-color 0.16s ease, background 0.16s ease;
 }
 .standby-layout-opt.active { border-color: #FFFFFF; background: rgba(255, 255, 255, 0.16); color: #FFFFFF; }
-.sp-mini-prev { height: 24px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); display: flex; align-items: center; justify-content: center; gap: 4px; padding: 3px; }
+.sp-mini-prev { height: 22px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); display: flex; align-items: center; justify-content: center; gap: 4px; padding: 3px; }
 .sp-mini-prev i { display: block; background: rgba(255, 255, 255, 0.50); border-radius: 3px; font-style: normal; }
 
 @media (max-width: 680px) and (orientation: portrait) {
@@ -565,7 +595,7 @@ textarea.input-field { min-height: 76px; resize: vertical; }
 @keyframes gentleRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes spLayoutIn { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: scale(1); } }
 @keyframes spSpatialFloat { 0%, 100% { transform: perspective(750px) translateY(0px) rotateX(var(--sp-px)) rotateY(var(--sp-py)); } 50% { transform: perspective(750px) translateY(-5px) rotateX(var(--sp-px)) rotateY(var(--sp-py)); } }
-@keyframes spAmbientBreathe { 0% { opacity: 0.62; transform: scale(1); } 100% { opacity: 0.85; transform: scale(1.06); } }
+@keyframes spAmbientBreathe { 0% { opacity: 0.42; transform: scale(1); } 100% { opacity: 0.62; transform: scale(1.06); } }
 @keyframes spVinylSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
 .ring-wrap { position: relative; width: 78px; height: 78px; flex-shrink: 0; }
