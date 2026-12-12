@@ -1,0 +1,112 @@
+
+(function () {
+  const FF = (window.FF = window.FF || {});
+
+  function isNativeAndroid() {
+    try {
+      return Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function getPlugin() {
+    if (!isNativeAndroid()) return null;
+    return window.Capacitor?.Plugins?.FocusFlowNative || null;
+  }
+
+  async function callNative(method, payload = {}) {
+    const plugin = getPlugin();
+    if (!plugin || typeof plugin[method] !== 'function') return { available: false };
+    try {
+      const res = await plugin[method](payload);
+      return { available: true, ...res };
+    } catch (err) {
+      return { available: true, error: String(err?.message || err) };
+    }
+  }
+
+  async function signInWithGoogleNative(webClientId) { return callNative('googleSignIn', { webClientId: webClientId || '' }); }
+  async function getPermissionStatuses() {
+    if (!isNativeAndroid()) return { native: false, usageStats: false, overlay: false, accessibility: false, notificationListener: false, notifications: 'Notification' in window ? Notification.permission === 'granted' : false, biometrics: false };
+    return callNative('getPermissionStatuses');
+  }
+  async function openUsageStatsSettings() { return callNative('openUsageStatsSettings'); }
+  async function openOverlaySettings() { return callNative('openOverlaySettings'); }
+  async function openAccessibilitySettings() { return callNative('openAccessibilitySettings'); }
+  async function openNotificationListenerSettings() { return callNative('openNotificationListenerSettings'); }
+  async function requestNotificationPermission() { return callNative('requestNotificationPermission'); }
+  async function getInstalledApps() { return callNative('getInstalledApps'); }
+  async function getAppUsageToday() { return callNative('getAppUsageToday'); }
+
+  async function startFocusBlocker(distractionConfig) {
+    return callNative('startFocusBlocker', {
+      blockedPackages: (distractionConfig?.blockedApps || []).map((a) => a.packageName || a.name),
+      warningMessage: distractionConfig?.warningMessage || 'Stay aligned with your focus session.',
+      blockedWebsites: distractionConfig?.blockedWebsites || [],
+      websiteBlockingEnabled: Boolean(distractionConfig?.websiteBlockingEnabled),
+      appBlockingEnabled: Boolean(distractionConfig?.appBlockingEnabled),
+      strictExit: Boolean(distractionConfig?.strictExit)
+    });
+  }
+
+  async function stopFocusBlocker() { return callNative('stopFocusBlocker'); }
+  async function authenticateBiometric(reason = 'Unlock FocusFlow') { return callNative('biometricAuthenticate', { reason }); }
+  async function setAppSwitcherPrivacy(enabled) { return callNative('setAppSwitcherPrivacy', { enabled: Boolean(enabled) }); }
+  async function setStatusBarTheme(colorHex, isDark) { return callNative('setStatusBarTheme', { color: colorHex, isDark: Boolean(isDark) }); }
+
+  async function mediaControl(action) { return callNative('mediaControl', { action }); }
+  async function getNowPlaying() { return callNative('getNowPlaying'); }
+  async function openSpotifyApp() { return callNative('openSpotifyApp'); }
+
+  async function scheduleNativeNotification({ id, title, body, triggerAtMs, taskId = '', category = 'timetable' }) {
+    return callNative('scheduleNotification', {
+      id: Number(id || Date.now() % 1000000), title, body,
+      triggerAtMs: Number(triggerAtMs || Date.now() + 1000), taskId, category
+    });
+  }
+
+  async function updateHomeWidget(payload) {
+    return callNative('updateHomeWidget', payload || {});
+  }
+
+  window.addEventListener('ff-native-task-complete', (ev) => {
+    const taskId = ev?.detail?.taskId;
+    if (taskId && FF.Timetable?.toggleTaskComplete) {
+      FF.Timetable.toggleTaskComplete(taskId, FF.Utils.todayStr());
+      FF.Navigation?.refreshActiveView();
+    }
+  });
+
+  window.addEventListener('ff-native-action', (ev) => {
+    const action = ev?.detail?.action;
+    if (!action) return;
+    if (action === 'add_task') { FF.Navigation?.goTo('timetable'); FF.Timetable?.openTaskModal(); }
+    else if (action === 'start_focus') { FF.Navigation?.goTo('study'); FF.Study?.startTimer(); }
+    else if (action === 'log_workout') { FF.Navigation?.goTo('fitness'); FF.Fitness?.openLogModal(); }
+    else if (action === 'open_style') { FF.Navigation?.goTo('styleStudio'); FF.StyleStudio?.openItemModal(); }
+  });
+
+  FF.Native = {
+    isNativeAndroid,
+    signInWithGoogleNative,
+    getPermissionStatuses,
+    openUsageStatsSettings,
+    openOverlaySettings,
+    openAccessibilitySettings,
+    openNotificationListenerSettings,
+    requestNotificationPermission,
+    getInstalledApps,
+    getAppUsageToday,
+    startFocusBlocker,
+    stopFocusBlocker,
+    authenticateBiometric,
+    setAppSwitcherPrivacy,
+    setStatusBarTheme,
+    mediaControl,
+    getNowPlaying,
+    openSpotifyApp,
+    scheduleNativeNotification,
+    updateHomeWidget
+  };
+})();

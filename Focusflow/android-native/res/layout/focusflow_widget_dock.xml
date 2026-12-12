@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:gravity="center"
+    android:background="@drawable/widget_translucent_bg"
+    android:padding="8dp">
+    <TextView android:id="@+id/dock_task" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="+ Task" android:textColor="#F5EFE6" android:textStyle="bold" android:textSize="13sp" android:background="@drawable/widget_pill_bg" android:layout_margin="4dp"/>
+    <TextView android:id="@+id/dock_focus" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="Focus" android:textColor="#F5EFE6" android:textStyle="bold" android:textSize="13sp" android:background="@drawable/widget_pill_bg" android:layout_margin="4dp"/>
+    <TextView android:id="@+id/dock_fitness" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="Workout" android:textColor="#F5EFE6" android:textStyle="bold" android:textSize="13sp" android:background="@drawable/widget_pill_bg" android:layout_margin="4dp"/>
+    <TextView android:id="@+id/dock_style" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="StyleAI" android:textColor="#F5EFE6" android:textStyle="bold" android:textSize="13sp" android:background="@drawable/widget_pill_bg" android:layout_margin="4dp"/>
+</LinearLayout>

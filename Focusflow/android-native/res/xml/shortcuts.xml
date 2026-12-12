@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add_task" android:enabled="true" android:shortcutShortLabel="New Task">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.focusflow.app" android:targetClass="com.focusflow.app.MainActivity"><extra android:name="ffAction" android:value="add_task" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="start_focus" android:enabled="true" android:shortcutShortLabel="Start Focus">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.focusflow.app" android:targetClass="com.focusflow.app.MainActivity"><extra android:name="ffAction" android:value="start_focus" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="log_workout" android:enabled="true" android:shortcutShortLabel="Log Workout">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.focusflow.app" android:targetClass="com.focusflow.app.MainActivity"><extra android:name="ffAction" android:value="log_workout" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="open_style" android:enabled="true" android:shortcutShortLabel="AI StyleStudio">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.focusflow.app" android:targetClass="com.focusflow.app.MainActivity"><extra android:name="ffAction" android:value="open_style" /></intent>
+    </shortcut>
+</shortcuts>

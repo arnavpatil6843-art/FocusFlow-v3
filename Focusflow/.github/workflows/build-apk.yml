@@ -1,0 +1,58 @@
+
+name: Build FocusFlow Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout FocusFlow
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Capacitor & Prepare www
+        run: |
+          npm install
+          npm run prepare:www
+
+      - name: Generate & Patch Android Project
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          mkdir -p android/app/src/main/java/com/focusflow/app
+          mkdir -p android/app/src/main/res/layout
+          mkdir -p android/app/src/main/res/xml
+          cp -r android-native/java/* android/app/src/main/java/com/focusflow/app/
+          cp -r android-native/res/layout/* android/app/src/main/res/layout/
+          cp -r android-native/res/xml/* android/app/src/main/res/xml/
+          cp android-native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          cp android-native/strings.xml android/app/src/main/res/values/strings.xml || true
+          node android-native/patch-gradle.js
+          npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload FocusFlow APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusFlow-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
