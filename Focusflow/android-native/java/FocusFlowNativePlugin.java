@@ -15,8 +15,10 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.media.MediaDescription;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
+import android.media.session.MediaSession;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.net.Uri;
@@ -205,6 +207,18 @@ public class FocusFlowNativePlugin extends Plugin {
 
     private String toHex(int c) {
         return String.format("#%02X%02X%02X", Color.red(c), Color.green(c), Color.blue(c));
+    }
+
+    private String bitmapToBase64(Bitmap bmp, int size, int quality) {
+        if (bmp == null) return "";
+        try {
+            Bitmap scaled = Bitmap.createScaledBitmap(bmp, size, size, true);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            scaled.compress(Bitmap.CompressFormat.JPEG, quality, baos);
+            return "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception ignored) {
+            return "";
+        }
     }
 
     @PluginMethod
@@ -508,6 +522,8 @@ public class FocusFlowNativePlugin extends Plugin {
         ret.put("audioDevice", getAudioOutputDeviceLabel());
         ret.put("packageName", "");
         ret.put("albumArt", "");
+        ret.put("nextTitle", "");
+        ret.put("nextArt", "");
         ret.put("color1", "#181A20");
         ret.put("color2", "#090A0D");
 
@@ -543,10 +559,7 @@ public class FocusFlowNativePlugin extends Plugin {
                     String[] colors = extractAmbientColors(art);
                     ret.put("color1", colors[0]);
                     ret.put("color2", colors[1]);
-                    Bitmap scaled = Bitmap.createScaledBitmap(art, 240, 240, true);
-                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                    scaled.compress(Bitmap.CompressFormat.JPEG, 84, baos);
-                    ret.put("albumArt", "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP));
+                    ret.put("albumArt", bitmapToBase64(art, 240, 84));
                 }
             }
             if (ps != null) {
@@ -559,6 +572,24 @@ public class FocusFlowNativePlugin extends Plugin {
                 ret.put("positionMs", Math.max(0L, pos));
                 ret.put("canSeek", (ps.getActions() & PlaybackState.ACTION_SEEK_TO) != 0);
             }
+
+            try {
+                List<MediaSession.QueueItem> queue = picked.getQueue();
+                if (queue != null && !queue.isEmpty() && ps != null) {
+                    long activeId = ps.getActiveQueueItemId();
+                    int nextIdx = -1;
+                    for (int i = 0; i < queue.size(); i++) {
+                        if (queue.get(i).getQueueId() == activeId && i + 1 < queue.size()) { nextIdx = i + 1; break; }
+                    }
+                    if (nextIdx >= 0) {
+                        MediaDescription desc = queue.get(nextIdx).getDescription();
+                        if (desc != null) {
+                            if (desc.getTitle() != null) ret.put("nextTitle", desc.getTitle().toString());
+                            if (desc.getIconBitmap() != null) ret.put("nextArt", bitmapToBase64(desc.getIconBitmap(), 180, 78));
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
         }
         call.resolve(ret);
     }
