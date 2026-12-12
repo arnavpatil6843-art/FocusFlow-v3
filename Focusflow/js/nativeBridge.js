@@ -57,6 +57,7 @@
 
   async function mediaControl(action) { return callNative('mediaControl', { action }); }
   async function seekTo(positionMs) { return callNative('seekTo', { positionMs: Number(positionMs || 0) }); }
+  async function setMediaVolume(volume) { return callNative('setMediaVolume', { volume: Number(volume || 0) }); }
   async function getNowPlaying() { return callNative('getNowPlaying'); }
   async function openSpotifyApp() { return callNative('openSpotifyApp'); }
 
@@ -71,11 +72,7 @@
 
   function handleNativeAction(action) {
     if (!action) return;
-    if (action.startsWith('go_')) {
-      const target = action.slice(3);
-      FF.Navigation?.goTo?.(target);
-      return;
-    }
+    if (action.startsWith('go_')) { FF.Navigation?.goTo?.(action.slice(3)); return; }
     if (action === 'add_task') { FF.Navigation?.goTo('timetable'); setTimeout(() => FF.Timetable?.openTaskModal?.(), 80); }
     else if (action === 'start_focus') { FF.Navigation?.goTo('study'); setTimeout(() => FF.Study?.startTimer?.(), 80); }
     else if (action === 'log_workout') { FF.Navigation?.goTo('fitness'); setTimeout(() => FF.Fitness?.openLogModal?.(), 80); }
@@ -97,7 +94,7 @@
     openUsageStatsSettings, openOverlaySettings, openAccessibilitySettings, openNotificationListenerSettings,
     requestNotificationPermission, getInstalledApps, getAppUsageToday, consumePendingLaunchAction,
     handleNativeAction, startFocusBlocker, stopFocusBlocker, authenticateBiometric,
-    setAppSwitcherPrivacy, setStatusBarTheme, mediaControl, seekTo, getNowPlaying, openSpotifyApp,
+    setAppSwitcherPrivacy, setStatusBarTheme, mediaControl, seekTo, setMediaVolume, getNowPlaying, openSpotifyApp,
     scheduleNativeNotification, updateHomeWidget
   };
 })();
