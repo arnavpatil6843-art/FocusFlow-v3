@@ -51,6 +51,7 @@
   }
 
   async function stopFocusBlocker() { return callNative('stopFocusBlocker'); }
+  async function testFocusShield() { return callNative('testFocusShield'); }
   async function authenticateBiometric(reason = 'Unlock FocusFlow') { return callNative('biometricAuthenticate', { reason }); }
   async function setAppSwitcherPrivacy(enabled) { return callNative('setAppSwitcherPrivacy', { enabled: Boolean(enabled) }); }
   async function setStatusBarTheme(colorHex, isDark) { return callNative('setStatusBarTheme', { color: colorHex, isDark: Boolean(isDark) }); }
@@ -60,6 +61,8 @@
   async function setMediaVolume(volume) { return callNative('setMediaVolume', { volume: Number(volume || 0) }); }
   async function getNowPlaying() { return callNative('getNowPlaying'); }
   async function openSpotifyApp() { return callNative('openSpotifyApp'); }
+  async function openSpotifyUri(uri) { return callNative('openSpotifyUri', { uri: uri || 'https://open.spotify.com' }); }
+  async function openExternalUrl(url) { return callNative('openExternalUrl', { url }); }
 
   async function scheduleNativeNotification({ id, title, body, triggerAtMs, taskId = '', category = 'timetable' }) {
     return callNative('scheduleNotification', {
@@ -89,12 +92,18 @@
 
   window.addEventListener('ff-native-action', (ev) => handleNativeAction(ev?.detail?.action));
 
+  window.addEventListener('ff-native-spotify-code', (ev) => {
+    const code = ev?.detail?.code;
+    const err = ev?.detail?.error;
+    FF.SpotifyAPI?.handleAuthCallback?.(code, err);
+  });
+
   FF.Native = {
     isNativeAndroid, signInWithGoogleNative, getPermissionStatuses,
     openUsageStatsSettings, openOverlaySettings, openAccessibilitySettings, openNotificationListenerSettings,
     requestNotificationPermission, getInstalledApps, getAppUsageToday, consumePendingLaunchAction,
-    handleNativeAction, startFocusBlocker, stopFocusBlocker, authenticateBiometric,
-    setAppSwitcherPrivacy, setStatusBarTheme, mediaControl, seekTo, setMediaVolume, getNowPlaying, openSpotifyApp,
-    scheduleNativeNotification, updateHomeWidget
+    handleNativeAction, startFocusBlocker, stopFocusBlocker, testFocusShield, authenticateBiometric,
+    setAppSwitcherPrivacy, setStatusBarTheme, mediaControl, seekTo, setMediaVolume, getNowPlaying,
+    openSpotifyApp, openSpotifyUri, openExternalUrl, scheduleNativeNotification, updateHomeWidget
   };
 })();
