@@ -163,13 +163,13 @@
     const res = await FF.Native.getAppUsageToday();
     if (!res.available) return;
     if (res.permissionMissing) {
-      slot.innerHTML = `<div class="glass-subcard flex-between"><span class="tiny-note" style="margin:0;">Grant Usage Access for per-app screen time.</span><button type="button" class="btn btn-sage btn-sm" id="an-grant-usage">Grant</button></div>`;
+      slot.innerHTML = `<div class="glass-subcard flex-between"><span class="tiny-note" style="margin:0;">Allow Usage Access to read your phone's total screen time across apps.</span><button type="button" class="btn btn-sage btn-sm" id="an-grant-usage">Grant</button></div>`;
       slot.querySelector('#an-grant-usage')?.addEventListener('click', () => FF.Native.openUsageStatsSettings());
       return;
     }
     const apps = res.apps || [];
     slot.innerHTML = `
-      <div class="tiny-note tabular" style="font-weight:700;">Device Usage Today: ${formatScreenDuration(res.totalMinutes)}</div>
+      <div class="glass-subcard flex-between"><strong>Phone Screen Time Today</strong><strong class="tabular" style="font-size:1.15rem;">${formatScreenDuration(res.totalMinutes)}</strong></div><div class="tiny-note">Total usage across your phone's apps</div>
       ${apps.slice(0, 6).map((a) => `<div class="glass-subcard flex-between"><span>${FF.Utils.escapeHtml(a.name)}</span><strong class="tabular">${formatScreenDuration(a.minutes)}</strong></div>`).join('')}
     `;
   }
@@ -206,7 +206,7 @@
     root.innerHTML = `
       <div class="section-header">
         <h2 class="section-title">Analytics</h2>
-        <button type="button" class="btn btn-ghost btn-sm" id="an-log-st-btn">+ Log Screen Time</button>
+        
       </div>
 
       <div class="glass-card card-pad stack-sm" style="margin-bottom:0.85rem;">
@@ -254,11 +254,9 @@
 
         ${vis.includes('screentime') ? `
           <div class="glass-card card-pad stack-sm">
-            <h3>Screen-Time Analytics</h3>
-            <div class="glass-subcard flex-between"><span>FocusFlow Active Time</span><strong class="tabular">${formatScreenDuration(cur.appScreenMins)}</strong></div>
-            <div class="glass-subcard flex-between"><span>Manual Device Logged</span><strong class="tabular">${formatScreenDuration(cur.manualScreenMins)}</strong></div>
+            <h3>Phone Screen Time</h3>
             <div id="an-native-usage-slot" class="stack-sm">
-              <p class="tiny-note">Per-app Android screen time activates inside the Android APK.</p>
+              <p class="tiny-note">Phone-wide screen time and per-app usage are available in the Android app after Usage Access is enabled.</p>
             </div>
           </div>
         ` : ''}
@@ -302,20 +300,7 @@
     }));
     root.querySelector('#an-cust-start')?.addEventListener('change', (e) => { FF.Storage.updateState((s) => { s.analytics.customStart = e.target.value; }); render(); });
     root.querySelector('#an-cust-end')?.addEventListener('change', (e) => { FF.Storage.updateState((s) => { s.analytics.customEnd = e.target.value; }); render(); });
-    root.querySelector('#an-log-st-btn')?.addEventListener('click', () => {
-      const today = FF.Utils.todayStr();
-      FF.Utils.openModal({
-        title: 'Log Daily Device Screen Time',
-        bodyHtml: `<div class="form-group"><label class="form-label" for="st-log-mins">Total Screen Time (Minutes)</label><input type="number" id="st-log-mins" class="input-field" min="0" max="1440" value="${st.analytics.screenTime.manualLogsByDate?.[today]?.totalMins || 120}"></div>`,
-        footerHtml: '<button type="button" class="btn btn-primary" id="st-log-save">Save</button>',
-        onOpen: (body, footer) => footer.querySelector('#st-log-save').addEventListener('click', () => {
-          const mins = Math.max(0, Number(body.querySelector('#st-log-mins').value || 0));
-          FF.Storage.updateState((s) => { s.analytics.screenTime.manualLogsByDate[today] = { totalMins: mins }; });
-          FF.Utils.closeModal();
-          render();
-        })
-      });
-    });
+
   }
 
   FF.Analytics = { render, computeMetricsForDates };
