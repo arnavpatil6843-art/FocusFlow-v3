@@ -80,12 +80,10 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
         } catch (Exception ignored) {}
 
         if (appBlock && blockedPkgs != null && !blockedPkgs.isEmpty()) {
-            String hay = (pkg + " " + appLabel).toLowerCase(Locale.ROOT);
-
             for (String term : blockedPkgs) {
                 String t = term.trim().toLowerCase(Locale.ROOT);
 
-                if (!t.isEmpty() && (pkg.equalsIgnoreCase(t) || hay.contains(t))) {
+                if (!t.isEmpty() && (pkg.equalsIgnoreCase(t) || appLabel.trim().equalsIgnoreCase(t))) {
                     triggerBlock(appLabel, warning, sp);
                     return;
                 }
