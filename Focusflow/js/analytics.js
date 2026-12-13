@@ -1,4 +1,3 @@
-
 (function () {
   const FF = (window.FF = window.FF || {});
   let inspectedDate = null;
@@ -7,7 +6,7 @@
     const value = Math.max(0, Math.round(Number(minutes) || 0));
     const hours = Math.floor(value / 60);
     const mins = value % 60;
-    return `${hours}h ${String(mins).padStart(2, '0')}m`;
+    return hours ? `${hours}h ${String(mins).padStart(2, '0')}m` : `${mins}m`;
   }
 
   function getDateRange(period, customStart, customEnd) {
@@ -51,11 +50,7 @@
     const habits = st.habits.items || [];
     let habitChecks = 0;
     const habitPossible = habits.length * dates.length;
-    dates.forEach((d) => {
-      habits.forEach((h) => {
-        if (h.completedDates?.[d]) habitChecks++;
-      });
-    });
+    dates.forEach((d) => { habits.forEach((h) => { if (h.completedDates?.[d]) habitChecks++; }); });
 
     const workoutLogs = st.fitness.logs.filter((l) => dateSet.has(l.date));
     const workoutMins = workoutLogs.reduce((a, b) => a + Number(b.durationMins || 0), 0);
