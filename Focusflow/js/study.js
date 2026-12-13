@@ -1,3 +1,4 @@
+
 (function () {
   const FF = (window.FF = window.FF || {});
   const PREV_TRACK_KEY = 'ff_sp_prev_track_v1';
@@ -238,6 +239,8 @@
     if (orbitArc) {
       const circ = 2 * Math.PI * 56;
       orbitArc.setAttribute('stroke-dasharray', String(circ.toFixed(1)));
+    }
+  }
       orbitArc.setAttribute('stroke-dashoffset', String((circ - (pct / 100) * circ).toFixed(1)));
     }
     if (seekEl && !isSeeking) {
@@ -446,7 +449,7 @@
           <div class="sp-glass-mod" style="width:100%;display:flex;flex-direction:column;gap:0.4rem;"><div>${buildTitleRowHtml(false)}<div class="sp-sub" id="sb-np-sub">${sub}</div></div>${buildProgressHtml(true)}${buildControlsHtml()}</div>
         </div>`;
     }
-    // 10. NEW — CHRONOS PLAYLIST DOCK (Zero-Bulk Sleek Playlist Switcher)
+    // 10. CHRONOS PLAYLIST DOCK
     const playlists = (FF.SpotifyAPI?.isConnected() && userPlaylists.length) ? userPlaylists : getSavedCustomPlaylists();
     return `
       <div class="sp-l10-stage">
@@ -477,7 +480,8 @@
           <div class="chip-group">
             ${['Deep Focus', 'Lofi Girl', 'Interstellar OST', 'Rain Sounds', 'Classical Study'].map((q) => `<button type="button" class="sp-pl-pill" data-sp-q="${q}">${q}</button>`).join('')}
           </div>
-        </div>
+        </div>`;
+    }
       `;
     }
     if (standbyDrawerMode !== 'settings') return '';
