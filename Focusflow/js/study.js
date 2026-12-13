@@ -1,4 +1,3 @@
-
 (function () {
   const FF = (window.FF = window.FF || {});
   const PREV_TRACK_KEY = 'ff_sp_prev_track_v1';
@@ -72,8 +71,14 @@
   function syncNativeFocusShield(st) {
     if (!FF.Native?.isNativeAndroid()) return;
     const t = st.study.timer, dist = st.study.distraction || {};
-    if (t.status === 'running' && t.phase === 'study' && (dist.appBlockingEnabled || dist.websiteBlockingEnabled)) FF.Native.startFocusBlocker(dist);
-    else FF.Native.stopFocusBlocker();
+    const focusActive = t.status === 'running' && t.phase === 'study';
+    if (focusActive && (dist.appBlockingEnabled || dist.websiteBlockingEnabled)) {
+      FF.Native.startFocusBlocker(dist).then((r) => {
+        if (r?.error) FF.Utils.showToast(`Focus Shield could not start: ${r.error}`);
+      });
+    } else {
+      FF.Native.stopFocusBlocker();
+    }
   }
 
   async function acquireWakeLock() { try { if ('wakeLock' in navigator && !wakeLockSentinel) wakeLockSentinel = await navigator.wakeLock.request('screen'); } catch (_) {} }
@@ -239,8 +244,6 @@
     if (orbitArc) {
       const circ = 2 * Math.PI * 56;
       orbitArc.setAttribute('stroke-dasharray', String(circ.toFixed(1)));
-    }
-  }
       orbitArc.setAttribute('stroke-dashoffset', String((circ - (pct / 100) * circ).toFixed(1)));
     }
     if (seekEl && !isSeeking) {
@@ -449,7 +452,7 @@
           <div class="sp-glass-mod" style="width:100%;display:flex;flex-direction:column;gap:0.4rem;"><div>${buildTitleRowHtml(false)}<div class="sp-sub" id="sb-np-sub">${sub}</div></div>${buildProgressHtml(true)}${buildControlsHtml()}</div>
         </div>`;
     }
-    // 10. CHRONOS PLAYLIST DOCK
+    // 10. NEW — CHRONOS PLAYLIST DOCK (Zero-Bulk Sleek Playlist Switcher)
     const playlists = (FF.SpotifyAPI?.isConnected() && userPlaylists.length) ? userPlaylists : getSavedCustomPlaylists();
     return `
       <div class="sp-l10-stage">
@@ -480,8 +483,7 @@
           <div class="chip-group">
             ${['Deep Focus', 'Lofi Girl', 'Interstellar OST', 'Rain Sounds', 'Classical Study'].map((q) => `<button type="button" class="sp-pl-pill" data-sp-q="${q}">${q}</button>`).join('')}
           </div>
-        </div>`;
-    }
+        </div>
       `;
     }
     if (standbyDrawerMode !== 'settings') return '';
@@ -507,6 +509,18 @@
         </div>
         <div class="standby-layout-grid">
           ${layouts.map((l) => `<button type="button" class="standby-layout-opt ${currentLayout === l.id ? 'active' : ''}" data-sb-layout="${l.id}"><div class="sp-mini-prev">${l.prev}</div><span style="font-size:0.7rem;font-weight:600;line-height:1.2;">${l.id}. ${l.name} ${currentLayout === l.id ? '✓' : ''}</span></button>`).join('')}
+        </div>
+        <div class="sb-background-settings">
+          <strong style="font-size:0.78rem;color:#fff;">Player Background</strong>
+          <div class="sb-background-options">
+            ${[
+              ['album-blur', 'Blurred album art'],
+              ['palette-glow', 'Blurred template colours'],
+              ['deep-blur', 'Dreamy deep blur'],
+              ['soft-gradient', 'Soft colour gradient'],
+              ['dark-glass', 'Dark glass']
+            ].map(([id, label]) => `<button type="button" class="sb-bg-option ${((FF.Storage.getState().study.standbySpotifyBackground || 'album-blur') === id) ? 'active' : ''}" data-sb-bg="${id}">${label}</button>`).join('')}
+          </div>
         </div>
         ${apiConnected && userDevices.length ? `
           <div style="font-size:0.72rem;color:rgba(255,255,255,0.62);margin-top:0.2rem;">Switch Playback Device:</div>
@@ -539,6 +553,7 @@
     const linkedTask = timer.linkedTaskId ? (st.timetable.tasks || []).find((t) => t.id === timer.linkedTaskId) : dayTasks.find((t) => !t.completedDates?.[today]);
     const pct = Math.min(100, Math.round((stats.totalMins / Math.max(1, stats.targetMins)) * 100));
     const currentLayout = Math.max(1, Math.min(10, Number(st.study.standbySpotifyLayout || 1)));
+    const backgroundStyle = st.study.standbySpotifyBackground || 'album-blur';
     const reduced = Boolean(st.settings?.reducedMotion);
     const isNative = FF.Native?.isNativeAndroid();
 
@@ -548,7 +563,7 @@
     overlay.innerHTML = `
       <div class="standby-split">
         <!-- LEFT PANEL: 10-Layout Spatial Black Liquid Glass Spotify Player -->
-        <div class="standby-panel" id="sb-spotify-panel">
+        <div class="standby-panel" id="sb-spotify-panel" data-sp-background="${backgroundStyle}">
           <div id="sb-sp-art-bg" class="standby-sp-art-bg ${lastNowPlaying.albumArt ? 'has-art' : ''}" style="${lastNowPlaying.albumArt ? `background-image:url('${lastNowPlaying.albumArt}')` : ''}"></div>
           <div class="standby-sp-ambient ${lastNowPlaying.active && !reduced ? 'is-playing' : ''}"></div>
           <div class="standby-sp-scrim"></div>
@@ -702,6 +717,12 @@
       if (chosen === 10 && FF.SpotifyAPI?.isConnected() && !userPlaylists.length) {
         userPlaylists = await FF.SpotifyAPI.getPlaylists();
       }
+      renderStandByOverlay();
+    }));
+    overlay.querySelectorAll('[data-sb-bg]').forEach((opt) => opt.addEventListener('click', () => {
+      const chosen = opt.dataset.sbBg || 'album-blur';
+      FF.Storage.updateState((s) => { s.study.standbySpotifyBackground = chosen; });
+      FF.Utils.haptic?.(6);
       renderStandByOverlay();
     }));
 
