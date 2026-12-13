@@ -56,241 +56,11 @@
   <div id="app-lock-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lock-title">
     <div class="lock-card glass-card">
       <div class="lock-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      </div>
-      <h2 id="lock-title">FocusFlow Locked</h2>
-      <p class="muted-text">Enter your PIN or password to unlock.</p>
-      <form id="app-lock-form" class="stack-sm">
-        <label class="sr-only" for="app-lock-input">PIN or Password</label>
-        <input type="password" id="app-lock-input" class="input-field" placeholder="Enter PIN or password" autocomplete="current-password" required>
-        <p id="app-lock-error" class="error-text hidden"></p>
-        <button type="submit" class="btn btn-primary btn-block">Unlock</button>
-      </form>
-      <button type="button" id="app-lock-bio-btn" class="btn btn-sage btn-block hidden" style="margin-top:0.65rem;">Unlock with Biometrics</button>
-    </div>
-  </div>
-
-  <div id="deactivated-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true">
-    <div class="lock-card glass-card">
-      <h2>Account Temporarily Deactivated</h2>
-      <p class="muted-text">Your local data is safely preserved.</p>
-      <button type="button" id="reactivate-btn" class="btn btn-primary">Reactivate FocusFlow</button>
-    </div>
-  </div>
-
-  <div id="app-shell" class="app-shell">
-    <aside id="desktop-nav" class="desktop-nav glass-card" aria-label="Primary Navigation">
-      <div class="brand-row">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 200 200" width="34" height="34">
-            <defs>
-              <linearGradient id="ffWaveSide" x1="0.2" y1="0" x2="0.8" y2="1">
-                <stop offset="0%" stop-color="#D2B892"/>
-                <stop offset="55%" stop-color="#B99972"/>
-                <stop offset="100%" stop-color="#8C7154"/>
-              </linearGradient>
-            </defs>
-            <path d="M36 108 A66 66 0 1 1 163 116" fill="none" stroke="url(#ffWaveSide)" stroke-width="6" stroke-linecap="round"/>
-            <path d="M46 135 A66 66 0 0 0 152 140" fill="none" stroke="url(#ffWaveSide)" stroke-width="6" stroke-linecap="round"/>
-            <path d="M18 114 C48 124, 72 78, 102 74 C118 72, 124 84, 118 92 C110 86, 98 92, 102 108" fill="none" stroke="url(#ffWaveSide)" stroke-width="5.5" stroke-linecap="round"/>
-            <path d="M90 124 C112 122, 122 98, 140 100 C152 101, 156 110, 150 116 C143 112, 138 118, 144 126 C154 134, 168 118, 184 125" fill="none" stroke="url(#ffWaveSide)" stroke-width="5.2" stroke-linecap="round"/>
-            <path d="M46 135 C74 120, 104 130, 136 149" fill="none" stroke="url(#ffWaveSide)" stroke-width="5" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div class="brand-name">FocusFlow</div>
-      </div>
-      <nav id="desktop-nav-links" class="desktop-nav-links"></nav>
-      <div class="desktop-nav-footer">
-        <div id="sync-pill-sidebar" class="status-chip" title="Sync status">
-          <span class="status-dot"></span>
-          <span id="sidebar-offline-label">Local Offline Ready</span>
-        </div>
-      </div>
-    </aside>
-
-    <div class="main-column">
-      <div id="ptr-banner" class="ptr-banner hidden">Syncing &amp; refreshing...</div>
-
-      <header id="app-header" class="app-header glass-card">
-        <div class="header-left">
-          <button type="button" id="header-profile-btn" class="profile-chip" aria-label="Open profile settings">
-            <span id="header-avatar" class="avatar-circle">F</span>
-            <div class="header-greeting-wrap">
-              <div id="header-date" class="header-date"></div>
-              <div id="header-greeting" class="header-greeting">Welcome back</div>
-            </div>
-          </button>
-        </div>
-        <div class="header-actions">
-          <button type="button" id="header-search-btn" class="icon-btn" title="Global Search" aria-label="Search">
-            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          </button>
-          <button type="button" id="header-hub-btn" class="icon-btn" title="Tools & Quick Actions" aria-label="Open tools menu">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg>
-          </button>
-        </div>
-      </header>
-
-      <div id="live-focus-pill-slot"></div>
-      <div id="smart-reminder-slot" class="smart-reminder-slot" aria-live="polite"></div>
-
-      <main id="main-content" class="main-content">
-        <section id="view-home" class="dashboard-view active" aria-label="Home Dashboard"></section>
-        <section id="view-timetable" class="dashboard-view" aria-label="Timetable Dashboard"></section>
-        <section id="view-study" class="dashboard-view" aria-label="Study Dashboard"></section>
-        <section id="view-fitness" class="dashboard-view" aria-label="Fitness Dashboard"></section>
-        <section id="view-habits" class="dashboard-view" aria-label="Habits Dashboard"></section>
-        <section id="view-styleStudio" class="dashboard-view" aria-label="StyleStudio Dashboard"></section>
-        <section id="view-analytics" class="dashboard-view" aria-label="Analytics Dashboard"></section>
-        <section id="view-settings" class="dashboard-view" aria-label="Settings Dashboard"></section>
-      </main>
-    </div>
-  </div>
-
-  <nav id="mobile-nav" class="mobile-nav glass-card" aria-label="Mobile Navigation"></nav>
-
-  <div id="more-sheet-backdrop" class="sheet-backdrop hidden" aria-hidden="true">
-    <div id="more-sheet" class="more-sheet glass-card" role="dialog" aria-modal="true" aria-label="More Dashboards">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <h3>More</h3>
-        <button type="button" id="close-more-sheet" class="icon-btn" aria-label="Close menu">&times;</button>
-      </div>
-      <div id="more-sheet-grid" class="more-sheet-grid"></div>
-    </div>
-  </div>
-
-  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div id="modal-dialog" class="modal-dialog glass-card">
-      <div class="modal-header">
-        <h3 id="modal-title">Modal</h3>
-        <button type="button" id="modal-close-btn" class="icon-btn" aria-label="Close modal">&times;</button>
-      </div>
-      <div id="modal-body" class="modal-body"></div>
-      <div id="modal-footer" class="modal-footer hidden"></div>
-    </div>
-  </div>
-
-  <div id="timepicker-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="timepicker-title">
-    <div id="timepicker-dialog" class="timepicker-dialog glass-card">
-      <div class="modal-header">
-        <h3 id="timepicker-title">Select Time</h3>
-        <button type="button" id="timepicker-close-btn" class="icon-btn" aria-label="Close time picker">&times;</button>
-      </div>
-      <div class="timepicker-readout" id="timepicker-readout">09:00</div>
-      <div class="timepicker-wheels">
-        <div class="wheel-column">
-          <div class="wheel-label">Hour</div>
-          <div class="wheel-frame">
-            <div class="wheel-highlight"></div>
-            <div id="wheel-hours" class="wheel-scroller" tabindex="0" aria-label="Hours"></div>
-          </div>
-        </div>
-        <div class="wheel-colon" aria-hidden="true">:</div>
-        <div class="wheel-column">
-          <div class="wheel-label">Minute</div>
-          <div class="wheel-frame">
-            <div class="wheel-highlight"></div>
-            <div id="wheel-minutes" class="wheel-scroller" tabindex="0" aria-label="Minutes"></div>
-          </div>
-        </div>
-      </div>
-      <div class="timepicker-presets" id="timepicker-presets"></div>
-      <div class="modal-footer">
-        <button type="button" id="timepicker-cancel-btn" class="btn btn-ghost">Cancel</button>
-        <button type="button" id="timepicker-confirm-btn" class="btn btn-primary">Set Time</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast-container" class="toast-container" aria-live="polite"></div>
-
-  <!-- Firebase Compat SDKs -->
-  <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
-
-  <!-- TensorFlow.js + MobileNet -->
-  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
-
-  <!-- Core Scripts -->
-  <script defer src="./js/firebaseConfig.js"></script>
-  <script defer src="./js/storage.js"></script>
-  <script defer src="./js/nativeBridge.js"></script>
-  <script defer src="./js/sync.js"></script>
-  <script defer src="./js/notifications.js"></script>
-  <script defer src="./js/navigation.js"></script>
-  <script defer src="./js/timetable.js"></script>
-  <script defer src="./js/spotifyApi.js"></script>
-  <script defer src="./js/study.js"></script>
-  <script defer src="./js/fitness.js"></script>
-  <script defer src="./js/habits.js"></script>
-  <script defer src="./js/styleStudio.js"></script>
-  <script defer src="./js/analytics.js"></script>
-  <script defer src="./js/settings.js"></script>
-  <script defer src="./js/app.js"></script>
-</body>
-</html><!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#C5A46D">
-  <meta name="description" content="FocusFlow — Integrated personal productivity, study, fitness, habits, and wardrobe platform.">
-  <title>FocusFlow</title>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-192.svg">
-  <link rel="apple-touch-icon" href="./assets/icons/icon-192.svg">
-  <link id="ff-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Lora:wght@400;600&family=Outfit:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Quicksand:wght@500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
-  <link rel="stylesheet" href="./css/style.css">
-</head>
-<body>
-  <div id="welcome-splash" class="splash-overlay" aria-hidden="true">
-    <div class="splash-card glass-card">
-      <div class="splash-emblem">
-        <svg viewBox="0 0 200 200" width="92" height="92" aria-hidden="true">
-          <defs>
-            <linearGradient id="ffWaveSplash" x1="0.2" y1="0" x2="0.8" y2="1">
-              <stop offset="0%" stop-color="#D2B892"/>
-              <stop offset="55%" stop-color="#B99972"/>
-              <stop offset="100%" stop-color="#8C7154"/>
-            </linearGradient>
-          </defs>
-          <path d="M36 108 A66 66 0 1 1 163 116" fill="none" stroke="url(#ffWaveSplash)" stroke-width="4" stroke-linecap="round"/>
-          <path d="M46 135 A66 66 0 0 0 152 140" fill="none" stroke="url(#ffWaveSplash)" stroke-width="4" stroke-linecap="round"/>
-          <path d="M18 114 C48 124, 72 78, 102 74 C118 72, 124 84, 118 92 C110 86, 98 92, 102 108" fill="none" stroke="url(#ffWaveSplash)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M24 126 C56 134, 78 96, 102 88 C92 98, 92 114, 96 122" fill="none" stroke="url(#ffWaveSplash)" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M90 124 C112 122, 122 98, 140 100 C152 101, 156 110, 150 116 C143 112, 138 118, 144 126 C154 134, 168 118, 184 125" fill="none" stroke="url(#ffWaveSplash)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M104 138 C122 132, 130 116, 142 115" fill="none" stroke="url(#ffWaveSplash)" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M46 135 C74 120, 104 130, 136 149" fill="none" stroke="url(#ffWaveSplash)" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M52 146 C78 136, 102 146, 124 159" fill="none" stroke="url(#ffWaveSplash)" stroke-width="3" stroke-linecap="round"/>
-          <path d="M68 156 C86 150, 98 156, 112 163" fill="none" stroke="url(#ffWaveSplash)" stroke-width="2.4" stroke-linecap="round"/>
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="9" rx="2"/>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
         </svg>
       </div>
-      <h1 class="splash-title">FocusFlow</h1>
-    </div>
-  </div>
-
-  <div id="setup-wizard" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
-    <div class="wizard-container glass-card">
-      <div class="wizard-header">
-        <span class="badge-pill">Welcome to FocusFlow</span>
-        <div class="wizard-steps-indicator" id="wizard-steps-indicator"></div>
-      </div>
-      <div id="wizard-body" class="wizard-body"></div>
-      <div class="wizard-footer">
-        <button type="button" id="wizard-prev-btn" class="btn btn-ghost">Back</button>
-        <button type="button" id="wizard-next-btn" class="btn btn-primary">Continue</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="app-lock-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lock-title">
-    <div class="lock-card glass-card">
-      <div class="lock-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      </div>
       <h2 id="lock-title">FocusFlow Locked</h2>
       <p class="muted-text">Enter your PIN or password to unlock.</p>
       <form id="app-lock-form" class="stack-sm">
@@ -448,18 +218,18 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
 
   <!-- Core Scripts -->
-  <script defer src="./js/firebaseConfig.js"></script>
+  <script defer src="./js/firebaseconfig.js"></script>
   <script defer src="./js/storage.js"></script>
   <script defer src="./js/nativeBridge.js"></script>
   <script defer src="./js/sync.js"></script>
-  <script defer src="./js/notifications.js"></script>
+  <script defer src="./js/notification.js"></script>
   <script defer src="./js/navigation.js"></script>
   <script defer src="./js/timetable.js"></script>
   <script defer src="./js/spotifyApi.js"></script>
   <script defer src="./js/study.js"></script>
   <script defer src="./js/fitness.js"></script>
   <script defer src="./js/habits.js"></script>
-  <script defer src="./js/styleStudio.js"></script>
+  <script defer src="./js/stylestudio.js"></script>
   <script defer src="./js/analytics.js"></script>
   <script defer src="./js/settings.js"></script>
   <script defer src="./js/app.js"></script>
