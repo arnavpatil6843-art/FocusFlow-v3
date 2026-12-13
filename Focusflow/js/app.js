@@ -2,6 +2,45 @@
   const FF = (window.FF = window.FF || {});
   let screenTimeExpanded = false;
   let homeEditMode = false;
+  let deviceScreenMinutes = null;
+  let deviceUsagePermissionMissing = false;
+  let deviceUsageRequest = null;
+
+  function formatDeviceScreenTime(minutes) {
+    const value = Math.max(0, Math.round(Number(minutes) || 0));
+    return `${Math.floor(value / 60)}h ${value % 60}m`;
+  }
+
+  async function refreshDeviceScreenTime() {
+    if (!FF.Native?.isNativeAndroid?.() || !FF.Native?.getAppUsageToday) return null;
+    if (deviceUsageRequest) return deviceUsageRequest;
+    deviceUsageRequest = (async () => {
+      try {
+        const result = await FF.Native.getAppUsageToday();
+        if (!result?.available) return null;
+        deviceUsagePermissionMissing = Boolean(result.permissionMissing);
+        deviceScreenMinutes = deviceUsagePermissionMissing ? null : Math.max(0, Number(result.totalMinutes) || 0);
+        document.querySelectorAll('[data-device-screen-time]').forEach((el) => {
+          el.textContent = deviceUsagePermissionMissing ? 'Enable Usage Access' : formatDeviceScreenTime(deviceScreenMinutes);
+        });
+        document.querySelectorAll('[data-device-screen-progress]').forEach((el) => {
+          el.style.width = `${Math.min(100, Math.round(((deviceScreenMinutes || 0) / 240) * 100))}%`;
+        });
+        if (typeof computeDailyScore === 'function') {
+          const today = FF.Utils.todayStr();
+          syncAndroidWidgets(computeDailyScore(today), today);
+        }
+        return result;
+      } catch (error) {
+        FF.Storage?.logError?.('Device screen-time refresh', error);
+        return null;
+      } finally {
+        deviceUsageRequest = null;
+      }
+    })();
+    return deviceUsageRequest;
+  }
+
 
   let ambientRaf = null;
   let ambientCanvas = null;
@@ -227,11 +266,11 @@
 
     switch (widget.type) {
       case 'focus_hub': {
-        const appMins = st.analytics.screenTime.sessionMinutesByDate?.[today] || 0;
-        const totalScreenMins = (st.analytics.screenTime.manualLogsByDate?.[today]?.totalMins || 0) || appMins;
+        const totalScreenMins = deviceScreenMinutes || 0;
+        const screenLabel = deviceUsagePermissionMissing ? 'Enable Usage Access' : (deviceScreenMinutes === null ? 'Loading phone usage…' : formatDeviceScreenTime(totalScreenMins));
         const studyPct = Math.min(100, Math.round((studyStats.totalMins / Math.max(1, studyStats.targetMins)) * 100));
         const nextTwo = remainingTasks.slice(0, 2);
-        return `<div class="stack-sm"><div class="focus-hub-metrics"><div class="focus-hub-stat"><div class="tiny-note" style="margin:0;">Screen Time</div><strong id="fh-screen-val" class="tabular" style="font-size:1.05rem;">${Math.floor(totalScreenMins / 60)}h ${totalScreenMins % 60}m</strong><div class="progress-track" style="margin-top:0.35rem;height:5px;"><div class="progress-fill" style="width:${Math.min(100, Math.round((totalScreenMins / 240) * 100))}%;"></div></div></div><div class="focus-hub-stat"><div class="tiny-note" style="margin:0;">Study Target</div><strong class="tabular" style="font-size:1.05rem;">${(studyStats.totalMins / 60).toFixed(1)}h / ${(studyStats.targetMins / 60).toFixed(1)}h</strong><div class="progress-track" style="margin-top:0.35rem;height:5px;"><div class="progress-fill" style="width:${studyPct}%;"></div></div></div></div><div>${nextTwo.length === 0 ? '<div class="glass-subcard tiny-note" style="margin:0;">All scheduled tasks complete.</div>' : '<div class="stack-sm">' + nextTwo.map((t) => `<div class="glass-subcard flex-between" style="padding:0.5rem 0.7rem;border-left:3px solid ${FF.Utils.escapeHtml(t.color || '#C5A46D')};"><div class="flex-center"><button type="button" class="check-circle" data-home-tt-toggle="${t.id}"></button><div><div style="font-weight:600;font-size:0.86rem;">${FF.Utils.escapeHtml(t.title)}</div><div class="tiny-note" style="margin:0;">${t.type === 'fixed' ? `${t.startTime}–${t.endTime}` : 'Deadline'}</div></div></div><button type="button" class="btn btn-ghost btn-sm" data-home-focus="${t.id}">Focus</button></div>`).join('') + '</div>'}</div></div>`;
+        return `<div class="stack-sm"><div class="focus-hub-metrics"><div class="focus-hub-stat"><div class="tiny-note" style="margin:0;">Phone Screen Time</div><strong id="fh-screen-val" data-device-screen-time class="tabular" style="font-size:1.05rem;">${screenLabel}</strong><div class="progress-track" style="margin-top:0.35rem;height:5px;"><div id="fh-screen-progress" data-device-screen-progress class="progress-fill" style="width:${Math.min(100, Math.round((totalScreenMins / 240) * 100))}%;"></div></div></div><div class="focus-hub-stat"><div class="tiny-note" style="margin:0;">Study Target</div><strong class="tabular" style="font-size:1.05rem;">${(studyStats.totalMins / 60).toFixed(1)}h / ${(studyStats.targetMins / 60).toFixed(1)}h</strong><div class="progress-track" style="margin-top:0.35rem;height:5px;"><div class="progress-fill" style="width:${studyPct}%;"></div></div></div></div><div>${nextTwo.length === 0 ? '<div class="glass-subcard tiny-note" style="margin:0;">All scheduled tasks complete.</div>' : '<div class="stack-sm">' + nextTwo.map((t) => `<div class="glass-subcard flex-between" style="padding:0.5rem 0.7rem;border-left:3px solid ${FF.Utils.escapeHtml(t.color || '#C5A46D')};"><div class="flex-center"><button type="button" class="check-circle" data-home-tt-toggle="${t.id}"></button><div><div style="font-weight:600;font-size:0.86rem;">${FF.Utils.escapeHtml(t.title)}</div><div class="tiny-note" style="margin:0;">${t.type === 'fixed' ? `${t.startTime}–${t.endTime}` : 'Deadline'}</div></div></div><button type="button" class="btn btn-ghost btn-sm" data-home-focus="${t.id}">Focus</button></div>`).join('') + '</div>'}</div></div>`;
       }
       case 'daily_score': {
         const studyPct = Math.min(100, Math.round((studyStats.totalMins / Math.max(1, studyStats.targetMins)) * 100));
@@ -251,8 +290,9 @@
         return `<div class="stack-sm"><div class="flex-between"><strong class="tabular">${habitProg.done}/${habitProg.total} today</strong><span class="badge-pill tabular">${habitProg.pct}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${habitProg.pct}%;"></div></div><div class="week-dots-row">${dots}</div></div>`;
       }
       case 'screentime': {
-        const appMins = st.analytics.screenTime.sessionMinutesByDate?.[today] || 0, shownMins = (st.analytics.screenTime.manualLogsByDate?.[today]?.totalMins || 0) || appMins;
-        return `<div class="stack-sm"><div class="flex-between"><strong class="tabular">${Math.floor(shownMins / 60)}h ${shownMins % 60}m</strong><button type="button" class="btn btn-ghost btn-sm" id="home-st-expand">${screenTimeExpanded ? 'Less' : 'More'}</button></div><div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, Math.round((shownMins / 240) * 100))}%;"></div></div>${screenTimeExpanded ? `<div class="tiny-note">${appMins}m in FocusFlow • <button type="button" class="btn btn-ghost btn-sm" style="padding:0 0.5rem;min-height:24px;" data-go="analytics">Analytics</button></div>` : ''}</div>`;
+        const shownMins = deviceScreenMinutes || 0;
+        const screenLabel = deviceUsagePermissionMissing ? 'Enable Usage Access' : (deviceScreenMinutes === null ? 'Loading phone usage…' : formatDeviceScreenTime(shownMins));
+        return `<div class="stack-sm"><div class="flex-between"><strong class="tabular" data-device-screen-time>${screenLabel}</strong><button type="button" class="btn btn-ghost btn-sm" id="home-st-expand">${screenTimeExpanded ? 'Less' : 'More'}</button></div><div class="progress-track"><div class="progress-fill" data-device-screen-progress style="width:${Math.min(100, Math.round((shownMins / 240) * 100))}%;"></div></div>${screenTimeExpanded ? `<div class="tiny-note">Total phone usage across apps today • <button type="button" class="btn btn-ghost btn-sm" style="padding:0 0.5rem;min-height:24px;" data-go="analytics">App breakdown</button></div>` : ''}</div>`;
       }
       case 'consistency': {
         const bars = Array.from({ length: 7 }, (_, i) => { const d = FF.Utils.addDays(today, i - 6), mins = (st.study.sessions || []).filter((s) => s.date === d).reduce((a, b) => a + b.durationMinutes, 0), h = Math.max(8, Math.min(46, Math.round((mins / Math.max(60, st.study.dailyTargetMinutes)) * 46))); return `<rect x="${i * 22 + 4}" y="${50 - h}" width="14" height="${h}" rx="4" fill="${mins >= st.study.dailyTargetMinutes ? 'var(--gold)' : 'var(--olive)'}" opacity="${mins > 0 ? '0.92' : '0.28'}"/>`; }).join('');
@@ -334,7 +374,7 @@
     const nextT = remTasks[0];
     const weekHabitDots = Array.from({ length: 7 }, (_, i) => { const d = FF.Utils.addDays(today, i - 6), total = (st.habits.items || []).length, count = (st.habits.items || []).filter((h) => h.completedDates?.[d]).length; return total > 0 ? Math.round((count / total) * 100) : 0; });
     const weekStudyPct = Array.from({ length: 7 }, (_, i) => { const d = FF.Utils.addDays(today, i - 6), mins = (st.study.sessions || []).filter((s) => s.date === d).reduce((a, b) => a + b.durationMinutes, 0); return Math.min(100, Math.round((mins / Math.max(1, studyStats.targetMins)) * 100)); });
-    const appMins = st.analytics.screenTime.sessionMinutesByDate?.[today] || 0, manualMins = st.analytics.screenTime.manualLogsByDate?.[today]?.totalMins || 0;
+    const phoneScreenMins = deviceScreenMinutes || 0;
 
     FF.Native.updateHomeWidget({
       score: String(score.total), studyLabel: `${(studyStats.totalMins / 60).toFixed(1)}h / ${(studyStats.targetMins / 60).toFixed(1)}h`,
@@ -344,7 +384,7 @@
       topTasksJson: JSON.stringify(remTasks.slice(0, 3).map((t) => ({ title: t.title, time: t.type === 'fixed' ? t.startTime : 'Due' }))),
       habitPct: habitProg.pct, habitLabel: `${habitProg.done}/${habitProg.total}`,
       weekHabitDotsJson: JSON.stringify(weekHabitDots), weekStudyPctJson: JSON.stringify(weekStudyPct),
-      screenMins: manualMins || appMins,
+      screenMins: phoneScreenMins,
       fitnessLabel: fitOv.isRestDay ? 'Rest Day' : (fitOv.loggedToday ? 'Done Today' : `${fitOv.activeDays7d}/7d`),
       fitnessMins7d: fitOv.totalMins7d
     });
@@ -367,9 +407,7 @@
         </div>
       `;
 
-      if (FF.Native?.isNativeAndroid()) {
-        FF.Native.getAppUsageToday().then((res) => { if (res.available && !res.permissionMissing && res.totalMinutes > 0) { const vEl = root.querySelector('#fh-screen-val'); if (vEl) vEl.textContent = `${Math.floor(res.totalMinutes / 60)}h ${res.totalMinutes % 60}m`; } });
-      }
+      if (FF.Native?.isNativeAndroid()) refreshDeviceScreenTime();
       root.querySelector('#home-review-conflict')?.addEventListener('click', () => FF.Sync?.openConflictModal());
       root.querySelector('#home-edit-done')?.addEventListener('click', () => { homeEditMode = false; renderHome(); });
       root.querySelector('#home-widget-add-tile')?.addEventListener('click', openWidgetLibraryModal);
