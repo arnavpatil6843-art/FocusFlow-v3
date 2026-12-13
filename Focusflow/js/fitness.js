@@ -1,747 +1,499 @@
-
 (function () {
   const FF = (window.FF = window.FF || {});
-  const STATE_KEY = 'focusflow_v1_state';
-  const BACKUPS_KEY = 'focusflow_v1_backups';
-  const DB_NAME = 'FocusFlowDB';
-  const DB_VERSION = 1;
-  const MEDIA_STORE = 'wardrobeMedia';
+  let restSecondsLeft = 0;
+  let restInterval = null;
 
-  // Unified 1.5px Minimalist Line-Art SVG Icon Library (Zero Raw Emojis)
-  const svgWrap = (inner, size = 18) =>
-    `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-
-  FF.Icons = {
-    home: svgWrap('<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>'),
-    timetable: svgWrap('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'),
-    study: svgWrap('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/>'),
-    fitness: svgWrap('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
-    habits: svgWrap('<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5.5"/>'),
-    styleStudio: svgWrap('<path d="M20.38 8.57l-3.77-3.77a2 2 0 0 0-2.16-.44l-2.45 1-2.45-1a2 2 0 0 0-2.16.44L3.62 8.57a1.5 1.5 0 0 0 .1 2.22L6 12.5V20a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7.5l2.28-1.71a1.5 1.5 0 0 0 .1-2.22z"/>'),
-    analytics: svgWrap('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),
-    settings: svgWrap('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
-    more: svgWrap('<circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/>'),
-    palette: svgWrap('<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="14" cy="9" r="1.2" fill="currentColor"/><circle cx="15.5" cy="14" r="1.2" fill="currentColor"/>'),
-    backdrop: svgWrap('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 4-5 5 6"/>'),
-    font: svgWrap('<path d="M5 6h14M12 6v13M8 19h8"/>'),
-    sparkle: svgWrap('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),
-    lock: svgWrap('<rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
-    cloud: svgWrap('<path d="M17.5 19H7a4.5 4.5 0 0 1-.4-8.98A6 6 0 0 1 18.4 11a3.5 3.5 0 0 1-.9 8z"/>'),
-    bell: svgWrap('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'),
-    shield: svgWrap('<path d="M12 3l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3z"/>'),
-    trash: svgWrap('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),
-    info: svgWrap('<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>'),
-    play: svgWrap('<polygon points="6,4 20,12 6,20"/>'),
-    pause: svgWrap('<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'),
-    next: svgWrap('<polygon points="5,4 15,12 5,20"/><line x1="19" y1="5" x2="19" y2="19"/>'),
-    prev: svgWrap('<polygon points="19,4 9,12 19,20"/><line x1="5" y1="5" x2="5" y2="19"/>'),
-    spotify: svgWrap('<circle cx="12" cy="12" r="9"/><path d="M8 10.5c3-.8 6.5-.5 9 .8M8.5 13.5c2.5-.6 5.2-.4 7.3.6M9 16.2c2-.4 4-.2 5.6.5"/>')
-  };
-
-  function uid(prefix = 'id') {
-    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  function stopRestTimer() {
+    if (restInterval) clearInterval(restInterval);
+    restInterval = null;
+    restSecondsLeft = 0;
   }
 
-  function todayStr(date = new Date()) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+  function startRestTimer(seconds) {
+    stopRestTimer();
+    restSecondsLeft = Math.max(5, Number(seconds) || 60);
+    FF.Utils.haptic?.(10);
+    const updateEl = () => {
+      const el = document.getElementById('fit-rest-readout');
+      if (el) {
+        const m = Math.floor(restSecondsLeft / 60);
+        const s = restSecondsLeft % 60;
+        el.textContent = restSecondsLeft > 0 ? `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : 'Ready';
+      }
+    };
+    updateEl();
+    restInterval = setInterval(() => {
+      restSecondsLeft--;
+      if (restSecondsLeft <= 0) {
+        stopRestTimer();
+        FF.Utils.haptic?.(20);
+        FF.Utils.playChime();
+        FF.Utils.showToast('Rest timer complete — ready for next set.');
+        if (FF.Navigation?.getCurrentView() === 'fitness') render();
+      } else {
+        updateEl();
+      }
+    }, 1000);
+    if (FF.Navigation?.getCurrentView() === 'fitness') render();
   }
 
-  function addDays(dateStr, delta) {
-    const [y, m, d] = dateStr.split('-').map(Number);
-    const dt = new Date(y, m - 1, d + delta);
-    return todayStr(dt);
+  function findLastLogForExercise(exerciseName) {
+    const clean = (exerciseName || '').trim().toLowerCase();
+    if (!clean) return null;
+    const logs = FF.Storage.getState().fitness.logs || [];
+    return logs.find((l) => (l.exerciseName || '').trim().toLowerCase() === clean) || null;
   }
 
-  function formatDateDisplay(dateStr) {
-    if (!dateStr) return '';
-    const [y, m, d] = dateStr.split('-').map(Number);
-    const dt = new Date(y, m - 1, d);
-    return dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-  }
-
-  function parseTimeToMins(hhmm) {
-    if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return 0;
-    const [h, m] = hhmm.split(':').map(Number);
-    return h * 60 + m;
-  }
-
-  function minsToTime(totalMins) {
-    const clamped = ((Math.round(totalMins) % 1440) + 1440) % 1440;
-    const h = Math.floor(clamped / 60);
-    const m = clamped % 60;
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  }
-
-  function escapeHtml(str) {
-    if (str === null || str === undefined) return '';
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function haptic(ms = 10) {
-    try {
-      const st = loadState();
-      if (st.settings?.hapticsEnabled === false) return;
-      if (navigator.vibrate) navigator.vibrate(ms);
-    } catch (_) {}
-  }
-
-  function playChime() {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const notes = [523.25, 659.25, 783.99];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        const start = ctx.currentTime + idx * 0.14;
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + 0.48);
+  function quickLogExercise(plan, ex) {
+    const today = FF.Utils.todayStr();
+    const prev = findLastLogForExercise(ex.name);
+    FF.Storage.updateState((s) => {
+      s.fitness.logs.unshift({
+        id: FF.Utils.uid('wlog'),
+        date: today,
+        planName: plan.name,
+        exerciseName: ex.name,
+        sets: prev ? prev.sets : (ex.sets || 3),
+        reps: prev ? prev.reps : (ex.reps || 10),
+        weight: prev ? prev.weight : (ex.weight || 0),
+        durationMins: ex.durationMins || 8,
+        difficulty: prev ? prev.difficulty : (ex.difficulty || 'Moderate'),
+        notes: prev?.notes || ''
       });
-    } catch (_) {}
-  }
-
-  function showToast(message, duration = 3200) {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
-    const el = document.createElement('div');
-    el.className = 'toast';
-    el.textContent = message;
-    container.appendChild(el);
-    setTimeout(() => { el.remove(); }, duration);
-  }
-
-  function showUndoToast(message, onUndo, duration = 4200) {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
-    const el = document.createElement('div');
-    el.className = 'toast';
-    el.innerHTML = `<span>${escapeHtml(message)}</span><button type="button" class="btn btn-primary btn-sm">Undo</button>`;
-    container.appendChild(el);
-    const btn = el.querySelector('button');
-    let undone = false;
-    btn.addEventListener('click', () => {
-      if (undone) return;
-      undone = true;
-      el.remove();
-      if (typeof onUndo === 'function') onUndo();
     });
-    setTimeout(() => { if (!undone) el.remove(); }, duration);
+    FF.Utils.haptic?.(12);
+    FF.Utils.showToast(`Logged ${ex.name}.`);
+    FF.Navigation.refreshActiveView();
   }
 
-  function openModal({ title, bodyHtml, footerHtml = '', onOpen = null }) {
-    const backdrop = document.getElementById('modal-backdrop');
-    const titleEl = document.getElementById('modal-title');
-    const bodyEl = document.getElementById('modal-body');
-    const footerEl = document.getElementById('modal-footer');
-    if (!backdrop || !titleEl || !bodyEl || !footerEl) return;
+  function openAddExerciseToPlanModal(defaultPlanId = null) {
+    const st = FF.Storage.getState();
+    const plans = st.fitness.plans || [];
+    if (plans.length === 0) { openPlanModal(null); return; }
+    const selId = defaultPlanId || plans[0].id;
 
-    titleEl.textContent = title || 'FocusFlow';
-    bodyEl.innerHTML = bodyHtml || '';
-    if (footerHtml) {
-      footerEl.innerHTML = footerHtml;
-      footerEl.classList.remove('hidden');
-    } else {
-      footerEl.innerHTML = '';
-      footerEl.classList.add('hidden');
-    }
-    backdrop.classList.remove('hidden');
-    if (typeof onOpen === 'function') onOpen(bodyEl, footerEl);
-    upgradeAllControls();
-  }
-
-  function closeModal() {
-    document.getElementById('modal-backdrop')?.classList.add('hidden');
-  }
-
-  function confirmDialog({ title, message, confirmText = 'Confirm', danger = false, onConfirm }) {
-    openModal({
-      title,
-      bodyHtml: `<p>${escapeHtml(message)}</p>`,
-      footerHtml: `
-        <button type="button" class="btn btn-ghost" id="dlg-cancel">Cancel</button>
-        <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="dlg-ok">${escapeHtml(confirmText)}</button>
+    FF.Utils.openModal({
+      title: 'Add Exercise to Plan',
+      bodyHtml: `
+        <div class="stack-sm">
+          <div class="form-group">
+            <label class="form-label" for="ae-plan">Workout Plan</label>
+            <select id="ae-plan" class="input-field">
+              ${plans.map((p) => `<option value="${p.id}" ${p.id === selId ? 'selected' : ''}>${FF.Utils.escapeHtml(p.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ae-name">Exercise Name *</label>
+            <input id="ae-name" class="input-field" placeholder="e.g., Bicep Curl, Pull-Up, Lunge">
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="ae-sets">Sets</label><input type="number" min="1" id="ae-sets" class="input-field" value="3"></div>
+            <div class="form-group"><label class="form-label" for="ae-reps">Reps</label><input type="number" min="1" id="ae-reps" class="input-field" value="10"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="ae-weight">Weight (kg)</label><input type="number" min="0" step="0.5" id="ae-weight" class="input-field" value="0"></div>
+            <div class="form-group">
+              <label class="form-label" for="ae-diff">Difficulty</label>
+              <select id="ae-diff" class="input-field"><option value="Easy">Easy</option><option value="Moderate" selected>Moderate</option><option value="Challenging">Challenging</option></select>
+            </div>
+          </div>
+          <div class="form-group"><label class="form-label" for="ae-inst">Form Notes</label><input id="ae-inst" class="input-field" placeholder="Control each repetition with steady breathing"></div>
+          <div class="form-group"><label class="form-label" for="ae-video">Reference Video URL (Optional)</label><input id="ae-video" class="input-field" placeholder="https://..."></div>
+        </div>
       `,
-      onOpen: (_b, footer) => {
-        footer.querySelector('#dlg-cancel').addEventListener('click', closeModal);
-        footer.querySelector('#dlg-ok').addEventListener('click', () => {
-          closeModal();
-          if (typeof onConfirm === 'function') onConfirm();
+      footerHtml: '<button type="button" class="btn btn-ghost" id="ae-cancel">Cancel</button><button type="button" class="btn btn-primary" id="ae-save">Add Exercise</button>',
+      onOpen: (body, footer) => {
+        footer.querySelector('#ae-cancel').addEventListener('click', FF.Utils.closeModal);
+        footer.querySelector('#ae-save').addEventListener('click', () => {
+          const name = body.querySelector('#ae-name').value.trim();
+          if (!name) { FF.Utils.showToast('Please enter an exercise name.'); return; }
+          const planId = body.querySelector('#ae-plan').value;
+          FF.Storage.updateState((s) => {
+            const target = s.fitness.plans.find((p) => p.id === planId);
+            if (target) {
+              target.exercises.push({
+                id: FF.Utils.uid('ex'), name,
+                sets: Math.max(1, Number(body.querySelector('#ae-sets').value || 3)),
+                reps: Math.max(1, Number(body.querySelector('#ae-reps').value || 10)),
+                weight: Math.max(0, Number(body.querySelector('#ae-weight').value || 0)),
+                durationMins: 6, difficulty: body.querySelector('#ae-diff').value, notes: '',
+                instruction: body.querySelector('#ae-inst').value.trim() || 'Move with smooth, controlled form.',
+                videoUrl: body.querySelector('#ae-video').value.trim()
+              });
+            }
+          });
+          FF.Utils.closeModal();
+          FF.Utils.showToast(`Added "${name}".`);
+          render();
         });
       }
     });
   }
 
-  // Pearl Glass Custom Pickers + Global Android Keyboard Autocorrect Enforcer
-  const WARDROBE_PALETTE = [
-    '#FFFDF9', '#F3EDE2', '#E5D8C5', '#D2B892', '#8C7154', '#352E28',
-    '#B7C5AA', '#8E9B80', '#4E634D', '#8FA9A0', '#5F788C', '#24344D',
-    '#F2D7D3', '#C89A8E', '#B85D53', '#D69F7E', '#C5A46D', '#8C4343',
-    '#E5DFEE', '#9E90B8', '#5E5470', '#D9CFC4', '#6E6E6E', '#1E1E1E'
-  ];
+  function openPlanModal(existingPlan = null) {
+    const plan = existingPlan || { id: null, name: '', focus: 'Balanced Strength', suggested: false, exercises: [] };
+    const draftExercises = JSON.parse(JSON.stringify(plan.exercises || []));
 
-  function ensureGlassPickerBackdrop() {
-    let bd = document.getElementById('ff-glass-picker-backdrop');
-    if (bd) return bd;
-    bd = document.createElement('div');
-    bd.id = 'ff-glass-picker-backdrop';
-    bd.className = 'modal-backdrop hidden';
-    bd.setAttribute('role', 'dialog');
-    bd.setAttribute('aria-modal', 'true');
-    bd.innerHTML = `
-      <div class="ff-glass-picker-dialog glass-card">
-        <div class="modal-header">
-          <h3 id="ff-gp-title">Select</h3>
-          <button type="button" id="ff-gp-close" class="icon-btn" aria-label="Close">&times;</button>
+    FF.Utils.openModal({
+      title: existingPlan ? 'Customise Workout Plan' : 'Create Workout Plan',
+      bodyHtml: `
+        <div class="stack-md">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="fp-name">Plan Name *</label><input id="fp-name" class="input-field" value="${FF.Utils.escapeHtml(plan.name)}" placeholder="e.g., Morning Strength"></div>
+            <div class="form-group"><label class="form-label" for="fp-focus">Focus</label><input id="fp-focus" class="input-field" value="${FF.Utils.escapeHtml(plan.focus)}" placeholder="Strength / Mobility"></div>
+          </div>
+          <div class="flex-between"><strong id="fp-ex-count">Exercises (${draftExercises.length})</strong><button type="button" class="btn btn-primary btn-sm" id="fp-add-ex">+ Add Exercise</button></div>
+          <div id="fp-ex-list" class="stack-sm"></div>
         </div>
-        <div id="ff-gp-body" class="modal-body"></div>
-      </div>
-    `;
-    document.body.appendChild(bd);
-    bd.querySelector('#ff-gp-close').addEventListener('click', closeGlassPicker);
-    bd.addEventListener('click', (e) => { if (e.target === bd) closeGlassPicker(); });
-    return bd;
-  }
+      `,
+      footerHtml: '<button type="button" class="btn btn-ghost" id="fp-cancel">Cancel</button><button type="button" class="btn btn-primary" id="fp-save">Save Plan</button>',
+      onOpen: (body, footer) => {
+        const listEl = body.querySelector('#fp-ex-list');
+        const countEl = body.querySelector('#fp-ex-count');
 
-  function closeGlassPicker() {
-    document.getElementById('ff-glass-picker-backdrop')?.classList.add('hidden');
-  }
+        function drawList(scrollLast = false) {
+          countEl.textContent = `Exercises (${draftExercises.length})`;
+          listEl.innerHTML = draftExercises.map((ex, i) => `
+            <div class="glass-subcard stack-sm">
+              <div class="flex-between">
+                <strong>#${i + 1} ${FF.Utils.escapeHtml(ex.name || 'Exercise')}</strong>
+                <div class="flex-center">
+                  <button type="button" class="btn btn-ghost btn-sm" data-move-up="${i}">&uarr;</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-move-dn="${i}">&darr;</button>
+                  <button type="button" class="btn btn-danger btn-sm" data-rm-ex="${i}">&times;</button>
+                </div>
+              </div>
+              <input class="input-field" data-ex-field="name" data-idx="${i}" value="${FF.Utils.escapeHtml(ex.name)}" placeholder="Exercise name">
+              <div class="form-row">
+                <input type="number" class="input-field" data-ex-field="sets" data-idx="${i}" value="${ex.sets}" placeholder="Sets">
+                <input type="number" class="input-field" data-ex-field="reps" data-idx="${i}" value="${ex.reps}" placeholder="Reps">
+              </div>
+              <input class="input-field" data-ex-field="instruction" data-idx="${i}" value="${FF.Utils.escapeHtml(ex.instruction || '')}" placeholder="Form notes">
+            </div>
+          `).join('') || '<p class="tiny-note">No exercises added yet.</p>';
 
-  function openSelectPicker(selectEl, triggerBtn) {
-    const bd = ensureGlassPickerBackdrop();
-    const titleEl = bd.querySelector('#ff-gp-title');
-    const bodyEl = bd.querySelector('#ff-gp-body');
-    const lbl = selectEl.id ? document.querySelector(`label[for="${selectEl.id}"]`) : null;
-    titleEl.textContent = lbl ? lbl.textContent.replace('*', '').trim() : 'Choose Option';
+          listEl.querySelectorAll('[data-ex-field]').forEach((inp) => inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.idx);
+            draftExercises[idx][inp.dataset.exField] = inp.type === 'number' ? Number(inp.value) : inp.value;
+          }));
+          listEl.querySelectorAll('[data-move-up]').forEach((b) => b.addEventListener('click', () => {
+            const i = Number(b.dataset.moveUp);
+            if (i > 0) { [draftExercises[i - 1], draftExercises[i]] = [draftExercises[i], draftExercises[i - 1]]; drawList(); }
+          }));
+          listEl.querySelectorAll('[data-move-dn]').forEach((b) => b.addEventListener('click', () => {
+            const i = Number(b.dataset.moveDn);
+            if (i < draftExercises.length - 1) { [draftExercises[i + 1], draftExercises[i]] = [draftExercises[i], draftExercises[i + 1]]; drawList(); }
+          }));
+          listEl.querySelectorAll('[data-rm-ex]').forEach((b) => b.addEventListener('click', () => { draftExercises.splice(Number(b.dataset.rmEx), 1); drawList(); }));
+          if (scrollLast && listEl.lastElementChild) listEl.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
 
-    const opts = Array.from(selectEl.options);
-    bodyEl.innerHTML = `
-      <div class="ff-select-options">
-        ${opts.map((o, idx) => `
-          <button type="button" class="ff-select-opt ${o.value === selectEl.value ? 'active' : ''}" data-opt-idx="${idx}">
-            <span>${escapeHtml(o.textContent)}</span>
-            ${o.value === selectEl.value ? '<span>&#10003;</span>' : ''}
-          </button>
-        `).join('')}
-      </div>
-    `;
-    bd.classList.remove('hidden');
-
-    bodyEl.querySelectorAll('[data-opt-idx]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const chosen = opts[Number(btn.dataset.optIdx)];
-        if (!chosen) return;
-        selectEl.value = chosen.value;
-        triggerBtn.querySelector('.ff-picker-val').textContent = chosen.textContent;
-        closeGlassPicker();
-        selectEl.dispatchEvent(new Event('input', { bubbles: true }));
-        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
-      });
+        drawList();
+        body.querySelector('#fp-add-ex').addEventListener('click', () => {
+          draftExercises.push({ id: FF.Utils.uid('ex'), name: '', sets: 3, reps: 10, weight: 0, durationMins: 6, difficulty: 'Moderate', notes: '', instruction: 'Move slowly with steady breathing.', videoUrl: '' });
+          drawList(true);
+        });
+        footer.querySelector('#fp-cancel').addEventListener('click', FF.Utils.closeModal);
+        footer.querySelector('#fp-save').addEventListener('click', () => {
+          const name = body.querySelector('#fp-name').value.trim();
+          if (!name) { FF.Utils.showToast('Please enter a plan name.'); return; }
+          const newPlan = {
+            id: existingPlan ? existingPlan.id : FF.Utils.uid('plan'),
+            name, focus: body.querySelector('#fp-focus').value.trim() || 'Balanced Activity',
+            suggested: false, exercises: draftExercises.filter((ex) => (ex.name || '').trim()).map((ex) => ({ ...ex, name: ex.name.trim() }))
+          };
+          FF.Storage.updateState((s) => {
+            const idx = s.fitness.plans.findIndex((p) => p.id === newPlan.id);
+            if (idx >= 0) s.fitness.plans[idx] = newPlan; else s.fitness.plans.push(newPlan);
+          });
+          FF.Utils.closeModal();
+          FF.Utils.showToast('Workout plan saved.');
+          render();
+        });
+      }
     });
   }
 
-  function openDatePicker(dateInp, triggerBtn) {
-    const bd = ensureGlassPickerBackdrop();
-    const titleEl = bd.querySelector('#ff-gp-title');
-    const bodyEl = bd.querySelector('#ff-gp-body');
-    const lbl = dateInp.id ? document.querySelector(`label[for="${dateInp.id}"]`) : null;
-    titleEl.textContent = lbl ? lbl.textContent.replace('*', '').trim() : 'Select Date';
+  function openLogModal(prefill = null) {
+    const today = FF.Utils.todayStr();
+    const lastMatch = prefill?.exerciseName ? findLastLogForExercise(prefill.exerciseName) : null;
+    const ex = {
+      exerciseName: prefill?.exerciseName || prefill?.name || '',
+      sets: lastMatch?.sets ?? prefill?.sets ?? 3,
+      reps: lastMatch?.reps ?? prefill?.reps ?? 10,
+      weight: lastMatch?.weight ?? prefill?.weight ?? 0,
+      durationMins: prefill?.durationMins ?? 15,
+      difficulty: lastMatch?.difficulty ?? prefill?.difficulty ?? 'Moderate',
+      notes: lastMatch?.notes ?? prefill?.notes ?? '',
+      planName: prefill?.planName || 'Custom Session'
+    };
 
-    const today = todayStr();
-    let selected = /^\d{4}-\d{2}-\d{2}$/.test(dateInp.value) ? dateInp.value : today;
-    let [viewY, viewM] = selected.split('-').map(Number);
-
-    function drawCal() {
-      const monthName = new Date(viewY, viewM - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-      const firstDay = new Date(viewY, viewM - 1, 1).getDay();
-      const daysInM = new Date(viewY, viewM, 0).getDate();
-
-      const cells = [];
-      for (let i = 0; i < firstDay; i++) cells.push('<div></div>');
-      for (let d = 1; d <= daysInM; d++) {
-        const ds = `${viewY}-${String(viewM).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        cells.push(`<button type="button" class="ff-cal-day ${ds === today ? 'today' : ''} ${ds === selected ? 'selected' : ''}" data-pick-date="${ds}">${d}</button>`);
+    FF.Utils.openModal({
+      title: 'Log Exercise',
+      bodyHtml: `
+        <div class="stack-sm">
+          ${lastMatch ? `<div class="badge-pill badge-sage">Auto-filled from your last ${FF.Utils.escapeHtml(ex.exerciseName)} log</div>` : ''}
+          <div class="form-group"><label class="form-label" for="fl-name">Exercise Name *</label><input id="fl-name" class="input-field" value="${FF.Utils.escapeHtml(ex.exerciseName)}" placeholder="e.g., Goblet Squat"></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="fl-sets">Sets</label><input type="number" min="1" id="fl-sets" class="input-field" value="${ex.sets}"></div>
+            <div class="form-group"><label class="form-label" for="fl-reps">Reps</label><input type="number" min="1" id="fl-reps" class="input-field" value="${ex.reps}"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="fl-weight">Weight (kg)</label><input type="number" min="0" step="0.5" id="fl-weight" class="input-field" value="${ex.weight}"></div>
+            <div class="form-group"><label class="form-label" for="fl-dur">Duration (Mins)</label><input type="number" min="1" id="fl-dur" class="input-field" value="${ex.durationMins}"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="fl-diff">Effort</label>
+              <select id="fl-diff" class="input-field">
+                <option value="Easy" ${ex.difficulty === 'Easy' ? 'selected' : ''}>Easy / Recovery</option>
+                <option value="Moderate" ${ex.difficulty === 'Moderate' ? 'selected' : ''}>Moderate</option>
+                <option value="Challenging" ${ex.difficulty === 'Challenging' ? 'selected' : ''}>Challenging</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label" for="fl-date">Date</label><input type="date" id="fl-date" class="input-field" value="${today}"></div>
+          </div>
+          <div class="form-group"><label class="form-label" for="fl-notes">Notes</label><textarea id="fl-notes" class="input-field" placeholder="How did energy and form feel?">${FF.Utils.escapeHtml(ex.notes)}</textarea></div>
+        </div>
+      `,
+      footerHtml: '<button type="button" class="btn btn-ghost" id="fl-cancel">Cancel</button><button type="button" class="btn btn-primary" id="fl-save">Save Log</button>',
+      onOpen: (body, footer) => {
+        footer.querySelector('#fl-cancel').addEventListener('click', FF.Utils.closeModal);
+        footer.querySelector('#fl-save').addEventListener('click', () => {
+          const exerciseName = body.querySelector('#fl-name').value.trim();
+          if (!exerciseName) { FF.Utils.showToast('Please enter an exercise name.'); return; }
+          FF.Storage.updateState((s) => {
+            s.fitness.logs.unshift({
+              id: FF.Utils.uid('wlog'),
+              date: body.querySelector('#fl-date').value || today,
+              planName: ex.planName,
+              exerciseName,
+              sets: Number(body.querySelector('#fl-sets').value || 1),
+              reps: Number(body.querySelector('#fl-reps').value || 1),
+              weight: Number(body.querySelector('#fl-weight').value || 0),
+              durationMins: Number(body.querySelector('#fl-dur').value || 10),
+              difficulty: body.querySelector('#fl-diff').value,
+              notes: body.querySelector('#fl-notes').value.trim()
+            });
+          });
+          FF.Utils.closeModal();
+          FF.Utils.haptic?.(12);
+          FF.Utils.showToast('Workout logged.');
+          FF.Navigation.refreshActiveView();
+        });
       }
-
-      bodyEl.innerHTML = `
-        <div class="flex-between">
-          <button type="button" class="btn btn-ghost btn-sm" id="ff-cal-prev">&larr;</button>
-          <strong>${escapeHtml(monthName)}</strong>
-          <button type="button" class="btn btn-ghost btn-sm" id="ff-cal-next">&rarr;</button>
-        </div>
-        <div class="ff-cal-grid">
-          <div class="ff-cal-head">Su</div><div class="ff-cal-head">Mo</div><div class="ff-cal-head">Tu</div>
-          <div class="ff-cal-head">We</div><div class="ff-cal-head">Th</div><div class="ff-cal-head">Fr</div><div class="ff-cal-head">Sa</div>
-          ${cells.join('')}
-        </div>
-        <div class="flex-between" style="margin-top:0.85rem;">
-          <button type="button" class="btn btn-ghost btn-sm" id="ff-cal-today">Today</button>
-          <button type="button" class="btn btn-primary btn-sm" id="ff-cal-cancel">Cancel</button>
-        </div>
-      `;
-
-      bodyEl.querySelector('#ff-cal-prev').addEventListener('click', () => { viewM--; if (viewM < 1) { viewM = 12; viewY--; } drawCal(); });
-      bodyEl.querySelector('#ff-cal-next').addEventListener('click', () => { viewM++; if (viewM > 12) { viewM = 1; viewY++; } drawCal(); });
-      bodyEl.querySelector('#ff-cal-cancel').addEventListener('click', closeGlassPicker);
-      bodyEl.querySelector('#ff-cal-today').addEventListener('click', () => pick(today));
-      bodyEl.querySelectorAll('[data-pick-date]').forEach((b) => b.addEventListener('click', () => pick(b.dataset.pickDate)));
-    }
-
-    function pick(ds) {
-      dateInp.value = ds;
-      triggerBtn.querySelector('.ff-picker-val').textContent = formatDateDisplay(ds);
-      closeGlassPicker();
-      dateInp.dispatchEvent(new Event('input', { bubbles: true }));
-      dateInp.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-
-    drawCal();
-    bd.classList.remove('hidden');
+    });
   }
 
-  function openColorPicker(colorInp, triggerBtn) {
-    const bd = ensureGlassPickerBackdrop();
-    bd.querySelector('#ff-gp-title').textContent = 'Select Colour Swatch';
-    const bodyEl = bd.querySelector('#ff-gp-body');
-    const cur = (colorInp.value || '#8E9B80').toUpperCase();
+  function getFitnessOverview() {
+    const st = FF.Storage.getState();
+    const today = FF.Utils.todayStr();
+    const dayOfWeek = new Date().getDay();
+    const isRestDay = (st.fitness.restDaysPerWeek || []).includes(dayOfWeek);
+    let activeDays7d = 0, totalMins7d = 0;
 
-    bodyEl.innerHTML = `
-      <div class="stack-sm">
-        <div class="ff-color-grid">
-          ${WARDROBE_PALETTE.map((hex) => `
-            <button type="button" class="ff-color-swatch ${hex.toUpperCase() === cur ? 'active' : ''}" data-pick-hex="${hex}" style="background:${hex};" aria-label="${hex}"></button>
-          `).join('')}
+    for (let i = 0; i < 7; i++) {
+      const d = FF.Utils.addDays(today, -i);
+      const dayLogs = st.fitness.logs.filter((l) => l.date === d);
+      if (dayLogs.length > 0) activeDays7d++;
+      totalMins7d += dayLogs.reduce((a, b) => a + Number(b.durationMins || 0), 0);
+    }
+
+    let consecutiveDays = 0;
+    for (let i = 0; i < 14; i++) {
+      const d = FF.Utils.addDays(today, -i);
+      if (st.fitness.logs.some((l) => l.date === d)) consecutiveDays++;
+      else break;
+    }
+
+    return { isRestDay, activeDays7d, totalMins7d, consecutiveDays, loggedToday: st.fitness.logs.some((l) => l.date === today) };
+  }
+
+  function render() {
+    const root = document.getElementById('view-fitness');
+    if (!root) return;
+    const st = FF.Storage.getState();
+    const today = FF.Utils.todayStr();
+    const ov = getFitnessOverview();
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const dayLetters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const todayDoneSet = new Set((st.fitness.logs || []).filter((l) => l.date === today).map((l) => (l.exerciseName || '').toLowerCase()));
+
+    const activityDots = Array.from({ length: 7 }, (_, i) => {
+      const d = FF.Utils.addDays(today, i - 6);
+      const dow = new Date(d + 'T12:00:00').getDay();
+      const hasLog = (st.fitness.logs || []).some((l) => l.date === d);
+      const isRest = (st.fitness.restDaysPerWeek || []).includes(dow);
+      return `<div class="week-dot-pill ${hasLog ? 'done' : isRest ? 'gold' : ''}" title="${d}">${dayLetters[dow]}</div>`;
+    }).join('');
+
+    const restLabel = restSecondsLeft > 0
+      ? `${String(Math.floor(restSecondsLeft / 60)).padStart(2, '0')}:${String(restSecondsLeft % 60).padStart(2, '0')}`
+      : 'Ready';
+
+    root.innerHTML = `
+      <div class="section-header">
+        <h2 class="section-title">Fitness & Recovery</h2>
+        <div class="flex-center" style="flex-wrap:wrap;">
+          <button type="button" class="btn btn-sage btn-sm" id="fit-add-ex-top">+ Add Exercise</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="fit-new-plan-btn">+ Plan</button>
+          <button type="button" class="btn btn-primary" id="fit-log-btn">+ Log Workout</button>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="ff-hex-manual">Or Custom Hex Code</label>
-          <div class="flex-center">
-            <input id="ff-hex-manual" class="input-field" value="${escapeHtml(cur)}" placeholder="#8E9B80">
-            <button type="button" class="btn btn-primary btn-sm" id="ff-hex-apply">Apply</button>
+      </div>
+
+      ${ov.consecutiveDays >= 6 ? `
+        <div class="glass-subcard" style="margin-bottom:0.85rem;border-left:4px solid var(--sage);">
+          <strong>Recovery Check-In:</strong> ${ov.consecutiveDays} consecutive active days — consider a planned rest day today.
+        </div>
+      ` : ''}
+
+      <div class="grid-3" style="margin-bottom:0.85rem;">
+        <div class="glass-card card-pad stack-sm">
+          <div class="flex-between">
+            <div><div class="tiny-note" style="margin:0;">Status</div><strong style="font-size:1.15rem;">${ov.isRestDay ? 'Rest Day' : ov.loggedToday ? 'Session Logged' : 'Active Day'}</strong></div>
+            <span class="badge-pill badge-sage tabular">${ov.activeDays7d}d • ${ov.totalMins7d}m</span>
+          </div>
+          <div class="week-dots-row">${activityDots}</div>
+        </div>
+
+        <div class="glass-card card-pad stack-sm">
+          <div class="flex-between">
+            <strong>Set Rest Timer</strong>
+            <strong id="fit-rest-readout" class="tabular" style="font-size:1.15rem;color:var(--gold);">${restLabel}</strong>
+          </div>
+          <div class="flex-center" style="flex-wrap:wrap;">
+            <button type="button" class="chip-btn" data-rest-sec="30">30s</button>
+            <button type="button" class="chip-btn" data-rest-sec="60">60s</button>
+            <button type="button" class="chip-btn" data-rest-sec="90">90s</button>
+            ${restSecondsLeft > 0 ? '<button type="button" class="btn btn-ghost btn-sm" id="fit-rest-stop">Stop</button>' : ''}
+          </div>
+        </div>
+
+        <div class="glass-card card-pad">
+          <span class="form-label">Weekly Rest Days</span>
+          <div class="chip-group" style="margin-top:0.4rem;">
+            ${days.map((d, idx) => `<button type="button" class="chip-btn ${(st.fitness.restDaysPerWeek || []).includes(idx) ? 'active' : ''}" data-rest-day="${idx}">${d}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="stack-md" style="margin-bottom:0.85rem;">
+        ${st.fitness.plans.map((plan) => `
+          <div class="glass-card card-pad">
+            <div class="flex-between" style="margin-bottom:0.75rem;">
+              <div>
+                <h3>${FF.Utils.escapeHtml(plan.name)}</h3>
+                <span class="badge-pill badge-sage">${FF.Utils.escapeHtml(plan.focus)}</span>
+              </div>
+              <div class="flex-center">
+                <button type="button" class="btn btn-sage btn-sm" data-add-ex-plan="${plan.id}">+ Exercise</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-edit-plan="${plan.id}">Edit</button>
+              </div>
+            </div>
+            <div class="grid-2">
+              ${plan.exercises.map((ex) => {
+                const doneToday = todayDoneSet.has((ex.name || '').toLowerCase());
+                return `
+                  <div class="glass-subcard flex-between" style="align-items:flex-start;">
+                    <div>
+                      <strong>${doneToday ? '&#10003; ' : ''}${FF.Utils.escapeHtml(ex.name)}</strong>
+                      <div class="tiny-note tabular">${ex.sets}&times;${ex.reps}${ex.weight ? ` • ${ex.weight}kg` : ''} • ${ex.difficulty}</div>
+                      <p class="tiny-note" style="margin-top:0.2rem;">${FF.Utils.escapeHtml(ex.instruction || ex.notes)}</p>
+                      ${ex.videoUrl ? `<a class="tiny-note" href="${FF.Utils.escapeHtml(ex.videoUrl)}" target="_blank" rel="noopener noreferrer">Video &rarr;</a>` : ''}
+                    </div>
+                    <div class="flex-center">
+                      <button type="button" class="btn ${doneToday ? 'btn-ghost' : 'btn-primary'} btn-sm" data-quick-ex="${plan.id}:${ex.id}">&#10003; Done</button>
+                      <button type="button" class="btn btn-ghost btn-sm" data-log-ex="${plan.id}:${ex.id}">Log</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="grid-2">
+        <div class="glass-card card-pad stack-sm">
+          <h3>Workout History</h3>
+          ${st.fitness.logs.slice(0, 8).map((l) => `
+            <div class="glass-subcard flex-between">
+              <div>
+                <strong>${FF.Utils.escapeHtml(l.exerciseName)}</strong>
+                <div class="tiny-note tabular">${FF.Utils.formatDateDisplay(l.date)} • ${l.sets}&times;${l.reps}${l.weight ? ` @ ${l.weight}kg` : ''} • ${l.durationMins}m</div>
+                ${l.notes ? `<div class="tiny-note">${FF.Utils.escapeHtml(l.notes)}</div>` : ''}
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" data-del-wlog="${l.id}">&times;</button>
+            </div>
+          `).join('') || '<div class="glass-subcard"><p class="muted-text" style="margin:0;">No workouts logged yet. Tap "&#10003; Done" on any exercise above.</p></div>'}
+        </div>
+
+        <div class="glass-card card-pad stack-sm">
+          <h3>Recovery & Reminder Preferences</h3>
+          <label class="switch-row">
+            <span>Fitness & Recovery Reminders</span>
+            <span class="switch"><input type="checkbox" id="fit-rem-toggle" ${st.fitness.reminderEnabled ? 'checked' : ''}><span class="switch-slider"></span></span>
+          </label>
+          <div class="flex-between">
+            <span class="form-label">Reminder Time</span>
+            <button type="button" class="btn btn-ghost btn-sm tabular" id="fit-rem-time-btn">${FF.Utils.escapeHtml(st.fitness.reminderTime || '17:30')}</button>
           </div>
         </div>
       </div>
     `;
-    bd.classList.remove('hidden');
 
-    function applyHex(hex) {
-      if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) { showToast('Enter a valid 6-digit hex color like #C5A46D.'); return; }
-      colorInp.value = hex;
-      triggerBtn.querySelector('.color-dot').style.background = hex;
-      triggerBtn.querySelector('.ff-picker-val').textContent = hex.toUpperCase();
-      closeGlassPicker();
-      colorInp.dispatchEvent(new Event('input', { bubbles: true }));
-      colorInp.dispatchEvent(new Event('change', { bubbles: true }));
-    }
+    root.querySelector('#fit-add-ex-top')?.addEventListener('click', () => openAddExerciseToPlanModal(null));
+    root.querySelector('#fit-new-plan-btn')?.addEventListener('click', () => openPlanModal(null));
+    root.querySelector('#fit-log-btn')?.addEventListener('click', () => openLogModal(null));
+    root.querySelectorAll('[data-rest-sec]').forEach((b) => b.addEventListener('click', () => startRestTimer(Number(b.dataset.restSec))));
+    root.querySelector('#fit-rest-stop')?.addEventListener('click', () => { stopRestTimer(); render(); });
 
-    bodyEl.querySelectorAll('[data-pick-hex]').forEach((b) => b.addEventListener('click', () => applyHex(b.dataset.pickHex)));
-    bodyEl.querySelector('#ff-hex-apply').addEventListener('click', () => applyHex(bodyEl.querySelector('#ff-hex-manual').value.trim()));
-  }
-
-  function enableKeyboardSuggestions() {
-    document.querySelectorAll('input:not([data-ff-kb]), textarea:not([data-ff-kb])').forEach((el) => {
-      el.dataset.ffKb = '1';
-      const t = (el.getAttribute('type') || 'text').toLowerCase();
-      if (t === 'password' || t === 'number' || t === 'date' || t === 'color' || t === 'file' || t === 'checkbox' || t === 'range') return;
-      if (t === 'search') el.setAttribute('type', 'text'); // Allows Gboard 3-word predictive bar on search boxes too
-      el.setAttribute('autocorrect', 'on');
-      el.setAttribute('autocomplete', 'on');
-      el.setAttribute('autocapitalize', 'sentences');
-      el.setAttribute('spellcheck', 'true');
-    });
-  }
-
-  function upgradeAllControls() {
-    enableKeyboardSuggestions();
-    document.querySelectorAll('select:not([data-ff-upgraded]), input[type="date"]:not([data-ff-upgraded]), input[type="color"]:not([data-ff-upgraded])').forEach((el) => {
-      if (el.closest('#ff-glass-picker-backdrop')) return;
-      el.dataset.ffUpgraded = '1';
-      el.classList.add('ff-native-hidden');
-      el.tabIndex = -1;
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'ff-picker-trigger';
-
-      if (el.tagName === 'SELECT') {
-        const curText = el.options[el.selectedIndex]?.textContent || 'Select';
-        btn.innerHTML = `<span class="ff-picker-val">${escapeHtml(curText)}</span><span class="ff-picker-chevron">&#9662;</span>`;
-        btn.addEventListener('click', () => openSelectPicker(el, btn));
-        el.addEventListener('change', () => {
-          btn.querySelector('.ff-picker-val').textContent = el.options[el.selectedIndex]?.textContent || 'Select';
-        });
-      } else if (el.type === 'date') {
-        if (el.style.width === 'auto') btn.style.width = 'auto';
-        const disp = el.value ? formatDateDisplay(el.value) : 'Pick date';
-        btn.innerHTML = `<span class="ff-picker-val">${escapeHtml(disp)}</span><span class="ff-picker-chevron">${FF.Icons.timetable}</span>`;
-        btn.addEventListener('click', () => openDatePicker(el, btn));
-        el.addEventListener('change', () => {
-          btn.querySelector('.ff-picker-val').textContent = el.value ? formatDateDisplay(el.value) : 'Pick date';
-        });
-      } else if (el.type === 'color') {
-        const hex = (el.value || '#8E9B80').toUpperCase();
-        btn.innerHTML = `<span class="flex-center"><span class="color-dot" style="background:${escapeHtml(hex)};width:18px;height:18px;"></span><span class="ff-picker-val">${escapeHtml(hex)}</span></span><span class="ff-picker-chevron">&#9662;</span>`;
-        btn.addEventListener('click', () => openColorPicker(el, btn));
-      }
-
-      el.addEventListener('focus', () => btn.focus());
-      el.parentNode.insertBefore(btn, el.nextSibling);
-    });
-  }
-
-  let controlObserverStarted = false;
-  function initGlassControlUpgrader() {
-    if (controlObserverStarted) return;
-    controlObserverStarted = true;
-    upgradeAllControls();
-    let raf = null;
-    const obs = new MutationObserver(() => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = null;
-        upgradeAllControls();
+    root.querySelectorAll('[data-add-ex-plan]').forEach((b) => b.addEventListener('click', () => openAddExerciseToPlanModal(b.dataset.addExPlan)));
+    root.querySelectorAll('[data-edit-plan]').forEach((b) => b.addEventListener('click', () => {
+      const p = st.fitness.plans.find((x) => x.id === b.dataset.editPlan);
+      if (p) openPlanModal(p);
+    }));
+    root.querySelectorAll('[data-quick-ex]').forEach((b) => b.addEventListener('click', () => {
+      const [pid, eid] = b.dataset.quickEx.split(':');
+      const p = st.fitness.plans.find((x) => x.id === pid);
+      const ex = p?.exercises.find((x) => x.id === eid);
+      if (p && ex) quickLogExercise(p, ex);
+    }));
+    root.querySelectorAll('[data-log-ex]').forEach((b) => b.addEventListener('click', () => {
+      const [pid, eid] = b.dataset.logEx.split(':');
+      const p = st.fitness.plans.find((x) => x.id === pid);
+      const ex = p?.exercises.find((x) => x.id === eid);
+      if (ex) openLogModal({ ...ex, exerciseName: ex.name, planName: p.name });
+    }));
+    root.querySelectorAll('[data-rest-day]').forEach((chip) => chip.addEventListener('click', () => {
+      const idx = Number(chip.dataset.restDay);
+      FF.Storage.updateState((s) => {
+        const arr = s.fitness.restDaysPerWeek || [];
+        s.fitness.restDaysPerWeek = arr.includes(idx) ? arr.filter((x) => x !== idx) : [...arr, idx];
+      });
+      FF.Utils.haptic?.(8);
+      render();
+    }));
+    root.querySelectorAll('[data-del-wlog]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.delWlog;
+      const idx = st.fitness.logs.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      const backup = JSON.parse(JSON.stringify(st.fitness.logs[idx]));
+      FF.Storage.updateState((s) => { s.fitness.logs = s.fitness.logs.filter((x) => x.id !== id); });
+      render();
+      FF.Utils.showUndoToast(`Removed "${backup.exerciseName}"`, () => {
+        FF.Storage.updateState((s) => { s.fitness.logs.splice(Math.min(idx, s.fitness.logs.length), 0, backup); });
+        render();
+      });
+    }));
+    root.querySelector('#fit-rem-toggle')?.addEventListener('change', (e) => FF.Storage.updateState((s) => { s.fitness.reminderEnabled = e.target.checked; }));
+    root.querySelector('#fit-rem-time-btn')?.addEventListener('click', () => {
+      FF.TimePicker.open(st.fitness.reminderTime || '17:30', (val) => {
+        FF.Storage.updateState((s) => { s.fitness.reminderTime = val; });
+        render();
       });
     });
-    obs.observe(document.body, { childList: true, subtree: true });
-  }
-  document.addEventListener('DOMContentLoaded', initGlassControlUpgrader);
-
-  FF.Utils = {
-    uid, todayStr, addDays, formatDateDisplay, parseTimeToMins, minsToTime,
-    escapeHtml, haptic, playChime, showToast, showUndoToast, openModal, closeModal, confirmDialog,
-    upgradeAllControls
-  };
-
-  function createDefaultState() {
-    const today = todayStr();
-    return {
-      appVersion: '3.1.0',
-      setupCompleted: false,
-      deactivated: false,
-      lastSavedAt: new Date().toISOString(),
-      profile: {
-        name: 'Friend',
-        primaryFocus: 'Deep Study & Balanced Habits',
-        coachingScheduleNote: '',
-        coachingShirtName: 'Coaching Tee'
-      },
-      homeLayout: {
-        mode: 'manual',
-        dismissedSuggestionKey: '',
-        widgets: [
-          { id: 'w_focus_hub', type: 'focus_hub', title: 'Daily Focus Hub', size: 'medium', tall: false, visible: true, config: {} },
-          { id: 'w_score', type: 'daily_score', title: 'Daily Progress Score', size: 'medium', tall: false, visible: true, config: {} },
-          { id: 'w_tt_today', type: 'timetable', title: "Today's Timetable", size: 'medium', tall: false, visible: true, config: { filter: 'today', hideCompleted: false, showNotes: false, showPriority: true, maxItems: 5 } },
-          { id: 'w_next', type: 'next_task', title: 'Next Upcoming Task', size: 'small', tall: false, visible: true, config: {} },
-          { id: 'w_study', type: 'study', title: 'Study Progress', size: 'small', tall: false, visible: true, config: {} },
-          { id: 'w_fitness', type: 'fitness', title: 'Fitness & Recovery', size: 'small', tall: false, visible: true, config: {} },
-          { id: 'w_habits', type: 'habits', title: 'Habit Completion', size: 'small', tall: false, visible: true, config: {} },
-          { id: 'w_screentime', type: 'screentime', title: 'Screen-Time Overview', size: 'small', tall: false, visible: true, config: {} },
-          { id: 'w_style', type: 'styleStudio', title: 'StyleStudio Overview', size: 'small', tall: false, visible: false, config: {} }
-        ]
-      },
-      navigation: {
-        mobileShortcuts: ['home', 'study', 'fitness', 'habits'],
-        customOrder: ['home', 'timetable', 'study', 'fitness', 'habits', 'styleStudio', 'analytics', 'settings'],
-        quickActions: ['add_task', 'start_focus', 'add_habit', 'log_workout', 'add_wardrobe', 'share_progress']
-      },
-      timetable: { tasks: [], missedRule: 'keep_missed', selectedDate: today, activeView: 'daily', dismissedBreaks: [] },
-      study: {
-        dailyTargetMinutes: 360, studyDurationMinutes: 50, breakDurationMinutes: 10, autoStartNext: false, reminderEnabled: true,
-        standbySpotifyUrl: '', standbySpotifyLayout: 1, standbySpotifyBackground: 'album-blur',
-        timer: { status: 'idle', phase: 'study', remainingSeconds: 3000, endTimestamp: null, linkedTaskId: null, justCompletedPhase: null },
-        sessions: [],
-        distraction: {
-          websiteBlockingEnabled: false, appBlockingEnabled: false, strictExit: false, blockedInterceptCount: 0,
-          outsideFocusBehavior: 'allow', blockedWebsites: ['instagram.com', 'reddit.com'], customWebRules: '',
-          blockedApps: [],
-          warningMessage: 'Stay aligned with your focus session.', interruptionRule: 'Require reason on emergency exit',
-          emergencyExits: [], youtubeRestrictedChannels: []
-        }
-      },
-      fitness: {
-        restDaysPerWeek: [0, 3], reminderEnabled: true, reminderTime: '17:30',
-        plans: [
-          {
-            id: 'plan_foundation', name: 'Sustainable Full-Body Strength', focus: 'Strength & Posture', suggested: true,
-            exercises: [
-              { id: 'ex_1', name: 'Goblet Squat', sets: 3, reps: 10, weight: 12, durationMins: 8, difficulty: 'Moderate', notes: 'Controlled descent', instruction: 'Hold weight at chest height, sit hips back, keep knees aligned over toes.', videoUrl: '' },
-              { id: 'ex_2', name: 'Incline Push-Up', sets: 3, reps: 12, weight: 0, durationMins: 6, difficulty: 'Moderate', notes: 'Brace core smoothly', instruction: 'Hands on sturdy bench or wall, lower chest gently, press back up.', videoUrl: '' },
-              { id: 'ex_3', name: 'Bent-Over Row', sets: 3, reps: 10, weight: 10, durationMins: 8, difficulty: 'Moderate', notes: 'Squeeze shoulder blades', instruction: 'Hinge at hips with flat back, pull weights toward waist.', videoUrl: '' },
-              { id: 'ex_4', name: 'Dead Bug Core Hold', sets: 2, reps: 10, weight: 0, durationMins: 5, difficulty: 'Easy', notes: 'Slow breath control', instruction: 'Press lower back into floor, extend opposite arm and leg slowly.', videoUrl: '' }
-            ]
-          },
-          {
-            id: 'plan_mobility', name: 'Active Recovery & Mobility Flow', focus: 'Joint Health & Recovery', suggested: true,
-            exercises: [
-              { id: 'ex_5', name: 'Cat-Cow Thoracic Flow', sets: 2, reps: 10, weight: 0, durationMins: 5, difficulty: 'Easy', notes: 'Gentle breathing', instruction: 'Move spine rhythmically between arch and round.', videoUrl: '' },
-              { id: 'ex_6', name: 'Glute Bridge', sets: 3, reps: 12, weight: 0, durationMins: 6, difficulty: 'Easy', notes: 'Pause 2s at top', instruction: 'Drive through heels to lift hips level with knees and shoulders.', videoUrl: '' }
-            ]
-          }
-        ],
-        logs: []
-      },
-      habits: {
-        groups: ['Morning', 'Focus & Study', 'Health', 'Evening'],
-        items: [
-          { id: 'hab_1', name: 'Hydrate on waking', group: 'Morning', priority: 'high', difficulty: 'easy', reminderTime: '07:00', reminderEnabled: false, order: 1, completedDates: {} },
-          { id: 'hab_2', name: 'Prepare desk before studying', group: 'Focus & Study', priority: 'medium', difficulty: 'easy', reminderTime: '08:30', reminderEnabled: false, order: 2, completedDates: {} },
-          { id: 'hab_3', name: '15-minute outdoor walk', group: 'Health', priority: 'medium', difficulty: 'easy', reminderTime: '17:00', reminderEnabled: false, order: 3, completedDates: {} }
-        ],
-        visibleMetrics: ['streaks', 'consistency', 'heatmap', 'groups']
-      },
-      styleStudio: {
-        categories: ['Tops', 'Bottoms', 'Shoes', 'Accessories', 'Outerwear'],
-        items: [], trendInfluence: 40, includeAccessories: true, enforceCoachingRule: true,
-        locationName: '', geminiApiKey: '', outfitHistory: [], savedOutfits: [], wornToday: null
-      },
-      analytics: {
-        reportPeriod: 'weekly', customStart: addDays(today, -6), customEnd: today, insightLevel: 'detailed',
-        visibleSections: ['overall', 'study', 'timetable', 'habits', 'fitness', 'screentime', 'insights', 'badges'],
-        screenTime: { sessionMinutesByDate: {}, manualLogsByDate: {} }
-      },
-      settings: {
-        palettePreset: 'pearl-glass', fontPreset: 'editorial', backdropPreset: 'pearl-silk', signatureAnimation: 'all',
-        glassStyle: 'frosted', cornerStyle: 'editorial', hapticsEnabled: true,
-        reducedMotion: false, highContrast: false, largeFont: false, animationsEnabled: true,
-        notificationsMaster: true, browserNotificationsEnabled: false,
-        dashboardNotifications: { timetable: true, study: true, fitness: true, habits: true, system: true },
-        smartTiming: true, immediateMissedAlerts: true, streakAlerts: true, adaptiveRecommendations: true,
-        appLockEnabled: false, appLockHash: '', biometricLockEnabled: false, recentAppSecurity: false,
-        autoBackupFrequency: 'daily', lastAutoBackupDate: ''
-      },
-      diagnostics: { errors: [], lastIntegrityCheck: null },
-      syncMetadata: {
-        phase2Ready: true, provider: 'local-only', status: 'not_configured',
-        uid: '', deviceId: '', isAnonymous: true, linkedGoogleEmail: '', googleWebClientId: '',
-        revision: 0, lastSyncedRevision: 0, queuedMutations: 0, pendingPush: false,
-        lastSyncAt: null, lastError: '', pendingConflict: null
-      }
-    };
   }
 
-  function deepMerge(target, source) {
-    if (!source || typeof source !== 'object') return target;
-    const out = Array.isArray(target) ? [...target] : { ...target };
-    Object.keys(source).forEach((key) => {
-      if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key]) && target[key] && typeof target[key] === 'object' && !Array.isArray(target[key])) {
-        out[key] = deepMerge(target[key], source[key]);
-      } else {
-        out[key] = source[key];
-      }
-    });
-    return out;
-  }
-
-  let cachedState = null;
-
-  function loadState() {
-    if (cachedState) return cachedState;
-    const defaults = createDefaultState();
-    try {
-      const raw = localStorage.getItem(STATE_KEY);
-      if (!raw) { cachedState = defaults; saveState(cachedState, true); return cachedState; }
-      cachedState = deepMerge(defaults, JSON.parse(raw));
-      return cachedState;
-    } catch (err) {
-      cachedState = defaults;
-      logError('Storage load failed', err);
-      return cachedState;
-    }
-  }
-
-  function saveState(state, skipSyncMark = false) {
-    cachedState = state;
-    state.lastSavedAt = new Date().toISOString();
-    try {
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
-      maybeAutoBackup(state);
-      if (!skipSyncMark && FF.Sync?.markLocalChange) FF.Sync.markLocalChange();
-      return true;
-    } catch (err) {
-      logError('Storage save failed', err);
-      return false;
-    }
-  }
-
-  function updateState(mutator, skipSyncMark = false) {
-    const state = loadState();
-    mutator(state);
-    saveState(state, skipSyncMark);
-    return state;
-  }
-
-  function logError(message, err) {
-    try {
-      const state = cachedState || createDefaultState();
-      state.diagnostics = state.diagnostics || { errors: [] };
-      state.diagnostics.errors.unshift({ id: uid('err'), time: new Date().toISOString(), message, detail: err ? String(err.message || err) : '' });
-      state.diagnostics.errors = state.diagnostics.errors.slice(0, 30);
-    } catch (_) {}
-  }
-
-  function openMediaDb() {
-    return new Promise((resolve, reject) => {
-      if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
-      const req = indexedDB.open(DB_NAME, DB_VERSION);
-      req.onupgradeneeded = (e) => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains(MEDIA_STORE)) db.createObjectStore(MEDIA_STORE, { keyPath: 'key' });
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function saveMedia(key, dataUrl) {
-    const db = await openMediaDb();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(MEDIA_STORE, 'readwrite');
-      tx.objectStore(MEDIA_STORE).put({ key, dataUrl, updatedAt: Date.now() });
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => reject(tx.error);
-    });
-  }
-
-  async function getMedia(key) {
-    try {
-      const db = await openMediaDb();
-      return await new Promise((resolve) => {
-        const tx = db.transaction(MEDIA_STORE, 'readonly');
-        const req = tx.objectStore(MEDIA_STORE).get(key);
-        req.onsuccess = () => resolve(req.result ? req.result.dataUrl : null);
-        req.onerror = () => resolve(null);
-      });
-    } catch (_) { return null; }
-  }
-
-  async function deleteMedia(key) {
-    try {
-      const db = await openMediaDb();
-      return await new Promise((resolve) => {
-        const tx = db.transaction(MEDIA_STORE, 'readwrite');
-        tx.objectStore(MEDIA_STORE).delete(key);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-      });
-    } catch (_) { return false; }
-  }
-
-  async function clearAllMedia() {
-    try {
-      const db = await openMediaDb();
-      return await new Promise((resolve) => {
-        const tx = db.transaction(MEDIA_STORE, 'readwrite');
-        tx.objectStore(MEDIA_STORE).clear();
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-      });
-    } catch (_) { return false; }
-  }
-
-  async function exportAllMediaMap() {
-    try {
-      const db = await openMediaDb();
-      return await new Promise((resolve) => {
-        const tx = db.transaction(MEDIA_STORE, 'readonly');
-        const req = tx.objectStore(MEDIA_STORE).getAll();
-        req.onsuccess = () => {
-          const map = {};
-          (req.result || []).forEach((row) => { map[row.key] = row.dataUrl; });
-          resolve(map);
-        };
-        req.onerror = () => resolve({});
-      });
-    } catch (_) { return {}; }
-  }
-
-  function getBackups() {
-    try { return JSON.parse(localStorage.getItem(BACKUPS_KEY) || '[]'); } catch (_) { return []; }
-  }
-
-  function createBackup(label = 'Manual Backup') {
-    const state = loadState();
-    const backups = getBackups();
-    const snapshot = {
-      id: uid('bkp'), label, createdAt: new Date().toISOString(),
-      summary: {
-        tasks: state.timetable.tasks.length, studySessions: state.study.sessions.length,
-        habits: state.habits.items.length, workoutLogs: state.fitness.logs.length, wardrobeItems: state.styleStudio.items.length
-      },
-      data: JSON.parse(JSON.stringify(state))
-    };
-    backups.unshift(snapshot);
-    try { localStorage.setItem(BACKUPS_KEY, JSON.stringify(backups.slice(0, 6))); return snapshot; } catch (_) { return null; }
-  }
-
-  function maybeAutoBackup(state) {
-    const freq = state.settings?.autoBackupFrequency || 'daily';
-    if (freq === 'off') return;
-    const today = todayStr();
-    if (state.settings.lastAutoBackupDate === today) return;
-    if (freq === 'weekly' && state.settings.lastAutoBackupDate && addDays(state.settings.lastAutoBackupDate, 7) > today) return;
-    state.settings.lastAutoBackupDate = today;
-    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); createBackup(`Auto Checkpoint (${today})`); } catch (_) {}
-  }
-
-  function restoreBackup(backupId, sections = null) {
-    const target = getBackups().find((b) => b.id === backupId);
-    if (!target || !target.data) return false;
-    if (!sections || sections.length === 0) {
-      cachedState = deepMerge(createDefaultState(), target.data);
-      saveState(cachedState);
-      return true;
-    }
-    updateState((st) => {
-      sections.forEach((sec) => { if (target.data[sec] !== undefined) st[sec] = JSON.parse(JSON.stringify(target.data[sec])); });
-    });
-    return true;
-  }
-
-  function runIntegrityCheck() {
-    const state = loadState();
-    const issues = [];
-    if (!Array.isArray(state.timetable?.tasks)) issues.push('Timetable repaired');
-    if (!Array.isArray(state.study?.sessions)) issues.push('Study repaired');
-    if (!Array.isArray(state.habits?.items)) issues.push('Habits repaired');
-    if (!Array.isArray(state.fitness?.logs)) issues.push('Fitness repaired');
-    if (!Array.isArray(state.styleStudio?.items)) issues.push('StyleStudio repaired');
-    updateState((st) => {
-      if (!Array.isArray(st.timetable.tasks)) st.timetable.tasks = [];
-      if (!Array.isArray(st.study.sessions)) st.study.sessions = [];
-      if (!Array.isArray(st.habits.items)) st.habits.items = [];
-      if (!Array.isArray(st.fitness.logs)) st.fitness.logs = [];
-      if (!Array.isArray(st.styleStudio.items)) st.styleStudio.items = [];
-      st.diagnostics.lastIntegrityCheck = new Date().toISOString();
-    }, true);
-    return { ok: issues.length === 0, checkedAt: new Date().toISOString(), issues };
-  }
-
-  async function wipeAllData() {
-    localStorage.removeItem(STATE_KEY);
-    localStorage.removeItem(BACKUPS_KEY);
-    await clearAllMedia();
-    cachedState = createDefaultState();
-    saveState(cachedState, true);
-  }
-
-  FF.Storage = {
-    getState: loadState, saveState, updateState, createDefaultState, deepMerge, logError,
-    saveMedia, getMedia, deleteMedia, exportAllMediaMap,
-    getBackups, createBackup, restoreBackup, runIntegrityCheck, wipeAllData
-  };
+  FF.Fitness = { render, openLogModal, openAddExerciseToPlanModal, getFitnessOverview };
 })();
