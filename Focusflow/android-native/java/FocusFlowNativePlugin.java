@@ -331,11 +331,11 @@ public class FocusFlowNativePlugin extends Plugin {
 
         JSArray appsArr = new JSArray();
         long totalMinutes = 0;
+        for (Long duration : totals.values()) totalMinutes += Math.round(duration / 60000.0);
         for (int i = 0; i < Math.min(15, sorted.size()); i++) {
             Map.Entry<String, Long> e = sorted.get(i);
             long mins = Math.round(e.getValue() / 60000.0);
             if (mins <= 0) continue;
-            totalMinutes += mins;
             String label = e.getKey();
             try { label = pm.getApplicationLabel(pm.getApplicationInfo(e.getKey(), 0)).toString(); } catch (Exception ignored) {}
             appsArr.put(new JSObject().put("packageName", e.getKey()).put("name", label).put("minutes", mins));
