@@ -694,3 +694,19 @@ textarea.input-field { min-height: 76px; resize: vertical; }
   .heatmap-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .widget-small, .widget-add-tile { grid-column: span 12; }
 }
+
+/* StandBy Spotify ambient background presets (shared by all 10 layouts) */
+#sb-spotify-panel { isolation: isolate; background: #101116; }
+#sb-spotify-panel .standby-sp-art-bg { inset: -12%; filter: blur(22px) brightness(.66) saturate(1.28); transform: scale(1.08); }
+#sb-spotify-panel[data-sp-background="album-blur"] .standby-sp-art-bg { opacity: .78; filter: blur(22px) brightness(.62) saturate(1.25); }
+#sb-spotify-panel[data-sp-background="palette-glow"] .standby-sp-art-bg { opacity: .12; filter: blur(38px) saturate(1.8); }
+#sb-spotify-panel[data-sp-background="palette-glow"] .standby-sp-ambient { opacity: .92; filter: blur(34px); background: radial-gradient(ellipse at 18% 22%, var(--sp-c1), transparent 58%), radial-gradient(ellipse at 82% 78%, var(--sp-c2), transparent 62%), linear-gradient(145deg, #15151b, #08090d); }
+#sb-spotify-panel[data-sp-background="deep-blur"] .standby-sp-art-bg { opacity: .9; filter: blur(42px) brightness(.48) saturate(1.55); transform: scale(1.2); }
+#sb-spotify-panel[data-sp-background="soft-gradient"] .standby-sp-art-bg { opacity: .18; filter: blur(55px) saturate(1.5); }
+#sb-spotify-panel[data-sp-background="soft-gradient"] .standby-sp-ambient { opacity: .85; filter: blur(48px); background: linear-gradient(145deg, color-mix(in srgb, var(--sp-c1) 72%, #171820), #11131b 52%, color-mix(in srgb, var(--sp-c2) 76%, #090a0e)); }
+#sb-spotify-panel[data-sp-background="dark-glass"] .standby-sp-art-bg { opacity: .08; filter: blur(48px) brightness(.32) saturate(.7); }
+#sb-spotify-panel[data-sp-background="dark-glass"] .standby-sp-ambient { opacity: .28; filter: blur(38px); }
+.sb-background-settings { display:flex; flex-direction:column; gap:.45rem; margin-top:.55rem; }
+.sb-background-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem; }
+.sb-bg-option { border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:.48rem .55rem; background:rgba(255,255,255,.055); color:rgba(255,255,255,.78); font-family:inherit; font-size:.68rem; font-weight:600; line-height:1.25; text-align:left; }
+.sb-bg-option.active { border-color:rgba(218,190,145,.8); background:rgba(197,164,109,.2); color:#fff; box-shadow:inset 0 0 0 1px rgba(197,164,109,.16); }
