@@ -1,6 +1,14 @@
+
 (function () {
   const FF = (window.FF = window.FF || {});
   let inspectedDate = null;
+
+  function formatScreenDuration(minutes) {
+    const value = Math.max(0, Math.round(Number(minutes) || 0));
+    const hours = Math.floor(value / 60);
+    const mins = value % 60;
+    return `${hours}h ${String(mins).padStart(2, '0')}m`;
+  }
 
   function getDateRange(period, customStart, customEnd) {
     const today = FF.Utils.todayStr();
@@ -43,7 +51,11 @@
     const habits = st.habits.items || [];
     let habitChecks = 0;
     const habitPossible = habits.length * dates.length;
-    dates.forEach((d) => { habits.forEach((h) => { if (h.completedDates?.[d]) habitChecks++; }); });
+    dates.forEach((d) => {
+      habits.forEach((h) => {
+        if (h.completedDates?.[d]) habitChecks++;
+      });
+    });
 
     const workoutLogs = st.fitness.logs.filter((l) => dateSet.has(l.date));
     const workoutMins = workoutLogs.reduce((a, b) => a + Number(b.durationMins || 0), 0);
@@ -162,8 +174,8 @@
     }
     const apps = res.apps || [];
     slot.innerHTML = `
-      <div class="tiny-note tabular" style="font-weight:700;">Device Usage Today: ${Math.floor((res.totalMinutes || 0) / 60)}h ${(res.totalMinutes || 0) % 60}m</div>
-      ${apps.slice(0, 6).map((a) => `<div class="glass-subcard flex-between"><span>${FF.Utils.escapeHtml(a.name)}</span><strong class="tabular">${a.minutes}m</strong></div>`).join('')}
+      <div class="tiny-note tabular" style="font-weight:700;">Device Usage Today: ${formatScreenDuration(res.totalMinutes)}</div>
+      ${apps.slice(0, 6).map((a) => `<div class="glass-subcard flex-between"><span>${FF.Utils.escapeHtml(a.name)}</span><strong class="tabular">${formatScreenDuration(a.minutes)}</strong></div>`).join('')}
     `;
   }
 
@@ -248,8 +260,8 @@
         ${vis.includes('screentime') ? `
           <div class="glass-card card-pad stack-sm">
             <h3>Screen-Time Analytics</h3>
-            <div class="glass-subcard flex-between"><span>FocusFlow Active Time</span><strong class="tabular">${cur.appScreenMins}m</strong></div>
-            <div class="glass-subcard flex-between"><span>Manual Device Logged</span><strong class="tabular">${cur.manualScreenMins}m</strong></div>
+            <div class="glass-subcard flex-between"><span>FocusFlow Active Time</span><strong class="tabular">${formatScreenDuration(cur.appScreenMins)}</strong></div>
+            <div class="glass-subcard flex-between"><span>Manual Device Logged</span><strong class="tabular">${formatScreenDuration(cur.manualScreenMins)}</strong></div>
             <div id="an-native-usage-slot" class="stack-sm">
               <p class="tiny-note">Per-app Android screen time activates inside the Android APK.</p>
             </div>
