@@ -1,9 +1,13 @@
-
 package com.focusflow.app;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.net.VpnService;
+import android.os.Build;
 import android.os.ParcelFileDescriptor;
+import androidx.core.app.NotificationCompat;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -16,6 +20,7 @@ import java.util.Locale;
 
 public class FocusFlowVpnService extends VpnService implements Runnable {
     public static final String ACTION_STOP = "com.focusflow.app.STOP_VPN";
+    private static final String CHANNEL_ID = "nexora_vpn_channel";
     private ParcelFileDescriptor vpnInterface;
     private Thread vpnThread;
     private volatile boolean active = false;
@@ -23,6 +28,17 @@ public class FocusFlowVpnService extends VpnService implements Runnable {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // FIX: Start as a foreground service immediately
+        createNotificationChannel();
+        Notification notif = new NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Nexora Website Filter")
+            .setContentText("Protecting your focus session")
+            .setSmallIcon(android.R.drawable.ic_secure)
+            .setOngoing(true)
+            .build();
+
+        startForeground(2002, notif);
+
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             stopVpn();
             stopSelf();
@@ -34,18 +50,26 @@ public class FocusFlowVpnService extends VpnService implements Runnable {
         }
         if (!active) {
             Builder builder = new Builder();
-            builder.setSession("FocusFlow Website Filter")
+            builder.setSession("Nexora Filter")
                 .addAddress("10.111.222.2", 32)
                 .addDnsServer("10.111.222.1")
                 .addRoute("10.111.222.1", 32);
             vpnInterface = builder.establish();
             if (vpnInterface != null) {
                 active = true;
-                vpnThread = new Thread(this, "FocusFlowDnsVpn");
+                vpnThread = new Thread(this, "NexoraDnsVpn");
                 vpnThread.start();
             }
         }
         return START_STICKY;
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "Website Filter", NotificationManager.IMPORTANCE_LOW);
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) nm.createNotificationChannel(ch);
+        }
     }
 
     @Override
