@@ -1,14 +1,13 @@
-
 {
-  "name": "FocusFlow — Personal Productivity & Self-Improvement",
-  "short_name": "FocusFlow",
-  "description": "Integrated Pearl Glass workspace for Timetable, Study, Fitness, Habits, StyleStudio, and Analytics.",
+  "name": "Nexora — Next-Gen Productivity",
+  "short_name": "Nexora",
+  "description": "Integrated workspace for Timetable, Study, Fitness, Habits, StyleStudio, and Analytics.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F3EDE2",
-  "theme_color": "#C5A46D",
+  "background_color": "#0A0A0C",
+  "theme_color": "#8CE0C1",
   "icons": [
     {
       "src": "./assets/icons/icon-192.svg",
