@@ -130,10 +130,11 @@ public class FocusFlowWidgetHelper {
         float s = Math.max(0.65f, Math.min(2.1f, Math.min(w / 380f, h / 210f)));
         float pad = 22f * s;
 
-        int gold = Color.parseColor("#C5A46D");
-        int sage = Color.parseColor("#8E9B80");
-        int cream = Color.parseColor("#F5EFE6");
-        int muted = Color.parseColor("#C4B7A6");
+        // NEW NEXORA PALETTE FOR WIDGETS
+        int gold = Color.parseColor("#D4C4A8");  // Champagne
+        int sage = Color.parseColor("#55A88B");  // Mint
+        int cream = Color.parseColor("#F2F2F2"); // Clean White
+        int muted = Color.parseColor("#A89F91"); // Muted metallic
         int track = Color.argb(46, 255, 255, 255);
 
         Paint titleP = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -172,7 +173,7 @@ public class FocusFlowWidgetHelper {
         float topY = pad + 16f * s;
 
         if (type == TYPE_HUB) {
-            c.drawText("FOCUSFLOW HUB", pad, topY, titleP);
+            c.drawText("NEXORA HUB", pad, topY, titleP);
             float r = Math.min((h - pad * 2) * 0.34f, w * 0.14f);
             drawRing(c, w - pad - r, h * 0.54f, r, scoreVal, gold, track, bigP, s);
             float textMaxW = w - pad * 3 - r * 2;
