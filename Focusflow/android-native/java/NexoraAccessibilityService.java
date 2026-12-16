@@ -25,13 +25,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-public class FocusFlowAccessibilityService extends AccessibilityService {
+public class NexoraAccessibilityService extends AccessibilityService {
     private long lastTriggerMs = 0;
     private WindowManager wm;
     private View overlayView;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
-    private int dp(int v) {
+    private int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
@@ -50,10 +50,8 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
         String lowPkg = pkg.toLowerCase(Locale.ROOT);
         if (lowPkg.contains("inputmethod") || lowPkg.contains("gboard") || lowPkg.contains("launcher")) return;
 
-        SharedPreferences sp = getSharedPreferences(
-            FocusFlowNativePlugin.SHIELD_PREFS,
-            MODE_PRIVATE
-        );
+        // Uses the newly renamed NexoraNativePlugin constant
+        SharedPreferences sp = getSharedPreferences(NexoraNativePlugin.SHIELD_PREFS, MODE_PRIVATE);
 
         if (!sp.getBoolean("active", false)) {
             removeOverlay();
@@ -65,14 +63,9 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
 
         Set<String> blockedPkgs = sp.getStringSet("blockedPackages", new HashSet<>());
         Set<String> blockedWebs = sp.getStringSet("blockedWebsites", new HashSet<>());
-
-        String warning = sp.getString(
-            "warningMessage",
-            "Stay aligned with your focus session."
-        );
+        String warning = sp.getString("warningMessage", "Stay aligned with your focus session.");
 
         String appLabel = pkg;
-
         try {
             PackageManager pm = getPackageManager();
             ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
@@ -82,7 +75,6 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
         if (appBlock && blockedPkgs != null && !blockedPkgs.isEmpty()) {
             for (String term : blockedPkgs) {
                 String t = term.trim().toLowerCase(Locale.ROOT);
-
                 if (!t.isEmpty() && (pkg.equalsIgnoreCase(t) || appLabel.trim().equalsIgnoreCase(t))) {
                     triggerBlock(appLabel, warning, sp);
                     return;
@@ -90,23 +82,14 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
             }
         }
 
-        if (webBlock && blockedWebs != null && !blockedWebs.isEmpty()
-                && isBrowserPackage(lowPkg)) {
-
+        if (webBlock && blockedWebs != null && !blockedWebs.isEmpty() && isBrowserPackage(lowPkg)) {
             AccessibilityNodeInfo root = getRootInActiveWindow();
-
             if (root != null) {
                 String urlText = findUrlBarText(root);
-
                 if (urlText != null) {
                     String lowerUrl = urlText.toLowerCase(Locale.ROOT);
-
                     for (String site : blockedWebs) {
-                        String clean = site.trim()
-                            .toLowerCase(Locale.ROOT)
-                            .replace("https://", "")
-                            .replace("http://", "");
-
+                        String clean = site.trim().toLowerCase(Locale.ROOT).replace("https://", "").replace("http://", "");
                         if (!clean.isEmpty() && lowerUrl.contains(clean)) {
                             triggerBlock(clean, warning, sp);
                             return;
@@ -118,13 +101,7 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
     }
 
     private boolean isBrowserPackage(String p) {
-        return p.contains("chrome")
-            || p.contains("browser")
-            || p.contains("firefox")
-            || p.contains("brave")
-            || p.contains("edge")
-            || p.contains("opera")
-            || p.contains("duckduckgo");
+        return p.contains("chrome") || p.contains("browser") || p.contains("firefox") || p.contains("brave") || p.contains("edge") || p.contains("opera") || p.contains("duckduckgo");
     }
 
     private String findUrlBarText(AccessibilityNodeInfo root) {
@@ -134,64 +111,39 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
             "com.brave.browser:id/url_bar",
             "org.mozilla.firefox:id/mozac_browser_toolbar_url_view"
         };
-
         for (String id : urlIds) {
-            List<AccessibilityNodeInfo> nodes =
-                root.findAccessibilityNodeInfosByViewId(id);
-
-            if (nodes != null && !nodes.isEmpty()
-                    && nodes.get(0).getText() != null) {
+            List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByViewId(id);
+            if (nodes != null && !nodes.isEmpty() && nodes.get(0).getText() != null) {
                 return nodes.get(0).getText().toString();
             }
         }
-
         return null;
     }
 
-    private void triggerBlock(
-            String targetName,
-            String warningMessage,
-            SharedPreferences sp) {
-
+    private void triggerBlock(String targetName, String warningMessage, SharedPreferences sp) {
         long now = System.currentTimeMillis();
-
         if (now - lastTriggerMs < 1200) return;
-
         lastTriggerMs = now;
 
-        sp.edit()
-            .putInt("blockedCount", sp.getInt("blockedCount", 0) + 1)
-            .apply();
+        sp.edit().putInt("blockedCount", sp.getInt("blockedCount", 0) + 1).apply();
 
+        // INSTANT KICK TO HOME SCREEN
         performGlobalAction(GLOBAL_ACTION_HOME);
 
         boolean strict = sp.getBoolean("strictExit", false);
-
-        mainHandler.post(() ->
-            showAccessibilityOverlay(targetName, warningMessage, strict, sp)
-        );
+        mainHandler.post(() -> showAccessibilityOverlay(targetName, warningMessage, strict, sp));
     }
 
-    private void showAccessibilityOverlay(
-            String blockedAppName,
-            String warningMessage,
-            boolean strictExit,
-            SharedPreferences sp) {
-
+    private void showAccessibilityOverlay(String blockedAppName, String warningMessage, boolean strictExit, SharedPreferences sp) {
         if (overlayView != null) return;
-
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-
         if (wm == null) return;
 
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT
         );
-
         params.gravity = Gravity.CENTER;
 
         FrameLayout backdrop = new FrameLayout(this);
@@ -206,7 +158,7 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
         GradientDrawable cardBg = new GradientDrawable();
         cardBg.setColor(Color.parseColor("#151515"));
         cardBg.setCornerRadius(dp(28));
-        cardBg.setStroke(dp(1), Color.parseColor("#D4C4A8")); // Champagne trim
+        cardBg.setStroke(dp(1.5f), Color.parseColor("#D4C4A8"));
         card.setBackground(cardBg);
 
         TextView badge = new TextView(this);
@@ -214,13 +166,13 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
         badge.setTextSize(11);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         badge.setLetterSpacing(0.14f);
-        badge.setTextColor(Color.parseColor("#8CE0C1")); // Mint text
+        badge.setTextColor(Color.parseColor("#8CE0C1"));
         badge.setPadding(dp(14), dp(6), dp(14), dp(6));
 
         GradientDrawable badgeBg = new GradientDrawable();
         badgeBg.setColor(Color.parseColor("#152520"));
         badgeBg.setCornerRadius(dp(99));
-        badgeBg.setStroke(1, Color.parseColor("#3A7D63"));
+        badgeBg.setStroke(dp(1), Color.parseColor("#3A7D63"));
         badge.setBackground(badgeBg);
 
         TextView title = new TextView(this);
@@ -235,7 +187,7 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
         appPill.setText(blockedAppName + " is blocked during Focus");
         appPill.setTextSize(14);
         appPill.setTypeface(Typeface.DEFAULT_BOLD);
-        appPill.setTextColor(Color.parseColor("#55A88B")); // Sage 
+        appPill.setTextColor(Color.parseColor("#55A88B"));
         appPill.setGravity(Gravity.CENTER);
         appPill.setPadding(0, 0, 0, dp(14));
 
@@ -254,32 +206,19 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
         backBtn.setGravity(Gravity.CENTER);
         backBtn.setPadding(dp(20), dp(15), dp(20), dp(15));
 
-        GradientDrawable primaryBg = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            new int[]{ Color.parseColor("#8CE0C1"), Color.parseColor("#3A7D63") }
-        );
+        GradientDrawable primaryBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{ Color.parseColor("#8CE0C1"), Color.parseColor("#3A7D63") });
         primaryBg.setCornerRadius(dp(99));
         backBtn.setBackground(primaryBg);
 
-        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         btnLp.bottomMargin = dp(12);
         backBtn.setLayoutParams(btnLp);
 
         backBtn.setOnClickListener(v -> {
             removeOverlay();
-
             Intent launch = new Intent(this, MainActivity.class);
             launch.putExtra("ffAction", "go_study");
-
-            launch.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK
-                | Intent.FLAG_ACTIVITY_SINGLE_TOP
-            );
-
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(launch);
         });
 
@@ -301,45 +240,27 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
             GradientDrawable ghostBg = new GradientDrawable();
             ghostBg.setColor(Color.parseColor("#1AFFFFFF"));
             ghostBg.setCornerRadius(dp(99));
-            ghostBg.setStroke(1, Color.parseColor("#33FFFFFF"));
+            ghostBg.setStroke(dp(1), Color.parseColor("#33FFFFFF"));
             exitBtn.setBackground(ghostBg);
-
-            exitBtn.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ));
+            exitBtn.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
             exitBtn.setOnClickListener(v -> {
                 sp.edit().putBoolean("active", false).apply();
                 removeOverlay();
             });
-
             card.addView(exitBtn);
         }
 
-        backdrop.addView(card, new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.CENTER
-        ));
-
+        backdrop.addView(card, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         overlayView = backdrop;
-
-        try {
-            wm.addView(overlayView, params);
-        } catch (Exception ignored) {
-            overlayView = null;
-        }
+        try { wm.addView(overlayView, params); } catch (Exception ignored) { overlayView = null; }
     }
 
     private void removeOverlay() {
         if (overlayView != null && wm != null) {
             mainHandler.post(() -> {
                 if (overlayView != null && wm != null) {
-                    try {
-                        wm.removeView(overlayView);
-                    } catch (Exception ignored) {}
-
+                    try { wm.removeView(overlayView); } catch (Exception ignored) {}
                     overlayView = null;
                 }
             });
@@ -347,7 +268,5 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
     }
 
     @Override
-    public void onInterrupt() {
-        removeOverlay();
+    public void onInterrupt() { removeOverlay(); }
     }
-}
