@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#C5A46D">
-  <meta name="description" content="FocusFlow — Integrated personal productivity, study, fitness, habits, and wardrobe platform.">
-  <title>FocusFlow</title>
+  <meta name="theme-color" content="#3A7D63">
+  <meta name="description" content="Nexora — Integrated personal productivity, study, fitness, habits, and wardrobe platform.">
+  <title>Nexora</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-192.svg">
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.svg">
@@ -16,33 +16,36 @@
   <div id="welcome-splash" class="splash-overlay" aria-hidden="true">
     <div class="splash-card glass-card">
       <div class="splash-emblem">
-        <svg viewBox="0 0 200 200" width="92" height="92" aria-hidden="true">
+        <svg viewBox="0 0 200 200" width="92" height="92" aria-hidden="true" fill="none">
           <defs>
-            <linearGradient id="ffWaveSplash" x1="0.2" y1="0" x2="0.8" y2="1">
-              <stop offset="0%" stop-color="#D2B892"/>
-              <stop offset="55%" stop-color="#B99972"/>
-              <stop offset="100%" stop-color="#8C7154"/>
+            <linearGradient id="nGlassGreen" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#8CE0C1" stop-opacity="0.9"/>
+              <stop offset="50%" stop-color="#55A88B" stop-opacity="0.7"/>
+              <stop offset="100%" stop-color="#2D5C4A" stop-opacity="0.9"/>
             </linearGradient>
+            <linearGradient id="nMetallic" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#F2E8D5"/>
+              <stop offset="50%" stop-color="#BCA98A"/>
+              <stop offset="100%" stop-color="#8F7E60"/>
+            </linearGradient>
+            <filter id="nShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000000" flood-opacity="0.6"/>
+            </filter>
           </defs>
-          <path d="M36 108 A66 66 0 1 1 163 116" fill="none" stroke="url(#ffWaveSplash)" stroke-width="4" stroke-linecap="round"/>
-          <path d="M46 135 A66 66 0 0 0 152 140" fill="none" stroke="url(#ffWaveSplash)" stroke-width="4" stroke-linecap="round"/>
-          <path d="M18 114 C48 124, 72 78, 102 74 C118 72, 124 84, 118 92 C110 86, 98 92, 102 108" fill="none" stroke="url(#ffWaveSplash)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M24 126 C56 134, 78 96, 102 88 C92 98, 92 114, 96 122" fill="none" stroke="url(#ffWaveSplash)" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M90 124 C112 122, 122 98, 140 100 C152 101, 156 110, 150 116 C143 112, 138 118, 144 126 C154 134, 168 118, 184 125" fill="none" stroke="url(#ffWaveSplash)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M104 138 C122 132, 130 116, 142 115" fill="none" stroke="url(#ffWaveSplash)" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M46 135 C74 120, 104 130, 136 149" fill="none" stroke="url(#ffWaveSplash)" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M52 146 C78 136, 102 146, 124 159" fill="none" stroke="url(#ffWaveSplash)" stroke-width="3" stroke-linecap="round"/>
-          <path d="M68 156 C86 150, 98 156, 112 163" fill="none" stroke="url(#ffWaveSplash)" stroke-width="2.4" stroke-linecap="round"/>
+          <rect x="45" y="35" width="34" height="130" rx="17" fill="#151515" stroke="url(#nMetallic)" stroke-width="2.5" filter="url(#nShadow)"/>
+          <rect x="121" y="35" width="34" height="130" rx="17" fill="#151515" stroke="url(#nMetallic)" stroke-width="2.5" filter="url(#nShadow)"/>
+          <path d="M 62 80 C 100 80, 100 120, 138 120" stroke="url(#nGlassGreen)" stroke-width="26" stroke-linecap="round" filter="url(#nShadow)"/>
+          <path d="M 62 72 C 100 72, 100 112, 138 112" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
         </svg>
       </div>
-      <h1 class="splash-title">FocusFlow</h1>
+      <h1 class="splash-title">Nexora</h1>
     </div>
   </div>
 
   <div id="setup-wizard" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
     <div class="wizard-container glass-card">
       <div class="wizard-header">
-        <span class="badge-pill">Welcome to FocusFlow</span>
+        <span class="badge-pill">Welcome to Nexora</span>
         <div class="wizard-steps-indicator" id="wizard-steps-indicator"></div>
       </div>
       <div id="wizard-body" class="wizard-body"></div>
@@ -58,7 +61,7 @@
       <div class="lock-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
       </div>
-      <h2 id="lock-title">FocusFlow Locked</h2>
+      <h2 id="lock-title">Nexora Locked</h2>
       <p class="muted-text">Enter your PIN or password to unlock.</p>
       <form id="app-lock-form" class="stack-sm">
         <label class="sr-only" for="app-lock-input">PIN or Password</label>
@@ -74,7 +77,7 @@
     <div class="lock-card glass-card">
       <h2>Account Temporarily Deactivated</h2>
       <p class="muted-text">Your local data is safely preserved.</p>
-      <button type="button" id="reactivate-btn" class="btn btn-primary">Reactivate FocusFlow</button>
+      <button type="button" id="reactivate-btn" class="btn btn-primary">Reactivate Nexora</button>
     </div>
   </div>
 
@@ -82,22 +85,23 @@
     <aside id="desktop-nav" class="desktop-nav glass-card" aria-label="Primary Navigation">
       <div class="brand-row">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 200 200" width="34" height="34">
+          <svg viewBox="0 0 200 200" width="34" height="34" aria-hidden="true" fill="none">
             <defs>
-              <linearGradient id="ffWaveSide" x1="0.2" y1="0" x2="0.8" y2="1">
-                <stop offset="0%" stop-color="#D2B892"/>
-                <stop offset="55%" stop-color="#B99972"/>
-                <stop offset="100%" stop-color="#8C7154"/>
+              <linearGradient id="nSideGlass" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#8CE0C1"/>
+                <stop offset="100%" stop-color="#3A7D63"/>
+              </linearGradient>
+              <linearGradient id="nSideGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#F2E8D5"/>
+                <stop offset="100%" stop-color="#8F7E60"/>
               </linearGradient>
             </defs>
-            <path d="M36 108 A66 66 0 1 1 163 116" fill="none" stroke="url(#ffWaveSide)" stroke-width="6" stroke-linecap="round"/>
-            <path d="M46 135 A66 66 0 0 0 152 140" fill="none" stroke="url(#ffWaveSide)" stroke-width="6" stroke-linecap="round"/>
-            <path d="M18 114 C48 124, 72 78, 102 74 C118 72, 124 84, 118 92 C110 86, 98 92, 102 108" fill="none" stroke="url(#ffWaveSide)" stroke-width="5.5" stroke-linecap="round"/>
-            <path d="M90 124 C112 122, 122 98, 140 100 C152 101, 156 110, 150 116 C143 112, 138 118, 144 126 C154 134, 168 118, 184 125" fill="none" stroke="url(#ffWaveSide)" stroke-width="5.2" stroke-linecap="round"/>
-            <path d="M46 135 C74 120, 104 130, 136 149" fill="none" stroke="url(#ffWaveSide)" stroke-width="5" stroke-linecap="round"/>
+            <rect x="45" y="35" width="34" height="130" rx="17" fill="#151515" stroke="url(#nSideGold)" stroke-width="6"/>
+            <rect x="121" y="35" width="34" height="130" rx="17" fill="#151515" stroke="url(#nSideGold)" stroke-width="6"/>
+            <path d="M 62 80 C 100 80, 100 120, 138 120" stroke="url(#nSideGlass)" stroke-width="26" stroke-linecap="round"/>
           </svg>
         </div>
-        <div class="brand-name">FocusFlow</div>
+        <div class="brand-name">Nexora</div>
       </div>
       <nav id="desktop-nav-links" class="desktop-nav-links"></nav>
       <div class="desktop-nav-footer">
@@ -114,7 +118,7 @@
       <header id="app-header" class="app-header glass-card">
         <div class="header-left">
           <button type="button" id="header-profile-btn" class="profile-chip" aria-label="Open profile settings">
-            <span id="header-avatar" class="avatar-circle">F</span>
+            <span id="header-avatar" class="avatar-circle">N</span>
             <div class="header-greeting-wrap">
               <div id="header-date" class="header-date"></div>
               <div id="header-greeting" class="header-greeting">Welcome back</div>
