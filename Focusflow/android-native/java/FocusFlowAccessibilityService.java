@@ -195,7 +195,7 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
         params.gravity = Gravity.CENTER;
 
         FrameLayout backdrop = new FrameLayout(this);
-        backdrop.setBackgroundColor(Color.parseColor("#EB0E0F12"));
+        backdrop.setBackgroundColor(Color.parseColor("#EB0A0A0C"));
         backdrop.setPadding(dp(24), dp(24), dp(24), dp(24));
 
         LinearLayout card = new LinearLayout(this);
@@ -204,29 +204,30 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
         card.setPadding(dp(28), dp(32), dp(28), dp(28));
 
         GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(Color.parseColor("#18191D"));
+        cardBg.setColor(Color.parseColor("#151515"));
         cardBg.setCornerRadius(dp(28));
-        cardBg.setStroke(dp(1), Color.parseColor("#44FFFFFF"));
+        cardBg.setStroke(dp(1), Color.parseColor("#D4C4A8")); // Champagne trim
         card.setBackground(cardBg);
 
         TextView badge = new TextView(this);
-        badge.setText("FOCUSFLOW SHIELD");
+        badge.setText("NEXORA SHIELD");
         badge.setTextSize(11);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         badge.setLetterSpacing(0.14f);
-        badge.setTextColor(Color.parseColor("#E4E4E7"));
+        badge.setTextColor(Color.parseColor("#8CE0C1")); // Mint text
         badge.setPadding(dp(14), dp(6), dp(14), dp(6));
 
         GradientDrawable badgeBg = new GradientDrawable();
-        badgeBg.setColor(Color.parseColor("#22FFFFFF"));
+        badgeBg.setColor(Color.parseColor("#152520"));
         badgeBg.setCornerRadius(dp(99));
+        badgeBg.setStroke(1, Color.parseColor("#3A7D63"));
         badge.setBackground(badgeBg);
 
         TextView title = new TextView(this);
         title.setText("Stay Aligned");
         title.setTextSize(30);
         title.setTypeface(Typeface.SERIF, Typeface.BOLD);
-        title.setTextColor(Color.parseColor("#FFFFFF"));
+        title.setTextColor(Color.parseColor("#F2F2F2"));
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, dp(20), 0, dp(8));
 
@@ -234,7 +235,7 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
         appPill.setText(blockedAppName + " is blocked during Focus");
         appPill.setTextSize(14);
         appPill.setTypeface(Typeface.DEFAULT_BOLD);
-        appPill.setTextColor(Color.parseColor("#A1A1AA"));
+        appPill.setTextColor(Color.parseColor("#55A88B")); // Sage 
         appPill.setGravity(Gravity.CENTER);
         appPill.setPadding(0, 0, 0, dp(14));
 
@@ -246,15 +247,17 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
         msg.setPadding(0, 0, 0, dp(28));
 
         TextView backBtn = new TextView(this);
-        backBtn.setText("Return to FocusFlow");
+        backBtn.setText("Return to Nexora");
         backBtn.setTextSize(15);
         backBtn.setTypeface(Typeface.DEFAULT_BOLD);
         backBtn.setTextColor(Color.parseColor("#09090B"));
         backBtn.setGravity(Gravity.CENTER);
         backBtn.setPadding(dp(20), dp(15), dp(20), dp(15));
 
-        GradientDrawable primaryBg = new GradientDrawable();
-        primaryBg.setColor(Color.parseColor("#FFFFFF"));
+        GradientDrawable primaryBg = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{ Color.parseColor("#8CE0C1"), Color.parseColor("#3A7D63") }
+        );
         primaryBg.setCornerRadius(dp(99));
         backBtn.setBackground(primaryBg);
 
@@ -291,7 +294,7 @@ public class FocusFlowAccessibilityService extends AccessibilityService {
             exitBtn.setText("Pause Shield");
             exitBtn.setTextSize(14);
             exitBtn.setTypeface(Typeface.DEFAULT_BOLD);
-            exitBtn.setTextColor(Color.parseColor("#D4D4D8"));
+            exitBtn.setTextColor(Color.parseColor("#A89F91"));
             exitBtn.setGravity(Gravity.CENTER);
             exitBtn.setPadding(dp(18), dp(12), dp(18), dp(12));
 
