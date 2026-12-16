@@ -1,4 +1,3 @@
-
 package com.focusflow.app;
 
 import android.app.AlarmManager;
@@ -10,13 +9,13 @@ import android.content.Intent;
 import android.os.Build;
 
 public class FocusFlowNotificationHelper {
-    public static final String CHANNEL_ID = "focusflow_reminders";
+    public static final String CHANNEL_ID = "nexora_reminders";
 
     public static void ensureChannel(Context ctx) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel ch = new NotificationChannel(
                 CHANNEL_ID,
-                "FocusFlow Reminders",
+                "Nexora Reminders",
                 NotificationManager.IMPORTANCE_HIGH
             );
             NotificationManager nm = ctx.getSystemService(NotificationManager.class);
