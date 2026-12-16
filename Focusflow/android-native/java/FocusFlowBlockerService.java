@@ -10,7 +10,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
@@ -73,7 +72,9 @@ public class FocusFlowBlockerService extends Service {
             .build();
 
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(2001, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            // FIX: Using the hardcoded integer (1073741824) instead of ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            // This prevents Java compiler crashes on API 33 projects while perfectly satisfying API 34 devices!
+            startForeground(2001, notif, 1073741824);
         } else {
             startForeground(2001, notif);
         }
@@ -130,14 +131,11 @@ public class FocusFlowBlockerService extends Service {
     }
 
     private void showWarningOverlay(String blockedAppName) {
-        // FIX for Android 13/14 Restrictions: 
-        // 1. Instantly return user to their home screen to kill the distracting app.
         Intent homeIntent = new Intent(Intent.ACTION_MAIN);
         homeIntent.addCategory(Intent.CATEGORY_HOME);
         homeIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(homeIntent);
 
-        // 2. Launch Nexora immediately
         Intent launch = new Intent(this, MainActivity.class);
         launch.putExtra("ffAction", "go_study");
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
