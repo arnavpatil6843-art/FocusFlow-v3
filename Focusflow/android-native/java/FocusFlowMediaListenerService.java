@@ -3,5 +3,6 @@ package com.focusflow.app;
 import android.service.notification.NotificationListenerService;
 
 public class FocusFlowMediaListenerService extends NotificationListenerService {
-    // Registered so MediaSessionManager.getActiveSessions can inspect Spotify & media playback cleanly
+    // Blank media listener stub. 
+    // All Spotify integrations have been removed.
 }
