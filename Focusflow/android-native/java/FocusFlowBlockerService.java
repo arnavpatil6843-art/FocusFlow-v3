@@ -71,11 +71,8 @@ public class FocusFlowBlockerService extends Service {
             .setOngoing(true)
             .build();
 
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(2001, notif, 1073741824);
-        } else {
-            startForeground(2001, notif);
-        }
+        // FIX: Using traditional startForeground to guarantee compilation on strict GitHub CI pipelines targeting API < 34
+        startForeground(2001, notif);
 
         if (intent != null && ACTION_SHOW_SHIELD.equals(intent.getAction())) {
             String appName = intent.getStringExtra("blockedAppName");
