@@ -25,8 +25,7 @@ public class MainActivity extends BridgeActivity {
         String ffAction = intent.getStringExtra("ffAction");
 
         if (isColdStart) {
-            // Passing empty strings for the legacy Spotify parameters to maintain Java method signatures
-            FocusFlowNativePlugin.setPendingLaunch(ffAction, taskId, "", "");
+            FocusFlowNativePlugin.setPendingLaunch(ffAction, taskId);
             return;
         }
 
