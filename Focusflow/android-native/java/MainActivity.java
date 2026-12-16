@@ -9,5 +9,34 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NexoraNativePlugin.class);
         super.onCreate(savedInstanceState);
+        handleIntentExtras(getIntent(), true);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntentExtras(intent, false);
+    }
+
+    private void handleIntentExtras(Intent intent, boolean isColdStart) {
+        if (intent == null) return;
+        String taskId = intent.getStringExtra("completedTaskId");
+        String ffAction = intent.getStringExtra("ffAction");
+
+        if (isColdStart) {
+            NexoraNativePlugin.setPendingLaunch(ffAction, taskId);
+            return;
+        }
+
+        if (getBridge() == null) return;
+        
+        if (taskId != null && !taskId.isEmpty()) {
+            getBridge().triggerWindowJSEvent("ff-native-task-complete", "{ \"taskId\": \"" + taskId.replace("\"", "") + "\" }");
+        }
+        
+        if (ffAction != null && !ffAction.isEmpty()) {
+            getBridge().triggerWindowJSEvent("ff-native-action", "{ \"action\": \"" + ffAction.replace("\"", "") + "\" }");
+        }
     }
 }
