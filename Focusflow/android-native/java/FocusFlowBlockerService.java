@@ -72,8 +72,6 @@ public class FocusFlowBlockerService extends Service {
             .build();
 
         if (Build.VERSION.SDK_INT >= 34) {
-            // FIX: Using the hardcoded integer (1073741824) instead of ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            // This prevents Java compiler crashes on API 33 projects while perfectly satisfying API 34 devices!
             startForeground(2001, notif, 1073741824);
         } else {
             startForeground(2001, notif);
