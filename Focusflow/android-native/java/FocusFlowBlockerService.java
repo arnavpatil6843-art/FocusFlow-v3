@@ -51,7 +51,8 @@ public class FocusFlowBlockerService extends Service {
         }
     };
 
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    // FIX: Changed 'int' to 'float' here so dp(1.5f) works perfectly!
+    private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -71,7 +72,6 @@ public class FocusFlowBlockerService extends Service {
             .setOngoing(true)
             .build();
 
-        // FIX: Using traditional startForeground to guarantee compilation on strict GitHub CI pipelines targeting API < 34
         startForeground(2001, notif);
 
         if (intent != null && ACTION_SHOW_SHIELD.equals(intent.getAction())) {
@@ -180,7 +180,7 @@ public class FocusFlowBlockerService extends Service {
         GradientDrawable badgeBg = new GradientDrawable();
         badgeBg.setColor(Color.parseColor("#152520"));
         badgeBg.setCornerRadius(dp(99));
-        badgeBg.setStroke(1, Color.parseColor("#3A7D63"));
+        badgeBg.setStroke(dp(1), Color.parseColor("#3A7D63"));
         badge.setBackground(badgeBg);
 
         TextView title = new TextView(this);
@@ -246,7 +246,7 @@ public class FocusFlowBlockerService extends Service {
             GradientDrawable ghostBg = new GradientDrawable();
             ghostBg.setColor(Color.parseColor("#1AFFFFFF"));
             ghostBg.setCornerRadius(dp(99));
-            ghostBg.setStroke(1, Color.parseColor("#33FFFFFF"));
+            ghostBg.setStroke(dp(1), Color.parseColor("#33FFFFFF"));
             exitBtn.setBackground(ghostBg);
             exitBtn.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
