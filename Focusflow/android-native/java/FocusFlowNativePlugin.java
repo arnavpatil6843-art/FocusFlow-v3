@@ -7,7 +7,6 @@ import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -75,7 +74,7 @@ public class FocusFlowNativePlugin extends Plugin {
         instanceRef = new WeakReference<>(this);
     }
 
-    public static void setPendingLaunch(String action, String taskId, String ignored1, String ignored2) {
+    public static void setPendingLaunch(String action, String taskId) {
         if (action != null && !action.isEmpty()) pendingAction = action;
         if (taskId != null && !taskId.isEmpty()) pendingCompletedTaskId = taskId;
     }
