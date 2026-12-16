@@ -1,7 +1,6 @@
-
 {
   "appId": "com.focusflow.app",
-  "appName": "FocusFlow",
+  "appName": "Nexora",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
