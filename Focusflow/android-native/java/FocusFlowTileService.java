@@ -14,7 +14,7 @@ public class FocusFlowTileService extends TileService {
         if (tile == null) return;
         boolean shieldActive = getSharedPreferences(FocusFlowNativePlugin.SHIELD_PREFS, MODE_PRIVATE).getBoolean("active", false);
         tile.setState(shieldActive ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
-        tile.setLabel("FocusFlow");
+        tile.setLabel("Nexora");
         tile.updateTile();
     }
 
