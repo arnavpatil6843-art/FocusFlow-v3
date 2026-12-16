@@ -1,4 +1,3 @@
-
 package com.focusflow.app;
 
 import android.app.NotificationManager;
@@ -40,7 +39,7 @@ public class FocusFlowActionReceiver extends BroadcastReceiver {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(ctx, FocusFlowNotificationHelper.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle(title != null ? title : "FocusFlow")
+            .setContentTitle(title != null ? title : "Nexora")
             .setContentText(body != null ? body : "")
             .setContentIntent(openPi)
             .setAutoCancel(true)
