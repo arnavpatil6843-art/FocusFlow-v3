@@ -12,7 +12,8 @@ public class FocusFlowTileService extends TileService {
         super.onStartListening();
         Tile tile = getQsTile();
         if (tile == null) return;
-        boolean shieldActive = getSharedPreferences(FocusFlowNativePlugin.SHIELD_PREFS, MODE_PRIVATE).getBoolean("active", false);
+        // FIX: Replaced FocusFlowNativePlugin with NexoraNativePlugin to fix the build crash
+        boolean shieldActive = getSharedPreferences(NexoraNativePlugin.SHIELD_PREFS, MODE_PRIVATE).getBoolean("active", false);
         tile.setState(shieldActive ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         tile.setLabel("Nexora");
         tile.updateTile();
