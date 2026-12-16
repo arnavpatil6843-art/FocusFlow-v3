@@ -2,28 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- CRITICAL PERMISSIONS TO STOP CRASHES -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.VIBRATE" />
-
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-        <package android:name="com.spotify.music" />
-        <package android:name="com.android.chrome" />
-        <package android:name="com.sec.android.app.sbrowser" />
-    </queries>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <application
         android:allowBackup="true"
@@ -34,60 +21,50 @@
         android:theme="@style/AppTheme">
 
         <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
             android:name=".MainActivity"
-            android:label="@string/title_activity_main"
-            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+            android:exported="true"
+            android:label="@string/app_name"
             android:launchMode="singleTask"
-            android:exported="true">
-
+            android:theme="@style/AppTheme.NoActionBarLaunch">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
+            <!-- Nexora Deep Link -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="focusflow" android:host="spotify-callback" />
+                <data android:scheme="nexora" />
             </intent-filter>
-
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
-
         </activity>
 
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
+        <!-- APP BLOCKER SERVICE (Crash Fix applied here) -->
+        <service 
+            android:name=".NexoraBlockerService"
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                      android:value="App blocking and digital wellbeing productivity shield"/>
+        </service>
 
-        <service
-            android:name=".FocusFlowBlockerService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse" />
-
-        <service
-            android:name=".FocusFlowVpnService"
-            android:exported="false"
-            android:permission="android.permission.BIND_VPN_SERVICE">
+        <!-- WEBSITE BLOCKER VPN SERVICE -->
+        <service 
+            android:name=".NexoraVpnService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="systemExempted"
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
         </service>
 
+        <!-- ACCESSIBILITY SHIELD -->
         <service
-            android:name=".FocusFlowAccessibilityService"
-            android:exported="true"
-            android:label="FocusFlow Instant Shield"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            android:name=".NexoraAccessibilityService"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
@@ -95,77 +72,6 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
         </service>
-
-        <service
-            android:name=".FocusFlowMediaListenerService"
-            android:exported="true"
-            android:label="FocusFlow StandBy Spotify"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".FocusFlowTileService"
-            android:exported="true"
-            android:icon="@drawable/ff_icon_fg"
-            android:label="FocusFlow Focus"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
-        <receiver android:name=".FocusFlowActionReceiver" android:exported="false" />
-
-        <receiver android:name=".FocusFlowBootReceiver" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
-
-        <!-- 10 Translucent Home Screen Widgets -->
-        <receiver android:name=".FocusFlowWidgetProvider" android:exported="true" android:label="FocusFlow Daily Hub">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_1_info" />
-        </receiver>
-        <receiver android:name=".FocusFlowWidgetScoreProvider" android:exported="true" android:label="FocusFlow Score Ring">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_2_info" />
-        </receiver>
-        <receiver android:name=".FocusFlowWidgetStudyProvider" android:exported="true" android:label="FocusFlow Study Dial">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_3_info" />
-        </receiver>
-        <receiver android:name=".FocusFlowWidgetNextTaskProvider" android:exported="true" android:label="FocusFlow Next Task">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4_info" />
-        </receiver>
-        <receiver android:name=".FocusFlowWidgetTasksProvider" android:exported="true" android:label="FocusFlow Top 3 Schedule">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_5_info" />
-        </receiver>
-        <receiver android:name=".FocusFlowWidgetHabitsProvider" android:exported="true" android:label="FocusFlow Habit Rhythm">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_6_info" />
-        </receiver>
-        <receiver android:name=".FocusFlowWidgetScreenProvider" android:exported="true" android:label="FocusFlow Screen Time">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_7_info" />
-        </receiver>
-        <receiver android:name=".FocusFlowWidgetFitnessProvider" android:exported="true" android:label="FocusFlow Fitness">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_8_info" />
-        </receiver>
-        <receiver android:name=".FocusFlowWidgetGaugeProvider" android:exported="true" android:label="FocusFlow 7d Momentum">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_9_info" />
-        </receiver>
-        <receiver android:name=".FocusFlowWidgetDockProvider" android:exported="true" android:label="FocusFlow Quick Dock">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_10_info" />
-        </receiver>
 
     </application>
 </manifest>
