@@ -214,7 +214,7 @@ public class FocusFlowNativePlugin extends Plugin {
                 r += Color.red(p); g += Color.green(p); bl += Color.blue(p); n++;
             }
         }
-        if (n == 0) return Color.parseColor("#18191D");
+        if (n == 0) return Color.parseColor("#151515");
         return Color.rgb((int)(r / n), (int)(g / n), (int)(bl / n));
     }
 
@@ -420,7 +420,8 @@ public class FocusFlowNativePlugin extends Plugin {
     private void startVpnService() {
         Intent vpn = new Intent(getContext(), FocusFlowVpnService.class);
         vpn.putStringArrayListExtra("blockedWebsites", pendingBlockedWebsites);
-        getContext().startService(vpn);
+        // FIX: Modern Android needs VPN background jobs started explicitly as a Foreground Service
+        androidx.core.content.ContextCompat.startForegroundService(getContext(), vpn);
     }
 
     @PluginMethod
@@ -443,7 +444,7 @@ public class FocusFlowNativePlugin extends Plugin {
             Intent svc = new Intent(ctx, FocusFlowBlockerService.class);
             svc.setAction(FocusFlowBlockerService.ACTION_SHOW_SHIELD);
             svc.putExtra("blockedAppName", "Shield Test");
-            svc.putExtra("warningMessage", "FocusFlow Shield overlay is working properly!");
+            svc.putExtra("warningMessage", "Nexora Shield overlay is working properly!");
             svc.putExtra("strictExit", false);
             ContextCompat.startForegroundService(ctx, svc);
         }
@@ -553,8 +554,8 @@ public class FocusFlowNativePlugin extends Plugin {
         ret.put("albumArt", "");
         ret.put("nextTitle", "");
         ret.put("nextArt", "");
-        ret.put("color1", "#181A20");
-        ret.put("color2", "#090A0D");
+        ret.put("color1", "#151515");
+        ret.put("color2", "#0A0A0C");
 
         AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
         if (am != null) {
@@ -662,7 +663,7 @@ public class FocusFlowNativePlugin extends Plugin {
 
     @PluginMethod
     public void biometricAuthenticate(PluginCall call) {
-        String reason = call.getString("reason", "Unlock FocusFlow");
+        String reason = call.getString("reason", "Unlock Nexora");
         FragmentActivity activity = getActivity();
         if (activity == null) { call.reject("Activity unavailable"); return; }
         activity.runOnUiThread(() -> {
@@ -674,7 +675,7 @@ public class FocusFlowNativePlugin extends Plugin {
                 public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) { call.resolve(new JSObject().put("authenticated", false).put("error", errString.toString())); }
             });
             BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle("FocusFlow Security").setSubtitle(reason)
+                .setTitle("Nexora Security").setSubtitle(reason)
                 .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL).build();
             prompt.authenticate(info);
         });
@@ -684,7 +685,7 @@ public class FocusFlowNativePlugin extends Plugin {
     public void scheduleNotification(PluginCall call) {
         FocusFlowNotificationHelper.schedule(
             getContext(), call.getInt("id", (int) (System.currentTimeMillis() % 100000)),
-            call.getString("title", "FocusFlow Reminder"), call.getString("body", ""),
+            call.getString("title", "Nexora Reminder"), call.getString("body", ""),
             call.getLong("triggerAtMs", System.currentTimeMillis() + 1000L),
             call.getString("taskId", ""), call.getString("category", "timetable")
         );
