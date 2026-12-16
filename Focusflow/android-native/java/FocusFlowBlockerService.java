@@ -34,7 +34,7 @@ import java.util.Locale;
 
 public class FocusFlowBlockerService extends Service {
     public static final String ACTION_SHOW_SHIELD = "com.focusflow.app.SHOW_SHIELD";
-    private static final String CHANNEL_ID = "focusflow_blocker_channel";
+    private static final String CHANNEL_ID = "nexora_blocker_channel";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ArrayList<String> blockedTerms = new ArrayList<>();
     private String warningMessage = "Stay aligned with your focus session.";
@@ -66,7 +66,7 @@ public class FocusFlowBlockerService extends Service {
 
         createNotificationChannel();
         Notification notif = new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("FocusFlow Shield Active")
+            .setContentTitle("Nexora Shield Active")
             .setContentText("Protecting your active focus session")
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setOngoing(true)
@@ -130,6 +130,21 @@ public class FocusFlowBlockerService extends Service {
     }
 
     private void showWarningOverlay(String blockedAppName) {
+        // FIX for Android 13/14 Restrictions: 
+        // 1. Instantly return user to their home screen to kill the distracting app.
+        Intent homeIntent = new Intent(Intent.ACTION_MAIN);
+        homeIntent.addCategory(Intent.CATEGORY_HOME);
+        homeIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(homeIntent);
+
+        // 2. Launch Nexora immediately
+        Intent launch = new Intent(this, MainActivity.class);
+        launch.putExtra("ffAction", "go_study");
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        try {
+            startActivity(launch);
+        } catch (Exception ignored) {}
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) return;
         if (overlayView != null) return;
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -157,22 +172,22 @@ public class FocusFlowBlockerService extends Service {
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(dp(28), dp(32), dp(28), dp(28));
         GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(Color.parseColor("#18191D"));
+        cardBg.setColor(Color.parseColor("#151515"));
         cardBg.setCornerRadius(dp(28));
-        cardBg.setStroke(dp(1), Color.parseColor("#66C5A46D"));
+        cardBg.setStroke(dp(1.5f), Color.parseColor("#D4C4A8"));
         card.setBackground(cardBg);
 
         TextView badge = new TextView(this);
-        badge.setText("FOCUSFLOW SHIELD");
+        badge.setText("NEXORA SHIELD");
         badge.setTextSize(11);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         badge.setLetterSpacing(0.14f);
-        badge.setTextColor(Color.parseColor("#C5A46D"));
+        badge.setTextColor(Color.parseColor("#8CE0C1"));
         badge.setPadding(dp(14), dp(6), dp(14), dp(6));
         GradientDrawable badgeBg = new GradientDrawable();
-        badgeBg.setColor(Color.parseColor("#26C5A46D"));
+        badgeBg.setColor(Color.parseColor("#152520"));
         badgeBg.setCornerRadius(dp(99));
-        badgeBg.setStroke(1, Color.parseColor("#55C5A46D"));
+        badgeBg.setStroke(1, Color.parseColor("#3A7D63"));
         badge.setBackground(badgeBg);
 
         TextView title = new TextView(this);
@@ -199,7 +214,7 @@ public class FocusFlowBlockerService extends Service {
         msg.setPadding(0, 0, 0, dp(28));
 
         TextView backBtn = new TextView(this);
-        backBtn.setText("Return to FocusFlow");
+        backBtn.setText("Return to Nexora");
         backBtn.setTextSize(15);
         backBtn.setTypeface(Typeface.DEFAULT_BOLD);
         backBtn.setTextColor(Color.parseColor("#FFFDF9"));
@@ -207,7 +222,7 @@ public class FocusFlowBlockerService extends Service {
         backBtn.setPadding(dp(20), dp(15), dp(20), dp(15));
         GradientDrawable primaryBg = new GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            new int[]{ Color.parseColor("#C5A46D"), Color.parseColor("#8E9B80") }
+            new int[]{ Color.parseColor("#8CE0C1"), Color.parseColor("#3A7D63") }
         );
         primaryBg.setCornerRadius(dp(99));
         backBtn.setBackground(primaryBg);
@@ -218,9 +233,6 @@ public class FocusFlowBlockerService extends Service {
         backBtn.setLayoutParams(btnLp);
         backBtn.setOnClickListener(v -> {
             removeOverlay();
-            Intent launch = new Intent(this, MainActivity.class);
-            launch.putExtra("ffAction", "go_study");
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(launch);
         });
 
