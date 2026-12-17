@@ -49,7 +49,6 @@
     { id: 'all', name: 'All Signature Effects', desc: 'Genie warp + SF bounce + liquid mint aura' },
     { id: 'genie', name: '1. macOS Genie Effect', desc: 'Parabolic warping on sheet & modal openings' },
     { id: 'bounce', name: '2. SF Symbols Spring Bounce', desc: 'Tactile icon spring physics on tap' },
-    { id: 'aura', name: '3. Liquid Mint Aura', desc: 'Radial touch ripple on button presses' },
     { id: 'none', name: 'Calm Stillness', desc: 'Static interface with zero extra animations' }
   ];
 
@@ -123,7 +122,7 @@
         <div class="palette-multi-strip">
           <span class="palette-strip-color" style="background:${pal.cream};" title="Background"></span>
           <span class="palette-strip-color" style="background:${pal.beige};" title="Card Glass"></span>
-          <span class="palette-strip-color" style="background:${pal.sage};" title="Mint Sage"></span>
+          <span class="palette-strip-color" style="background:${pal.sage};" title="Mint Accent"></span>
           <span class="palette-strip-color" style="background:${pal.gold};" title="Champagne Gold"></span>
           <span class="palette-strip-color" style="background:${pal.ink};" title="Ink Text"></span>
         </div>
@@ -156,7 +155,7 @@
 
     root.innerHTML = `
       <div class="section-header">
-        <h2 class="section-title">Settings</h2>
+        <h2 class="section-title">Settings &amp; Preferences</h2>
       </div>
 
       <div class="stack-md">
@@ -173,8 +172,8 @@
         </div>
 
         <div class="glass-card settings-group-card">
-          ${row('notifications', FF.Icons.bell, 'Notifications & Alarms', st.settings.notificationsMaster ? 'Active' : 'Muted')}
-          ${row('applock', FF.Icons.lock, 'App Lock & Security', st.settings.appLockEnabled && st.settings.userManuallyEnabledLock ? 'Protected' : 'Unlocked')}
+          ${row('notifications', FF.Icons.bell, 'Notifications & Alerts', st.settings.notificationsMaster ? 'Active' : 'Muted')}
+          ${row('applock', FF.Icons.lock, 'App Lock & Security', st.settings.appLockEnabled && st.settings.userManuallyEnabledLock ? 'Protected with PIN' : 'Unlocked')}
           ${row('permissions', FF.Icons.shield, 'Shield & Android Permissions', isNative ? 'Accessibility, Overlay & Usage' : 'Web Preview')}
         </div>
       </div>
@@ -188,17 +187,17 @@
     });
   }
 
-  function renderSubPage(root, st) {
+  async function renderSubPage(root, st) {
     const currentPalette = st.settings.palettePreset || 'obsidian-champagne';
     const currentGlass = st.settings.glassStyle || 'frosted';
     const currentCorners = st.settings.cornerStyle || 'editorial';
     const currentFont = st.settings.fontPreset || 'editorial';
     const currentFx = st.settings.signatureAnimation || 'all';
     const currentShortcuts = st.navigation?.mobileShortcuts || ['home', 'study', 'fitness', 'habits'];
+    const isNative = FF.Native?.isNativeAndroid();
 
     let bodyHtml = '';
 
-    // NEW: Interactive Bottom Navigation Customizer
     if (activeSubPage === 'nav_dock') {
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
@@ -210,23 +209,14 @@
             <span class="badge-pill">${currentShortcuts.length} / 5 Slots</span>
           </div>
 
-          <!-- Live Dock Preview -->
           <div class="ss-nav-preview-box">
             <span class="tiny-note" style="margin-bottom:0.4rem;display:block;">Live Dock Preview:</span>
             <div class="ss-nav-preview-bar">
               ${currentShortcuts.map((id) => {
                 const t = ALL_TABS.find((x) => x.id === id) || ALL_TABS[0];
-                return `
-                  <div class="ss-nav-prev-item">
-                    ${t.icon}
-                    <span>${t.label}</span>
-                  </div>
-                `;
+                return `<div class="ss-nav-prev-item">${t.icon}<span>${t.label}</span></div>`;
               }).join('')}
-              <div class="ss-nav-prev-item" style="opacity:0.6;">
-                ${FF.Icons.more}
-                <span>More</span>
-              </div>
+              <div class="ss-nav-prev-item" style="opacity:0.6;">${FF.Icons.more}<span>More</span></div>
             </div>
           </div>
 
@@ -322,6 +312,18 @@
           </div>
         </div>
       `;
+    } else if (activeSubPage === 'notifications') {
+      bodyHtml = `
+        <div class="glass-card card-pad stack-sm">
+          <label class="switch-row">
+            <div>
+              <strong>Master Notification Switch</strong>
+              <div class="tiny-note">Toggles task, study, and habit notifications</div>
+            </div>
+            <span class="switch"><input type="checkbox" id="set-notif-master" ${st.settings.notificationsMaster ? 'checked' : ''}><span class="switch-slider"></span></span>
+          </label>
+        </div>
+      `;
     } else if (activeSubPage === 'applock') {
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
@@ -333,6 +335,40 @@
           <div class="flex-center" style="flex-wrap:wrap;gap:0.5rem;">
             <button type="button" class="btn btn-primary" id="set-save-pin">${st.settings.appLockEnabled && st.settings.userManuallyEnabledLock ? 'Update PIN' : 'Enable App Lock'}</button>
             ${st.settings.appLockEnabled && st.settings.userManuallyEnabledLock ? '<button type="button" class="btn btn-danger" id="set-disable-pin">Disable Lock</button>' : ''}
+          </div>
+        </div>
+      `;
+    } else if (activeSubPage === 'permissions') {
+      let p = { accessibility: false, overlay: false, usageStats: false };
+      if (isNative) p = await FF.Native.getPermissionStatuses();
+      bodyHtml = `
+        <div class="glass-card card-pad stack-sm">
+          <div class="flex-between" style="margin-bottom:0.4rem;">
+            <div>
+              <strong>Android Native Permissions</strong>
+              <div class="tiny-note">Required for automated background app-blocking and screen time</div>
+            </div>
+          </div>
+          <div class="glass-subcard flex-between">
+            <div>
+              <strong>1. Accessibility Service</strong>
+              <div class="tiny-note">${p.accessibility ? '✓ Granted' : 'Required for instant app kicking'}</div>
+            </div>
+            <button type="button" class="btn ${p.accessibility ? 'btn-ghost' : 'btn-primary'} btn-sm" id="p-grant-acc">${p.accessibility ? 'Settings' : 'Grant'}</button>
+          </div>
+          <div class="glass-subcard flex-between">
+            <div>
+              <strong>2. Display Over Apps (Overlay)</strong>
+              <div class="tiny-note">${p.overlay ? '✓ Granted' : 'Required to show Obsidian Shield'}</div>
+            </div>
+            <button type="button" class="btn ${p.overlay ? 'btn-ghost' : 'btn-primary'} btn-sm" id="p-grant-ov">${p.overlay ? 'Settings' : 'Grant'}</button>
+          </div>
+          <div class="glass-subcard flex-between">
+            <div>
+              <strong>3. Usage Access</strong>
+              <div class="tiny-note">${p.usageStats ? '✓ Granted' : 'Required for daily screen time meter'}</div>
+            </div>
+            <button type="button" class="btn ${p.usageStats ? 'btn-ghost' : 'btn-primary'} btn-sm" id="p-grant-usg">${p.usageStats ? 'Settings' : 'Grant'}</button>
           </div>
         </div>
       `;
@@ -361,6 +397,16 @@
     `;
 
     root.querySelector('#set-back-btn')?.addEventListener('click', closeSubPage);
+
+    // Permission button handlers
+    root.querySelector('#p-grant-acc')?.addEventListener('click', () => FF.Native.openAccessibilitySettings());
+    root.querySelector('#p-grant-ov')?.addEventListener('click', () => FF.Native.openOverlaySettings());
+    root.querySelector('#p-grant-usg')?.addEventListener('click', () => FF.Native.openUsageStatsSettings());
+
+    // Master notification toggle
+    root.querySelector('#set-notif-master')?.addEventListener('change', (e) => {
+      FF.Storage.updateState((s) => { s.settings.notificationsMaster = e.target.checked; });
+    });
 
     // Dock Customizer listeners
     root.querySelectorAll('[data-dock-toggle]').forEach((item) => {
@@ -401,7 +447,7 @@
     }));
 
     root.querySelectorAll('[data-corner-key]').forEach((btn) => btn.addEventListener('click', () => {
-      FF.Storage.updateState((s) => { s.cornerStyle = btn.dataset.cornerKey; });
+      FF.Storage.updateState((s) => { s.settings.cornerStyle = btn.dataset.cornerKey; });
       applyGlassAndCornerStyle();
       FF.Utils.haptic?.(8);
       render();
