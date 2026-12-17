@@ -1,4 +1,4 @@
-package com.focusflow.app;
+package com.nexora.app;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -18,8 +18,8 @@ import android.widget.RemoteViews;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-public class FocusFlowWidgetHelper {
-    public static final String PREFS = "FocusFlowWidgetPrefs";
+public class NexoraWidgetHelper {
+    public static final String PREFS = "NexoraWidgetPrefs";
 
     public static final int TYPE_HUB = 1;
     public static final int TYPE_SCORE = 2;
@@ -56,10 +56,10 @@ public class FocusFlowWidgetHelper {
     public static void refreshAllWidgets(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         Class<?>[] classes = new Class<?>[]{
-            FocusFlowWidgetProvider.class, FocusFlowWidgetScoreProvider.class, FocusFlowWidgetStudyProvider.class,
-            FocusFlowWidgetNextTaskProvider.class, FocusFlowWidgetTasksProvider.class, FocusFlowWidgetHabitsProvider.class,
-            FocusFlowWidgetScreenProvider.class, FocusFlowWidgetFitnessProvider.class, FocusFlowWidgetGaugeProvider.class,
-            FocusFlowWidgetDockProvider.class
+            NexoraWidgetProvider.class, NexoraWidgetScoreProvider.class, NexoraWidgetStudyProvider.class,
+            NexoraWidgetNextTaskProvider.class, NexoraWidgetTasksProvider.class, NexoraWidgetHabitsProvider.class,
+            NexoraWidgetScreenProvider.class, NexoraWidgetFitnessProvider.class, NexoraWidgetGaugeProvider.class,
+            NexoraWidgetDockProvider.class
         };
         int[] types = new int[]{
             TYPE_HUB, TYPE_SCORE, TYPE_STUDY, TYPE_NEXT_TASK, TYPE_TOP_TASKS,
@@ -118,7 +118,7 @@ public class FocusFlowWidgetHelper {
 
     private static PendingIntent actionPi(Context ctx, int reqCode, String action) {
         Intent i = new Intent(ctx, MainActivity.class);
-        i.putExtra("ffAction", action);
+        i.putExtra("nxAction", action);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(ctx, reqCode, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
@@ -130,11 +130,10 @@ public class FocusFlowWidgetHelper {
         float s = Math.max(0.65f, Math.min(2.1f, Math.min(w / 380f, h / 210f)));
         float pad = 22f * s;
 
-        // NEW NEXORA PALETTE FOR WIDGETS
-        int gold = Color.parseColor("#D4C4A8");  // Champagne
-        int sage = Color.parseColor("#55A88B");  // Mint
-        int cream = Color.parseColor("#F2F2F2"); // Clean White
-        int muted = Color.parseColor("#A89F91"); // Muted metallic
+        int gold = Color.parseColor("#D4C4A8");
+        int sage = Color.parseColor("#55A88B");
+        int cream = Color.parseColor("#F2F2F2");
+        int muted = Color.parseColor("#A89F91");
         int track = Color.argb(46, 255, 255, 255);
 
         Paint titleP = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -330,4 +329,4 @@ public class FocusFlowWidgetHelper {
         if (s == null) return "";
         return s.length() <= max ? s : s.substring(0, Math.max(1, max - 1)) + "…";
     }
-}
+                }
