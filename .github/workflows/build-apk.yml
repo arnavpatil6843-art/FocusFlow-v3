@@ -58,7 +58,6 @@ jobs:
             cp android-native/strings.xml android/app/src/main/res/values/strings.xml
           fi
 
-          # Eliminate duplicate vector resources
           find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
 
       - name: Patch Gradle dependencies
@@ -68,22 +67,32 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Force Final Gold Icon into Native APK Folders
+      - name: Force Master Icon Into All Android Native Folders
         run: |
-          node scripts/prepare-www.js
-          find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
-
-          # Explicitly copy the master icon directly to all native mipmap destinations
-          mkdir -p android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi
-          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            cp assets/icons/icon-512.png android/app/src/main/res/mipmap-$d/ic_launcher.png 2>/dev/null || true
-            cp assets/icons/icon-512.png android/app/src/main/res/mipmap-$d/ic_launcher_round.png 2>/dev/null || true
-            cp assets/icons/icon-512.png android/app/src/main/res/mipmap-$d/ic_launcher_foreground.png 2>/dev/null || true
+          # Detect icon file under any common name
+          ICON_SRC=""
+          for f in assets/icons/icon512.png assets/icons/icon-512.png assets/icons/icon192.png assets/icons/icon-192.png assets/icons/icon.png; do
+            if [ -f "$f" ]; then
+              ICON_SRC="$f"
+              break
+            fi
           done
 
-          # Verify launcher resources
+          if [ -n "$ICON_SRC" ]; then
+            echo "Applying master icon from: $ICON_SRC"
+            for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+              mkdir -p android/app/src/main/res/mipmap-$d
+              cp "$ICON_SRC" android/app/src/main/res/mipmap-$d/ic_launcher.png
+              cp "$ICON_SRC" android/app/src/main/res/mipmap-$d/ic_launcher_round.png
+              cp "$ICON_SRC" android/app/src/main/res/mipmap-$d/ic_launcher_foreground.png
+            done
+          fi
+
+          # Re-run prepare script to ensure correct XMLs and color values
+          node scripts/prepare-www.js
+          find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
           test -f android/app/src/main/res/drawable/ff_icon_fg.xml
-          echo "Nexora Gold Launcher resources verified."
+          echo "Launcher resources successfully verified."
 
       - name: Build Debug APK
         working-directory: Focusflow/android
