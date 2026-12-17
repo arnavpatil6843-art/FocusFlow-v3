@@ -28,7 +28,7 @@ fs.mkdirSync(www, { recursive: true });
 });
 ['css', 'js', 'assets'].forEach((d) => copyRecursive(path.join(root, d), path.join(www, d)));
 
-// 2. Normalize JS filenames inside www/js/
+// 2. Normalize JS filenames
 const wwwJs = path.join(www, 'js');
 if (fs.existsSync(wwwJs)) {
   const caseMap = {
@@ -56,16 +56,23 @@ if (fs.existsSync(androidMain)) {
   const valuesDir = path.join(androidMain, 'res', 'values');
   if (fs.existsSync(valuesDir)) {
     const bgFile = path.join(valuesDir, 'ic_launcher_background.xml');
-    const bgXml = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0A0A0C</color>\n</resources>';
+    const bgXml = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0A0A0C</color>\n</resources>\n';
     fs.writeFileSync(bgFile, bgXml, 'utf8');
 
-    // Also update colors.xml if present
     const colorsFile = path.join(valuesDir, 'colors.xml');
     if (fs.existsSync(colorsFile)) {
       let colors = fs.readFileSync(colorsFile, 'utf8');
-      colors = colors.replace(/<color name="ic_launcher_background">[^<]+<\/color>/, '<color name="ic_launcher_background">#0A0A0C</color>');
+      colors = colors.replace(/<color name="ic_launcher_background">[^<]+<\/color>/g, '<color name="ic_launcher_background">#0A0A0C</color>');
       fs.writeFileSync(colorsFile, colors, 'utf8');
     }
+  }
+
+  // Update adaptive icon definition to use the dark background
+  const anyDpiDir = path.join(androidMain, 'res', 'mipmap-anydpi-v26');
+  if (fs.existsSync(anyDpiDir)) {
+    const adaptiveXml = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n';
+    fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
+    fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
   }
 
   if (masterIcon) {
@@ -123,4 +130,4 @@ if (fs.existsSync(androidMain)) {
   }
 }
 
-console.log('Nexora www assets, dark icon background, and native files prepared.');
+console.log('Nexora assets, Obsidian dark launcher background, and native resources prepared.');
