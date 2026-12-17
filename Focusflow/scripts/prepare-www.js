@@ -45,7 +45,7 @@ if (fs.existsSync(wwwJs)) {
   }
 }
 
-// 3. Auto-detect master icon (supports icon512, icon-512, icon192, icon-192)
+// 3. Auto-detect master Gold Icon
 const possibleIconNames = [
   'icon512.png', 'icon-512.png', 'icon192.png', 'icon-192.png',
   'icon512.jpg', 'icon-512.jpg', 'icon.png', 'logo.png'
@@ -53,7 +53,6 @@ const possibleIconNames = [
 
 let masterIcon = null;
 const iconsDir = path.join(root, 'assets', 'icons');
-
 for (const name of possibleIconNames) {
   const candidate = path.join(iconsDir, name);
   if (fs.existsSync(candidate)) {
@@ -62,29 +61,9 @@ for (const name of possibleIconNames) {
   }
 }
 
-if (masterIcon) {
-  console.log(`[Icon Detector] Found master icon at: ${masterIcon}`);
-  // Ensure both hyphenated names exist for PWA/Web
-  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon-512.png'));
-  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon-192.png'));
-  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon512.png'));
-  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon192.png'));
-
-  const wwwIconsDir = path.join(www, 'assets', 'icons');
-  if (fs.existsSync(wwwIconsDir)) {
-    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon-512.png'));
-    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon-192.png'));
-    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon512.png'));
-    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon192.png'));
-  }
-} else {
-  console.warn('[Icon Detector] No master icon found in assets/icons/');
-}
-
-// 4. Overwrite Android native mipmap and adaptive launcher files
+// 4. Overwrite Android native mipmap folders
 const androidMain = path.join(root, 'android', 'app', 'src', 'main');
 if (fs.existsSync(androidMain)) {
-  // Purge any conflicting vector XML files
   const xmlLocations = [
     path.join(androidMain, 'res', 'drawable', 'ic_launcher_foreground.xml'),
     path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml')
@@ -93,7 +72,6 @@ if (fs.existsSync(androidMain)) {
     if (fs.existsSync(f)) fs.rmSync(f, { force: true });
   });
 
-  // Set background to Champagne Bronze (#C5A57E)
   const valuesDir = path.join(androidMain, 'res', 'values');
   if (fs.existsSync(valuesDir)) {
     const bgFile = path.join(valuesDir, 'ic_launcher_background.xml');
@@ -107,7 +85,6 @@ if (fs.existsSync(androidMain)) {
     }
   }
 
-  // Force-copy into all mipmap density buckets
   if (masterIcon) {
     const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
     mipmapDirs.forEach((dirName) => {
@@ -160,4 +137,4 @@ if (fs.existsSync(androidMain)) {
   }
 }
 
-console.log('Nexora www assets and Champagne Gold icon prepared.');
+console.log('Nexora www assets and #C5A57E adaptive icon background prepared.');
