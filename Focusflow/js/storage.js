@@ -7,7 +7,6 @@
   const DB_VERSION = 1;
   const MEDIA_STORE = 'wardrobeMedia';
 
-  // Unified 1.5px Minimalist Line-Art SVG Icon Library (Zero Raw Emojis)
   const svgWrap = (inner, size = 18) =>
     `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 
@@ -554,24 +553,26 @@
     try {
       let raw = localStorage.getItem(STATE_KEY);
       if (!raw) {
-        // Safe migration from legacy FocusFlow key
-        const oldRaw = localStorage.getItem(OLD_STATE_KEY);
-        if (oldRaw) {
-          const parsedOld = JSON.parse(oldRaw);
-          if (parsedOld && parsedOld.settings) {
-            // Guarantee fresh install is never locked out
-            parsedOld.settings.appLockEnabled = false;
-            parsedOld.settings.appLockHash = '';
-          }
-          cachedState = deepMerge(defaults, parsedOld);
-          saveState(cachedState, true);
-          return cachedState;
-        }
+        raw = localStorage.getItem(OLD_STATE_KEY);
+      }
+
+      if (!raw) {
         cachedState = defaults;
         saveState(cachedState, true);
         return cachedState;
       }
+
       cachedState = deepMerge(defaults, JSON.parse(raw));
+
+      // AUTO-PURGE RESIDUAL LOCK TRAP:
+      // If the app was not explicitly locked in Nexora, force appLockEnabled = false
+      if (!localStorage.getItem('nx_lock_cleared_v2')) {
+        localStorage.setItem('nx_lock_cleared_v2', 'true');
+        cachedState.settings.appLockEnabled = false;
+        cachedState.settings.appLockHash = '';
+        saveState(cachedState, true);
+      }
+
       return cachedState;
     } catch (err) {
       cachedState = defaults;
