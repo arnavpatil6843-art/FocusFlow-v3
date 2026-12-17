@@ -2,6 +2,8 @@ package com.nexora.app;
 
 import android.Manifest;
 import android.app.AppOpsManager;
+import android.app.usage.UsageStats;
+import android.app.usage.UsageStatsManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -20,6 +22,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -38,12 +41,8 @@ public class NexoraNativePlugin extends Plugin {
     private static String pendingTaskId = null;
 
     public static synchronized void setPendingLaunch(String action, String taskId) {
-        if (action != null && !action.isEmpty()) {
-            pendingAction = action;
-        }
-        if (taskId != null && !taskId.isEmpty()) {
-            pendingTaskId = taskId;
-        }
+        if (action != null && !action.isEmpty()) pendingAction = action;
+        if (taskId != null && !taskId.isEmpty()) pendingTaskId = taskId;
     }
 
     @PluginMethod
@@ -55,6 +54,74 @@ public class NexoraNativePlugin extends Plugin {
             pendingAction = null;
             pendingTaskId = null;
         }
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void getAppUsageToday(PluginCall call) {
+        Context ctx = getContext();
+        UsageStatsManager usm = (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
+        if (usm == null) {
+            call.resolve(new JSObject().put("available", false).put("permissionMissing", true));
+            return;
+        }
+
+        boolean hasPerm = isUsageAccessGranted(ctx);
+        if (!hasPerm) {
+            JSObject res = new JSObject();
+            res.put("available", true);
+            res.put("permissionMissing", true);
+            res.put("totalMinutes", 0);
+            res.put("apps", new JSArray());
+            call.resolve(res);
+            return;
+        }
+
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        long startDay = cal.getTimeInMillis();
+        long endDay = System.currentTimeMillis();
+
+        List<UsageStats> stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, startDay, endDay);
+        if (stats == null || stats.isEmpty()) {
+            JSObject res = new JSObject();
+            res.put("available", true);
+            res.put("permissionMissing", false);
+            res.put("totalMinutes", 0);
+            res.put("apps", new JSArray());
+            call.resolve(res);
+            return;
+        }
+
+        long totalTimeMs = 0;
+        JSArray appArr = new JSArray();
+        PackageManager pm = ctx.getPackageManager();
+
+        for (UsageStats us : stats) {
+            long foregroundMs = us.getTotalTimeInForeground();
+            if (foregroundMs > 60000) {
+                totalTimeMs += foregroundMs;
+                try {
+                    String pkg = us.getPackageName();
+                    String label = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+                    JSObject item = new JSObject();
+                    item.put("package", pkg);
+                    item.put("name", label);
+                    item.put("minutes", Math.round(foregroundMs / 60000f));
+                    appArr.put(item);
+                } catch (Exception ignored) {}
+            }
+        }
+
+        int totalMins = (int) Math.round(totalTimeMs / 60000f);
+        JSObject res = new JSObject();
+        res.put("available", true);
+        res.put("permissionMissing", false);
+        res.put("totalMinutes", totalMins);
+        res.put("apps", appArr);
         call.resolve(res);
     }
 
@@ -167,6 +234,16 @@ public class NexoraNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void exitApp(PluginCall call) {
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).handleNativeDoubleBack();
+        } else if (getActivity() != null) {
+            getActivity().finish();
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
     public void startFocusBlocker(PluginCall call) {
         try {
             Context ctx = getContext();
@@ -190,9 +267,7 @@ public class NexoraNativePlugin extends Plugin {
                 JSArray pkgArr = call.getArray("blockedPackages");
                 if (pkgArr != null) {
                     for (int i = 0; i < pkgArr.length(); i++) {
-                        try {
-                            blockedSet.add(pkgArr.getString(i));
-                        } catch (Exception ignored) {}
+                        try { blockedSet.add(pkgArr.getString(i)); } catch (Exception ignored) {}
                     }
                 }
                 editor.putStringSet("blockedPackages", blockedSet);
@@ -208,9 +283,7 @@ public class NexoraNativePlugin extends Plugin {
                 JSArray webArr = call.getArray("blockedWebsites");
                 if (webArr != null) {
                     for (int i = 0; i < webArr.length(); i++) {
-                        try {
-                            webSet.add(webArr.getString(i));
-                        } catch (Exception ignored) {}
+                        try { webSet.add(webArr.getString(i)); } catch (Exception ignored) {}
                     }
                 }
                 editor.putStringSet("blockedWebsites", webSet);
@@ -235,13 +308,8 @@ public class NexoraNativePlugin extends Plugin {
             SharedPreferences sp = ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE);
             sp.edit().putBoolean("active", false).apply();
 
-            try {
-                ctx.stopService(new Intent(ctx, NexoraBlockerService.class));
-            } catch (Throwable ignored) {}
-
-            try {
-                ctx.stopService(new Intent(ctx, NexoraVpnService.class));
-            } catch (Throwable ignored) {}
+            try { ctx.stopService(new Intent(ctx, NexoraBlockerService.class)); } catch (Throwable ignored) {}
+            try { ctx.stopService(new Intent(ctx, NexoraVpnService.class)); } catch (Throwable ignored) {}
 
             call.resolve(new JSObject().put("stopped", true));
         } catch (Throwable e) {
