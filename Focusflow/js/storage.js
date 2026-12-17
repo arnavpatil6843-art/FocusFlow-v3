@@ -28,10 +28,14 @@
     bell: svgWrap('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'),
     shield: svgWrap('<path d="M12 3l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3z"/>'),
     trash: svgWrap('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),
-    play: svgWrap('<polygon points="6,4 20,12 6,20"/>'),
-    pause: svgWrap('<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'),
-    next: svgWrap('<polygon points="5,4 15,12 5,20"/><line x1="19" y1="5" x2="19" y2="19"/>'),
-    prev: svgWrap('<polygon points="19,4 9,12 19,20"/><line x1="5" y1="5" x2="5" y2="19"/>')
+    chevronLeft: svgWrap('<path d="M15 18l-6-6 6-6"/>'),
+    chevronRight: svgWrap('<path d="M9 18l6-6-6-6"/>'),
+    chevronDown: svgWrap('<path d="M6 9l6 6 6-6"/>'),
+    check: svgWrap('<polyline points="20 6 9 17 4 12"/>', 15),
+    close: svgWrap('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 14),
+    dragDots: svgWrap('<circle cx="9" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="6" r="1.5" fill="currentColor"/><circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="9" cy="18" r="1.5" fill="currentColor"/><circle cx="15" cy="18" r="1.5" fill="currentColor"/>', 16),
+    resizeGrip: svgWrap('<path d="M21 15v6h-6M21 21l-7-7"/>', 14),
+    edit: svgWrap('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>', 15)
   };
 
   function uid(prefix = 'id') {
@@ -172,7 +176,7 @@
       <div class="ff-glass-picker-dialog glass-card">
         <div class="modal-header">
           <h3 id="ff-gp-title">Select</h3>
-          <button type="button" id="ff-gp-close" class="icon-btn" aria-label="Close">&times;</button>
+          <button type="button" id="ff-gp-close" class="icon-btn" aria-label="Close">${FF.Icons.close}</button>
         </div>
         <div id="ff-gp-body" class="modal-body"></div>
       </div>
@@ -200,7 +204,7 @@
         ${opts.map((o, idx) => `
           <button type="button" class="ff-select-opt ${o.value === selectEl.value ? 'active' : ''}" data-opt-idx="${idx}">
             <span>${escapeHtml(o.textContent)}</span>
-            ${o.value === selectEl.value ? '<span>&#10003;</span>' : ''}
+            ${o.value === selectEl.value ? `<span style="color:var(--gold);">${FF.Icons.check}</span>` : ''}
           </button>
         `).join('')}
       </div>
@@ -244,10 +248,10 @@
       }
 
       bodyEl.innerHTML = `
-        <div class="flex-between">
-          <button type="button" class="btn btn-ghost btn-sm" id="ff-cal-prev">&larr;</button>
-          <strong>${escapeHtml(monthName)}</strong>
-          <button type="button" class="btn btn-ghost btn-sm" id="ff-cal-next">&rarr;</button>
+        <div class="flex-between" style="margin-bottom:0.6rem;">
+          <button type="button" class="btn btn-ghost btn-sm" id="ff-cal-prev">${FF.Icons.chevronLeft}</button>
+          <strong style="color:var(--ink);">${escapeHtml(monthName)}</strong>
+          <button type="button" class="btn btn-ghost btn-sm" id="ff-cal-next">${FF.Icons.chevronRight}</button>
         </div>
         <div class="ff-cal-grid">
           <div class="ff-cal-head">Su</div><div class="ff-cal-head">Mo</div><div class="ff-cal-head">Tu</div>
@@ -284,14 +288,14 @@
 
       if (el.tagName === 'SELECT') {
         const curText = el.options[el.selectedIndex]?.textContent || 'Select';
-        btn.innerHTML = `<span class="ff-picker-val">${escapeHtml(curText)}</span><span class="ff-picker-chevron">&#9662;</span>`;
+        btn.innerHTML = `<span class="ff-picker-val">${escapeHtml(curText)}</span><span class="ff-picker-chevron">${FF.Icons.chevronDown}</span>`;
         btn.addEventListener('click', () => openSelectPicker(el, btn));
         el.addEventListener('change', () => {
           btn.querySelector('.ff-picker-val').textContent = el.options[el.selectedIndex]?.textContent || 'Select';
         });
       } else if (el.type === 'date') {
         const disp = el.value ? formatDateDisplay(el.value) : 'Pick date';
-        btn.innerHTML = `<span class="ff-picker-val">${escapeHtml(disp)}</span><span class="ff-picker-chevron">&#9662;</span>`;
+        btn.innerHTML = `<span class="ff-picker-val">${escapeHtml(disp)}</span><span class="ff-picker-chevron">${FF.Icons.chevronDown}</span>`;
         btn.addEventListener('click', () => openDatePicker(el, btn));
         el.addEventListener('change', () => {
           btn.querySelector('.ff-picker-val').textContent = el.value ? formatDateDisplay(el.value) : 'Pick date';
@@ -360,9 +364,9 @@
       },
       habits: {
         items: [
-          { id: 'hab_1', name: 'Hydrate on waking', group: 'Morning', completedDates: {} },
-          { id: 'hab_2', name: 'Prepare desk before study', group: 'Focus', completedDates: {} },
-          { id: 'hab_3', name: '15-min outdoor walk', group: 'Health', completedDates: {} }
+          { id: 'hab_1', name: 'Hydrate on waking', group: 'Morning', priority: 'medium', reminderTime: '07:30', completedDates: {} },
+          { id: 'hab_2', name: 'Prepare desk before study', group: 'Focus & Study', priority: 'high', reminderTime: '08:30', completedDates: {} },
+          { id: 'hab_3', name: '15-min outdoor walk', group: 'Health', priority: 'medium', reminderTime: '17:00', completedDates: {} }
         ]
       },
       styleStudio: { items: [], outfits: [] },
