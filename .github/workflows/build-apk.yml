@@ -58,7 +58,7 @@ jobs:
             cp android-native/strings.xml android/app/src/main/res/values/strings.xml
           fi
 
-          # Eliminate duplicate resource conflicts
+          # Eliminate duplicate vector resources so PNG icon is used exclusively
           find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
 
       - name: Patch Gradle dependencies
@@ -68,12 +68,12 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Verify launcher resources
+      - name: Re-apply new Gold Icon over native folders
         run: |
-          # Ensure foreground XML is gone so PNG is used exclusively
+          node scripts/prepare-www.js
           find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
           test -f android/app/src/main/res/drawable/ff_icon_fg.xml
-          echo "Nexora drawable resources verified."
+          echo "Nexora Gold Launcher resources verified."
 
       - name: Build Debug APK
         working-directory: Focusflow/android
