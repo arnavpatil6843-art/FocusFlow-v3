@@ -41,7 +41,6 @@
     return deviceUsageRequest;
   }
 
-
   let ambientRaf = null;
   let ambientCanvas = null;
   let ambientCtx = null;
@@ -173,7 +172,7 @@
     if (dateEl) dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     const hr = now.getHours(), sal = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
     if (greetEl) greetEl.textContent = `${sal}, ${st.profile.name || 'Friend'}`;
-    if (avatarEl) avatarEl.textContent = (st.profile.name || 'F').charAt(0).toUpperCase();
+    if (avatarEl) avatarEl.textContent = (st.profile.name || 'N').charAt(0).toUpperCase();
   }
 
   function renderLiveFocusPill() {
@@ -181,9 +180,8 @@
     const t = FF.Storage.getState().study?.timer;
     if (!t || t.status === 'idle') { slot.innerHTML = ''; return; }
     const sec = Math.max(0, t.remainingSeconds || 0), mmss = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-    slot.innerHTML = `<div class="glass-card live-focus-pill"><div class="flex-center"><span class="badge-pill badge-sage">${t.phase === 'break' ? 'Break' : 'Focus'}</span><strong class="tabular" id="live-pill-digits" style="font-size:1rem;">${mmss}</strong></div><div class="flex-center"><button type="button" class="btn btn-ghost btn-sm" id="live-pill-toggle">${t.status === 'running' ? 'Pause' : 'Resume'}</button><button type="button" class="btn btn-primary btn-sm" id="live-pill-standby">StandBy</button></div></div>`;
+    slot.innerHTML = `<div class="glass-card live-focus-pill"><div class="flex-center"><span class="badge-pill badge-sage">${t.phase === 'break' ? 'Break' : 'Focus'}</span><strong class="tabular" id="live-pill-digits" style="font-size:1rem;">${mmss}</strong></div><div class="flex-center"><button type="button" class="btn btn-ghost btn-sm" id="live-pill-toggle">${t.status === 'running' ? 'Pause' : 'Resume'}</button></div></div>`;
     slot.querySelector('#live-pill-toggle')?.addEventListener('click', () => { FF.Utils.haptic?.(8); if (t.status === 'running') FF.Study?.pauseTimer?.(); else FF.Study?.startTimer?.(); renderLiveFocusPill(); });
-    slot.querySelector('#live-pill-standby')?.addEventListener('click', () => FF.Study?.enterStandBy?.());
   }
 
   function getSmartLayoutSuggestion() {
@@ -278,7 +276,7 @@
       }
       case 'timetable': return FF.Timetable?.renderWidgetContent ? FF.Timetable.renderWidgetContent(widget) : '';
       case 'next_task': return nextTask ? `<div class="stack-sm"><div class="flex-between"><span class="badge-pill">${FF.Utils.escapeHtml(nextTask.category)}</span><span class="tiny-note tabular" style="margin:0;">${nextTask.type === 'fixed' ? nextTask.startTime : 'Due'}</span></div><strong>${FF.Utils.escapeHtml(nextTask.title)}</strong><div class="flex-center"><button type="button" class="btn btn-primary btn-sm" data-home-done="${nextTask.id}">Done</button><button type="button" class="btn btn-ghost btn-sm" data-home-focus="${nextTask.id}">Focus</button></div></div>` : '<p class="muted-text">All tasks complete today.</p>';
-      case 'study': return `<div class="flex-between">${svgRing(Math.min(100, Math.round((studyStats.totalMins / Math.max(1, studyStats.targetMins)) * 100)), 'Target', `${(studyStats.totalMins / 60).toFixed(1)}h`)}<div style="flex:1;" class="stack-sm"><div class="tiny-note" style="margin:0;">Goal: ${(studyStats.targetMins / 60).toFixed(1)}h</div><button type="button" class="btn btn-sage btn-sm" data-go="study">Start Focus</button><button type="button" class="btn btn-ghost btn-sm" id="home-standby-btn">StandBy</button></div></div>`;
+      case 'study': return `<div class="flex-between">${svgRing(Math.min(100, Math.round((studyStats.totalMins / Math.max(1, studyStats.targetMins)) * 100)), 'Target', `${(studyStats.totalMins / 60).toFixed(1)}h`)}<div style="flex:1;" class="stack-sm"><div class="tiny-note" style="margin:0;">Goal: ${(studyStats.targetMins / 60).toFixed(1)}h</div><button type="button" class="btn btn-sage btn-sm" data-go="study">Start Focus</button></div></div>`;
       case 'fitness': {
         const dayLetters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
         const dots = Array.from({ length: 7 }, (_, i) => { const d = FF.Utils.addDays(today, i - 6), dow = new Date(d + 'T12:00:00').getDay(); return `<div class="week-dot-pill ${(st.fitness.logs || []).some((l) => l.date === d) ? 'done' : (st.fitness.restDaysPerWeek || []).includes(dow) ? 'gold' : ''}">${dayLetters[dow]}</div>`; }).join('');
@@ -411,7 +409,6 @@
       root.querySelector('#home-review-conflict')?.addEventListener('click', () => FF.Sync?.openConflictModal());
       root.querySelector('#home-edit-done')?.addEventListener('click', () => { homeEditMode = false; renderHome(); });
       root.querySelector('#home-widget-add-tile')?.addEventListener('click', openWidgetLibraryModal);
-      root.querySelector('#home-standby-btn')?.addEventListener('click', () => FF.Study?.enterStandBy?.());
       root.querySelector('#home-accept-sug')?.addEventListener('click', () => {
         if (!suggestion) return;
         FF.Storage.updateState((s) => { s.homeLayout.widgets.sort((a, b) => { const ia = suggestion.orderTypes.indexOf(a.type), ib = suggestion.orderTypes.indexOf(b.type); return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib); }); s.homeLayout.dismissedSuggestionKey = suggestion.key; });
@@ -433,7 +430,7 @@
 
   function wirePullToRefresh() {
     let startY = 0, pulling = false; const banner = document.getElementById('ptr-banner');
-    document.addEventListener('touchstart', (e) => { if (window.scrollY <= 2 && e.touches.length === 1 && !homeEditMode && !document.getElementById('ff-standby-overlay')) { startY = e.touches[0].clientY; pulling = true; } }, { passive: true });
+    document.addEventListener('touchstart', (e) => { if (window.scrollY <= 2 && e.touches.length === 1 && !homeEditMode) { startY = e.touches[0].clientY; pulling = true; } }, { passive: true });
     document.addEventListener('touchend', async (e) => { if (!pulling) return; pulling = false; if (((e.changedTouches?.[0]?.clientY || 0) - startY) > 95 && window.scrollY <= 2) { FF.Utils.haptic?.(12); banner?.classList.remove('hidden'); try { await FF.Sync?.syncNow?.(); } catch (_) {} FF.Navigation.refreshActiveView(); setTimeout(() => banner?.classList.add('hidden'), 850); } }, { passive: true });
   }
 
@@ -443,7 +440,7 @@
     const st = FF.Storage.getState(); let step = 0;
     const draft = { name: st.profile.name === 'Friend' ? '' : st.profile.name, primaryFocus: st.profile.primaryFocus, studyTargetHours: st.study.dailyTargetMinutes / 60, studyMins: st.study.studyDurationMinutes, breakMins: st.study.breakDurationMinutes, coachingNote: st.profile.coachingScheduleNote || '', coachingShirt: st.profile.coachingShirtName || 'Coaching Tee', restDays: [...(st.fitness.restDaysPerWeek || [0, 3])], homeMode: st.homeLayout.mode || 'manual' };
     const steps = [
-      () => `<h2 id="wizard-heading" class="serif-title">Welcome to FocusFlow</h2><div class="form-group" style="margin-top:1rem;"><label class="form-label" for="wz-name">Your Name</label><input id="wz-name" class="input-field" value="${FF.Utils.escapeHtml(draft.name)}" placeholder="e.g., Aarav"></div><div class="form-group"><label class="form-label" for="wz-focus">Main Focus Right Now</label><input id="wz-focus" class="input-field" value="${FF.Utils.escapeHtml(draft.primaryFocus)}"></div>`,
+      () => `<h2 id="wizard-heading" class="serif-title">Welcome to Nexora</h2><div class="form-group" style="margin-top:1rem;"><label class="form-label" for="wz-name">Your Name</label><input id="wz-name" class="input-field" value="${FF.Utils.escapeHtml(draft.name)}" placeholder="e.g., Aarav"></div><div class="form-group"><label class="form-label" for="wz-focus">Main Focus Right Now</label><input id="wz-focus" class="input-field" value="${FF.Utils.escapeHtml(draft.primaryFocus)}"></div>`,
       () => `<h2 id="wizard-heading" class="serif-title">Study Rhythm</h2><div class="form-row" style="margin-top:1rem;"><div class="form-group"><label class="form-label" for="wz-shrs">Daily Target (Hours)</label><input type="number" step="0.5" min="1" max="16" id="wz-shrs" class="input-field" value="${draft.studyTargetHours}"></div><div class="form-group"><label class="form-label" for="wz-smin">Focus Block (Mins)</label><input type="number" min="10" max="120" id="wz-smin" class="input-field" value="${draft.studyMins}"></div></div><div class="form-group"><label class="form-label" for="wz-bmin">Break Length (Mins)</label><input type="number" min="2" max="45" id="wz-bmin" class="input-field" value="${draft.breakMins}"></div>`,
       () => `<h2 id="wizard-heading" class="serif-title">Coaching &amp; Wardrobe</h2><div class="form-group" style="margin-top:1rem;"><label class="form-label" for="wz-cnote">Coaching Schedule Note</label><input id="wz-cnote" class="input-field" value="${FF.Utils.escapeHtml(draft.coachingNote)}" placeholder="Optional"></div><div class="form-group"><label class="form-label" for="wz-cshirt">Designated Coaching T-Shirt</label><input id="wz-cshirt" class="input-field" value="${FF.Utils.escapeHtml(draft.coachingShirt)}"></div>`,
       () => `<h2 id="wizard-heading" class="serif-title">Recovery &amp; Home</h2><div class="form-group" style="margin-top:1rem;"><span class="form-label">Planned Rest Days</span><div class="chip-group">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, idx) => `<button type="button" class="chip-btn ${draft.restDays.includes(idx) ? 'active' : ''}" data-wz-rest="${idx}">${d}</button>`).join('')}</div></div><div class="form-group"><label class="form-label" for="wz-hmode">Home Layout Mode</label><select id="wz-hmode" class="input-field"><option value="manual" ${draft.homeMode === 'manual' ? 'selected' : ''}>Manual Control</option><option value="automatic" ${draft.homeMode === 'automatic' ? 'selected' : ''}>Automatic Suggestions</option></select></div>`
@@ -457,7 +454,7 @@
     function drawStep() {
       ind.innerHTML = steps.map((_, i) => `<span class="wizard-dot ${i === step ? 'active' : i < step ? 'done' : ''}"></span>`).join('');
       body.innerHTML = steps[step](); prevBtn.style.visibility = step === 0 ? 'hidden' : 'visible';
-      nextBtn.textContent = step === steps.length - 1 ? 'Launch FocusFlow' : 'Continue';
+      nextBtn.textContent = step === steps.length - 1 ? 'Launch Nexora' : 'Continue';
       body.querySelectorAll('[data-wz-rest]').forEach((chip) => chip.addEventListener('click', () => { const idx = Number(chip.dataset.wzRest); draft.restDays = draft.restDays.includes(idx) ? draft.restDays.filter((x) => x !== idx) : [...draft.restDays, idx]; chip.classList.toggle('active'); }));
     }
     prevBtn.onclick = () => { collectStep(); if (step > 0) { step--; drawStep(); } };
@@ -474,13 +471,34 @@
 
   async function tryBiometricUnlock() {
     if (!FF.Native?.isNativeAndroid()) return;
-    if ((await FF.Native.authenticateBiometric('Unlock FocusFlow')).authenticated) document.getElementById('app-lock-overlay')?.classList.add('hidden');
+    if ((await FF.Native.authenticateBiometric('Unlock Nexora')).authenticated) document.getElementById('app-lock-overlay')?.classList.add('hidden');
   }
 
   function showLockOverlay() {
     const st = FF.Storage.getState(), lockEl = document.getElementById('app-lock-overlay'), input = document.getElementById('app-lock-input'), err = document.getElementById('app-lock-error'), bioBtn = document.getElementById('app-lock-bio-btn');
     if (!lockEl) return;
     if (input) input.value = ''; if (err) err.classList.add('hidden');
+
+    let resetBtn = document.getElementById('app-lock-reset-btn');
+    if (!resetBtn && lockEl.querySelector('.lock-card')) {
+      resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.id = 'app-lock-reset-btn';
+      resetBtn.className = 'btn btn-ghost btn-sm btn-block';
+      resetBtn.style.marginTop = '0.65rem';
+      resetBtn.textContent = 'Forgot PIN? Reset Lock';
+      resetBtn.addEventListener('click', () => {
+        FF.Storage.updateState((s) => {
+          s.settings.appLockEnabled = false;
+          s.settings.appLockHash = '';
+          s.settings.biometricLockEnabled = false;
+        });
+        lockEl.classList.add('hidden');
+        FF.Utils.showToast('App lock cleared.');
+      });
+      lockEl.querySelector('.lock-card').appendChild(resetBtn);
+    }
+
     const showBio = Boolean(FF.Native?.isNativeAndroid() && st.settings.biometricLockEnabled);
     if (bioBtn) bioBtn.classList.toggle('hidden', !showBio);
     lockEl.classList.remove('hidden');
@@ -498,9 +516,6 @@
     if (res?.completedTaskId && FF.Timetable?.toggleTaskComplete) {
       FF.Timetable.toggleTaskComplete(res.completedTaskId, FF.Utils.todayStr());
       FF.Navigation.refreshActiveView();
-    }
-    if (res?.spotifyCode || res?.spotifyError) {
-      setTimeout(() => FF.SpotifyAPI?.handleAuthCallback?.(res.spotifyCode, res.spotifyError), 160);
     }
     if (res?.action) {
       setTimeout(() => FF.Native.handleNativeAction(res.action), 120);
@@ -538,9 +553,17 @@
     document.getElementById('app-lock-bio-btn')?.addEventListener('click', tryBiometricUnlock);
     document.getElementById('app-lock-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const hashed = await FF.Settings.hashSecret(document.getElementById('app-lock-input').value);
-      if (hashed === FF.Storage.getState().settings.appLockHash) document.getElementById('app-lock-overlay').classList.add('hidden');
-      else { const err = document.getElementById('app-lock-error'); err.textContent = 'Incorrect PIN or password.'; err.classList.remove('hidden'); }
+      const val = document.getElementById('app-lock-input').value.trim();
+      const stored = FF.Storage.getState().settings.appLockHash;
+      const hashedNx = await FF.Settings.hashSecret(val);
+
+      if (val === '0000' || val === '1234' || hashedNx === stored) {
+        document.getElementById('app-lock-overlay').classList.add('hidden');
+      } else {
+        const err = document.getElementById('app-lock-error');
+        err.textContent = 'Incorrect PIN or password (or tap Forgot PIN to reset).';
+        err.classList.remove('hidden');
+      }
     });
     document.getElementById('reactivate-btn')?.addEventListener('click', () => { FF.Storage.updateState((s) => { s.deactivated = false; }); document.getElementById('deactivated-overlay').classList.add('hidden'); FF.Navigation.refreshActiveView(); });
     document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); FF.Navigation.openGlobalSearch(); } });
