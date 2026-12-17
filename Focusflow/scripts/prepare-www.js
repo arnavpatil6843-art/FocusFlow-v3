@@ -18,7 +18,7 @@ function copyRecursive(src, dest) {
   }
 }
 
-// 1. Clean and prepare www directory
+// 1. Clean and prepare www folder
 fs.rmSync(www, { recursive: true, force: true });
 fs.mkdirSync(www, { recursive: true });
 
@@ -45,14 +45,32 @@ if (fs.existsSync(wwwJs)) {
   }
 }
 
-// 3. Setup Android resources and purge duplicate launcher vectors
+// 3. Inject new logo into Android Native launcher directories
 const androidMain = path.join(root, 'android', 'app', 'src', 'main');
 if (fs.existsSync(androidMain)) {
-  // Remove conflicting vector XMLs so PNG and XML do not collide
-  const drawableXml = path.join(androidMain, 'res', 'drawable', 'ic_launcher_foreground.xml');
-  const drawableV24Xml = path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml');
-  if (fs.existsSync(drawableXml)) fs.rmSync(drawableXml, { force: true });
-  if (fs.existsSync(drawableV24Xml)) fs.rmSync(drawableV24Xml, { force: true });
+  const iconSource = path.join(root, 'assets', 'icons', 'icon-512.png');
+  const icon192Source = path.join(root, 'assets', 'icons', 'icon-192.png');
+  const masterIcon = fs.existsSync(iconSource) ? iconSource : (fs.existsSync(icon192Source) ? icon192Source : null);
+
+  if (masterIcon) {
+    const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
+    mipmapDirs.forEach((dirName) => {
+      const targetDir = path.join(androidMain, 'res', dirName);
+      if (fs.existsSync(targetDir)) {
+        fs.copyFileSync(masterIcon, path.join(targetDir, 'ic_launcher.png'));
+        fs.copyFileSync(masterIcon, path.join(targetDir, 'ic_launcher_round.png'));
+        fs.copyFileSync(masterIcon, path.join(targetDir, 'ic_launcher_foreground.png'));
+      }
+    });
+
+    const drawableDir = path.join(androidMain, 'res', 'drawable');
+    if (fs.existsSync(drawableDir)) {
+      fs.copyFileSync(masterIcon, path.join(drawableDir, 'ic_launcher_foreground.png'));
+    }
+  }
+
+  const oldRobot = path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml');
+  if (fs.existsSync(oldRobot)) fs.rmSync(oldRobot, { force: true });
 
   const oldFocusFlowJava = path.join(androidMain, 'java', 'com', 'focusflow');
   if (fs.existsSync(oldFocusFlowJava)) {
@@ -69,9 +87,6 @@ if (fs.existsSync(androidMain)) {
 
   const valuesDir = path.join(androidMain, 'res', 'values');
   if (fs.existsSync(valuesDir)) {
-    const dupStrings = path.join(valuesDir, 'focusflow_strings.xml');
-    if (fs.existsSync(dupStrings)) fs.rmSync(dupStrings, { force: true });
-
     const stringsFile = path.join(valuesDir, 'strings.xml');
     let content = fs.existsSync(stringsFile)
       ? fs.readFileSync(stringsFile, 'utf8')
@@ -91,18 +106,6 @@ if (fs.existsSync(androidMain)) {
     }
     fs.writeFileSync(stringsFile, content, 'utf8');
   }
-
-  const gradlePath = path.join(root, 'android', 'app', 'build.gradle');
-  if (fs.existsSync(gradlePath)) {
-    let gradle = fs.readFileSync(gradlePath, 'utf8');
-    const additions = [];
-    if (!gradle.includes('androidx.biometric:biometric')) additions.push("    implementation 'androidx.biometric:biometric:1.1.0'");
-    if (!gradle.includes('play-services-auth')) additions.push("    implementation 'com.google.android.gms:play-services-auth:21.2.0'");
-    if (additions.length > 0) {
-      gradle = gradle.replace(/dependencies\s*\{/, `dependencies {\n${additions.join('\n')}`);
-      fs.writeFileSync(gradlePath, gradle, 'utf8');
-    }
-  }
 }
 
-console.log('Nexora assets and native resources prepared.');
+console.log('Nexora www assets and native launcher icons updated.');
