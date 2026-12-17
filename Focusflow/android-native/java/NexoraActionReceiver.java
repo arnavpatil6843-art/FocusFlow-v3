@@ -34,7 +34,9 @@ public class NexoraActionReceiver extends BroadcastReceiver {
 
         Intent openIntent = new Intent(ctx, MainActivity.class);
         openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent openPi = PendingIntent.getActivity(ctx, id, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent openPi = PendingIntent.getActivity(
+            ctx, id, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(ctx, NexoraNotificationHelper.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
@@ -49,7 +51,9 @@ public class NexoraActionReceiver extends BroadcastReceiver {
             doneIntent.setAction(ACTION_MARK_DONE);
             doneIntent.putExtra("id", id);
             doneIntent.putExtra("taskId", taskId);
-            PendingIntent donePi = PendingIntent.getBroadcast(ctx, id + 50000, doneIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            PendingIntent donePi = PendingIntent.getBroadcast(
+                ctx, id + 50000, doneIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
             builder.addAction(android.R.drawable.checkbox_on_background, "Mark Done", donePi);
         }
 
