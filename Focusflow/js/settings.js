@@ -2,6 +2,17 @@
   const FF = (window.FF = window.FF || {});
   let activeSubPage = null;
 
+  const ALL_TABS = [
+    { id: 'home', label: 'Home', icon: FF.Icons.home },
+    { id: 'timetable', label: 'Timetable', icon: FF.Icons.timetable },
+    { id: 'study', label: 'Study', icon: FF.Icons.study },
+    { id: 'fitness', label: 'Fitness', icon: FF.Icons.fitness },
+    { id: 'habits', label: 'Habits', icon: FF.Icons.habits },
+    { id: 'styleStudio', label: 'StyleStudio', icon: FF.Icons.styleStudio },
+    { id: 'analytics', label: 'Analytics', icon: FF.Icons.analytics },
+    { id: 'settings', label: 'Settings', icon: FF.Icons.settings }
+  ];
+
   const COLOR_PALETTES = [
     { id: 'obsidian-champagne', mode: 'dark', name: '1. Obsidian & Champagne', cream: '#0A0A0C', beige: '#141416', sage: '#55A88B', olive: '#8CE0C1', taupe: '#A89F91', gold: '#D4C4A8', ink: '#F2F2F2', inkSoft: '#D4D4D8' },
     { id: 'pearl-glass', mode: 'light', name: '2. Pearl Glass', cream: '#F3EDE2', beige: '#E5D8C5', sage: '#B7C5AA', olive: '#8E9B80', taupe: '#76685A', gold: '#C5A46D', ink: '#352E28', inkSoft: '#64584C' },
@@ -128,6 +139,7 @@
     const pal = COLOR_PALETTES.find((p) => p.id === (st.settings.palettePreset || 'obsidian-champagne')) || COLOR_PALETTES[0];
     const font = FONT_PRESETS[st.settings.fontPreset || 'editorial'] || FONT_PRESETS.editorial;
     const isNative = FF.Native?.isNativeAndroid();
+    const navCount = (st.navigation.mobileShortcuts || []).length;
 
     const row = (id, icon, title, sub) => `
       <button type="button" class="settings-row-btn" data-open-sub="${id}">
@@ -138,13 +150,13 @@
             <div class="settings-row-sub">${FF.Utils.escapeHtml(sub)}</div>
           </span>
         </span>
-        <span class="settings-chevron">&rsaquo;</span>
+        <span class="settings-chevron">${FF.Icons.chevronRight}</span>
       </button>
     `;
 
     root.innerHTML = `
       <div class="section-header">
-        <h2 class="section-title">Settings &amp; Preferences</h2>
+        <h2 class="section-title">Settings</h2>
       </div>
 
       <div class="stack-md">
@@ -153,10 +165,11 @@
         </div>
 
         <div class="glass-card settings-group-card">
+          ${row('nav_dock', FF.Icons.more, 'Bottom Navigation & Dock', `${navCount} Tabs Active in Dock`)}
           ${row('palettes', FF.Icons.palette, 'Color Palettes & Shades', `${pal.name} (${pal.mode})`)}
           ${row('glass', FF.Icons.sparkle, 'Glass Material & Corners', `${st.settings.glassStyle || 'frosted'} • ${st.settings.cornerStyle || 'editorial'}`)}
           ${row('fonts', FF.Icons.font, 'Typography & Reading Style', font.name)}
-          ${row('animations', FF.Icons.sparkle, 'Interactive Motion & Aura', st.settings.signatureAnimation || 'All Effects')}
+          ${row('animations', FF.Icons.sparkle, 'Interactive Motion Physics', st.settings.signatureAnimation || 'All Effects')}
         </div>
 
         <div class="glass-card settings-group-card">
@@ -181,15 +194,68 @@
     const currentCorners = st.settings.cornerStyle || 'editorial';
     const currentFont = st.settings.fontPreset || 'editorial';
     const currentFx = st.settings.signatureAnimation || 'all';
+    const currentShortcuts = st.navigation?.mobileShortcuts || ['home', 'study', 'fitness', 'habits'];
 
     let bodyHtml = '';
-    if (activeSubPage === 'palettes') {
+
+    // NEW: Interactive Bottom Navigation Customizer
+    if (activeSubPage === 'nav_dock') {
+      bodyHtml = `
+        <div class="glass-card card-pad stack-md">
+          <div class="flex-between">
+            <div>
+              <strong style="font-size:1.05rem;">Bottom Navigation Dock</strong>
+              <div class="tiny-note">Choose 4 or 5 primary tabs to anchor in your bottom taskbar</div>
+            </div>
+            <span class="badge-pill">${currentShortcuts.length} / 5 Slots</span>
+          </div>
+
+          <!-- Live Dock Preview -->
+          <div class="ss-nav-preview-box">
+            <span class="tiny-note" style="margin-bottom:0.4rem;display:block;">Live Dock Preview:</span>
+            <div class="ss-nav-preview-bar">
+              ${currentShortcuts.map((id) => {
+                const t = ALL_TABS.find((x) => x.id === id) || ALL_TABS[0];
+                return `
+                  <div class="ss-nav-prev-item">
+                    ${t.icon}
+                    <span>${t.label}</span>
+                  </div>
+                `;
+              }).join('')}
+              <div class="ss-nav-prev-item" style="opacity:0.6;">
+                ${FF.Icons.more}
+                <span>More</span>
+              </div>
+            </div>
+          </div>
+
+          <strong style="margin-top:0.4rem;font-size:0.88rem;">Select Active Shortcuts:</strong>
+          <div class="grid-2">
+            ${ALL_TABS.map((tab) => {
+              const isActive = currentShortcuts.includes(tab.id);
+              return `
+                <div class="glass-subcard flex-between" style="padding:0.75rem 0.9rem;cursor:pointer;border-color:${isActive ? 'var(--gold)' : 'var(--surface-border)'};" data-dock-toggle="${tab.id}">
+                  <div class="flex-center" style="gap:0.6rem;">
+                    <span style="color:${isActive ? 'var(--gold)' : 'var(--taupe)'};">${tab.icon}</span>
+                    <strong style="font-size:0.9rem;">${tab.label}</strong>
+                  </div>
+                  <span class="check-circle ${isActive ? 'checked' : ''}" style="margin:0;">
+                    ${isActive ? FF.Icons.check : ''}
+                  </span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    } else if (activeSubPage === 'palettes') {
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
           <div class="flex-between">
             <div>
               <strong style="font-size:1.05rem;">Curated Color Palettes</strong>
-              <div class="tiny-note">Each card shows continuous shades: Background, Card Glass, Mint, Gold &amp; Ink</div>
+              <div class="tiny-note">Each strip shows: Background, Card Glass, Mint Accent, Gold &amp; Ink Text</div>
             </div>
           </div>
           <div class="palette-grid">${renderPaletteCards(COLOR_PALETTES, currentPalette)}</div>
@@ -285,7 +351,9 @@
     root.innerHTML = `
       <div class="section-header">
         <div class="flex-center">
-          <button type="button" class="btn btn-ghost btn-sm" id="set-back-btn">&larr; Back</button>
+          <button type="button" class="icon-btn" id="set-back-btn" aria-label="Go back">
+            ${FF.Icons.chevronLeft}
+          </button>
           <h2 class="section-title" style="font-size:1.35rem;">Settings</h2>
         </div>
       </div>
@@ -293,6 +361,30 @@
     `;
 
     root.querySelector('#set-back-btn')?.addEventListener('click', closeSubPage);
+
+    // Dock Customizer listeners
+    root.querySelectorAll('[data-dock-toggle]').forEach((item) => {
+      item.addEventListener('click', () => {
+        const id = item.dataset.dockToggle;
+        FF.Storage.updateState((s) => {
+          let list = s.navigation.mobileShortcuts || ['home', 'study', 'fitness', 'habits'];
+          if (list.includes(id)) {
+            if (list.length > 2) list = list.filter((x) => x !== id);
+            else FF.Utils.showToast('Keep at least 2 primary tabs.');
+          } else {
+            if (list.length < 5) list.push(id);
+            else {
+              list.shift();
+              list.push(id);
+            }
+          }
+          s.navigation.mobileShortcuts = list;
+        });
+        FF.Utils.haptic?.(8);
+        FF.Navigation.renderNavigation();
+        render();
+      });
+    });
 
     root.querySelectorAll('[data-palette-key]').forEach((btn) => btn.addEventListener('click', () => {
       FF.Storage.updateState((s) => { s.settings.palettePreset = btn.dataset.paletteKey; });
@@ -309,7 +401,7 @@
     }));
 
     root.querySelectorAll('[data-corner-key]').forEach((btn) => btn.addEventListener('click', () => {
-      FF.Storage.updateState((s) => { s.settings.cornerStyle = btn.dataset.cornerKey; });
+      FF.Storage.updateState((s) => { s.cornerStyle = btn.dataset.cornerKey; });
       applyGlassAndCornerStyle();
       FF.Utils.haptic?.(8);
       render();
