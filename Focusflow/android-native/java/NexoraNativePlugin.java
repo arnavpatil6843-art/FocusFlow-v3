@@ -1,9 +1,17 @@
 package com.nexora.app;
 
 import android.Manifest;
+import android.app.AppOpsManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import android.text.TextUtils;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -12,7 +20,9 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @CapacitorPlugin(
@@ -46,6 +56,114 @@ public class NexoraNativePlugin extends Plugin {
             pendingTaskId = null;
         }
         call.resolve(res);
+    }
+
+    @PluginMethod
+    public void getInstalledApps(PluginCall call) {
+        new Thread(() -> {
+            try {
+                Context ctx = getContext();
+                PackageManager pm = ctx.getPackageManager();
+                Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
+                mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+                List<ResolveInfo> pkgAppsList = pm.queryIntentActivities(mainIntent, 0);
+
+                Collections.sort(pkgAppsList, new ResolveInfo.DisplayNameComparator(pm));
+
+                JSArray apps = new JSArray();
+                Set<String> seen = new HashSet<>();
+                String myPkg = ctx.getPackageName();
+
+                for (ResolveInfo ri : pkgAppsList) {
+                    if (ri.activityInfo == null) continue;
+                    String pkg = ri.activityInfo.packageName;
+                    if (pkg.equals(myPkg) || seen.contains(pkg)) continue;
+                    seen.add(pkg);
+
+                    String label = ri.loadLabel(pm).toString();
+                    JSObject app = new JSObject();
+                    app.put("name", label);
+                    app.put("package", pkg);
+                    apps.put(app);
+                }
+
+                JSObject ret = new JSObject();
+                ret.put("apps", apps);
+                call.resolve(ret);
+            } catch (Exception e) {
+                call.reject("Failed to list installed apps: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void checkPermissions(PluginCall call) {
+        Context ctx = getContext();
+        boolean overlay = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            overlay = Settings.canDrawOverlays(ctx);
+        }
+        boolean usage = isUsageAccessGranted(ctx);
+        boolean accessibility = isAccessibilityServiceEnabled(ctx, NexoraAccessibilityService.class);
+
+        JSObject ret = new JSObject();
+        ret.put("overlay", overlay);
+        ret.put("usage", usage);
+        ret.put("accessibility", accessibility);
+        call.resolve(ret);
+    }
+
+    private boolean isUsageAccessGranted(Context ctx) {
+        AppOpsManager appOps = (AppOpsManager) ctx.getSystemService(Context.APP_OPS_SERVICE);
+        if (appOps == null) return false;
+        int mode = appOps.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            android.os.Process.myUid(),
+            ctx.getPackageName()
+        );
+        return mode == AppOpsManager.MODE_ALLOWED;
+    }
+
+    private boolean isAccessibilityServiceEnabled(Context ctx, Class<?> service) {
+        ComponentName expected = new ComponentName(ctx, service);
+        String enabledServices = Settings.Secure.getString(ctx.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (enabledServices == null) return false;
+        TextUtils.SimpleStringSplitter splitter = new TextUtils.SimpleStringSplitter(':');
+        splitter.setString(enabledServices);
+        while (splitter.hasNext()) {
+            ComponentName cn = ComponentName.unflattenFromString(splitter.next());
+            if (cn != null && cn.equals(expected)) return true;
+        }
+        return false;
+    }
+
+    @PluginMethod
+    public void openOverlaySettings(PluginCall call) {
+        Context ctx = getContext();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(intent);
+        }
+        call.resolve(new JSObject().put("opened", true));
+    }
+
+    @PluginMethod
+    public void openUsageSettings(PluginCall call) {
+        Context ctx = getContext();
+        Intent intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.startActivity(intent);
+        call.resolve(new JSObject().put("opened", true));
+    }
+
+    @PluginMethod
+    public void openAccessibilitySettings(PluginCall call) {
+        Context ctx = getContext();
+        Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ctx.startActivity(intent);
+        call.resolve(new JSObject().put("opened", true));
     }
 
     @PluginMethod
