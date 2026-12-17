@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0C">
-  <meta name="description" content="Nexora — Integrated personal productivity, study, fitness, habits, and wardrobe platform.">
+  <meta name="description" content="Nexora — Personal productivity, deep focus, fitness, habits, and lifestyle platform.">
   <title>Nexora</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
@@ -13,15 +13,6 @@
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body class="theme-dark">
-  <div id="welcome-splash" class="splash-overlay" aria-hidden="true">
-    <div class="splash-card glass-card">
-      <div class="splash-emblem">
-        <img src="./assets/icons/icon-512.png" alt="Nexora Emblem">
-      </div>
-      <h1 class="splash-title">Nexora</h1>
-    </div>
-  </div>
-
   <div id="setup-wizard" class="overlay-screen hidden" style="display: none !important;" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
     <div class="wizard-container glass-card">
       <div class="wizard-header">
@@ -42,9 +33,9 @@
         <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
       </div>
       <h2 id="lock-title">Nexora Locked</h2>
-      <p class="muted-text">Enter your PIN or password to unlock.</p>
+      <p class="muted-text">Enter your PIN to unlock.</p>
       <form id="app-lock-form" class="stack-sm">
-        <label class="sr-only" for="app-lock-input">PIN or Password</label>
+        <label class="sr-only" for="app-lock-input">PIN</label>
         <input type="password" id="app-lock-input" class="input-field" placeholder="Enter PIN" autocomplete="current-password" required>
         <p id="app-lock-error" class="error-text hidden"></p>
         <button type="submit" class="btn btn-primary btn-block">Unlock</button>
@@ -176,4 +167,4 @@
   <script defer src="./js/settings.js"></script>
   <script defer src="./js/app.js"></script>
 </body>
-</html>
+        </html>
