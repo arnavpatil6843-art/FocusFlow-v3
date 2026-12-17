@@ -35,7 +35,9 @@ public class NexoraBlockerService extends Service {
     private WindowManager windowManager;
     private View overlayView;
 
-    private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    private int dp(float v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
 
     private final Runnable checkLoop = new Runnable() {
         @Override
@@ -49,19 +51,24 @@ public class NexoraBlockerService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel ch = new NotificationChannel("nexora_blocker", "Nexora Shield", NotificationManager.IMPORTANCE_LOW);
-            getSystemService(NotificationManager.class).createNotificationChannel(ch);
+            NotificationChannel ch = new NotificationChannel(
+                "nexora_blocker",
+                "Nexora Shield",
+                NotificationManager.IMPORTANCE_LOW
+            );
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) nm.createNotificationChannel(ch);
         }
 
         Notification notif = new NotificationCompat.Builder(this, "nexora_blocker")
             .setContentTitle("Nexora Shield Active")
             .setContentText("Protecting your focus session")
-            .setSmallIcon(android.R.drawable.ic_secure)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setOngoing(true)
             .build();
 
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(2001, notif, 1073741824); // SPECIAL_USE bypass
+            startForeground(2001, notif, 1073741824); // FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         } else {
             startForeground(2001, notif);
         }
@@ -78,18 +85,20 @@ public class NexoraBlockerService extends Service {
         if (!sp.getBoolean("active", false)) return;
 
         Set<String> blockedTerms = sp.getStringSet("blockedPackages", new HashSet<>());
-        if (blockedTerms.isEmpty()) return;
+        if (blockedTerms == null || blockedTerms.isEmpty()) return;
 
         UsageStatsManager usm = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
         if (usm == null) return;
-        
+
         long now = System.currentTimeMillis();
         UsageEvents events = usm.queryEvents(now - 6000, now);
         String topPkg = null;
         UsageEvents.Event ev = new UsageEvents.Event();
         while (events.hasNextEvent()) {
             events.getNextEvent(ev);
-            if (ev.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) topPkg = ev.getPackageName();
+            if (ev.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) {
+                topPkg = ev.getPackageName();
+            }
         }
 
         if (topPkg == null || topPkg.equals(getPackageName())) {
@@ -117,12 +126,20 @@ public class NexoraBlockerService extends Service {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) return;
         if (overlayView != null) return;
-        
+
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         if (windowManager == null) return;
 
-        int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, type, WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
+        int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            type,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        );
         params.gravity = Gravity.CENTER;
 
         FrameLayout backdrop = new FrameLayout(this);
@@ -161,23 +178,39 @@ public class NexoraBlockerService extends Service {
         backBtn.setTextColor(Color.parseColor("#09090B"));
         backBtn.setGravity(Gravity.CENTER);
         backBtn.setPadding(dp(20), dp(15), dp(20), dp(15));
-        GradientDrawable primaryBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{ Color.parseColor("#8CE0C1"), Color.parseColor("#3A7D63") });
+        GradientDrawable primaryBg = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{ Color.parseColor("#8CE0C1"), Color.parseColor("#3A7D63") }
+        );
         primaryBg.setCornerRadius(dp(99));
         backBtn.setBackground(primaryBg);
-        backBtn.setOnClickListener(v -> { removeOverlay(); startActivity(launch); });
+        backBtn.setOnClickListener(v -> {
+            removeOverlay();
+            startActivity(launch);
+        });
 
         card.addView(title);
         card.addView(msg);
         card.addView(backBtn);
-        backdrop.addView(card, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        backdrop.addView(card, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER
+        ));
 
         overlayView = backdrop;
-        try { windowManager.addView(overlayView, params); } catch (Exception ignored) { overlayView = null; }
+        try {
+            windowManager.addView(overlayView, params);
+        } catch (Exception ignored) {
+            overlayView = null;
+        }
     }
 
     private void removeOverlay() {
         if (overlayView != null && windowManager != null) {
-            try { windowManager.removeView(overlayView); } catch (Exception ignored) {}
+            try {
+                windowManager.removeView(overlayView);
+            } catch (Exception ignored) {}
             overlayView = null;
         }
     }
@@ -191,5 +224,7 @@ public class NexoraBlockerService extends Service {
     }
 
     @Override
-    public IBinder onBind(Intent intent) { return null; }
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
 }
