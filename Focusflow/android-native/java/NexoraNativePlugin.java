@@ -168,68 +168,84 @@ public class NexoraNativePlugin extends Plugin {
 
     @PluginMethod
     public void startFocusBlocker(PluginCall call) {
-        Context ctx = getContext();
-        boolean appBlock = Boolean.TRUE.equals(call.getBoolean("appBlockingEnabled", false));
-        boolean webBlock = Boolean.TRUE.equals(call.getBoolean("websiteBlockingEnabled", false));
-        boolean strictExit = Boolean.TRUE.equals(call.getBoolean("strictExit", false));
-        String warningMessage = call.getString("warningMessage");
+        try {
+            Context ctx = getContext();
+            boolean appBlock = Boolean.TRUE.equals(call.getBoolean("appBlockingEnabled", false));
+            boolean webBlock = Boolean.TRUE.equals(call.getBoolean("websiteBlockingEnabled", false));
+            boolean strictExit = Boolean.TRUE.equals(call.getBoolean("strictExit", false));
+            String warningMessage = call.getString("warningMessage");
 
-        SharedPreferences sp = ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = sp.edit();
-        editor.putBoolean("active", true);
-        editor.putBoolean("appBlock", appBlock);
-        editor.putBoolean("webBlock", webBlock);
-        editor.putBoolean("strictExit", strictExit);
-        if (warningMessage != null && !warningMessage.isEmpty()) {
-            editor.putString("warningMessage", warningMessage);
-        }
-
-        if (appBlock) {
-            Set<String> blockedSet = new HashSet<>();
-            JSArray pkgArr = call.getArray("blockedPackages");
-            if (pkgArr != null) {
-                for (int i = 0; i < pkgArr.length(); i++) {
-                    try {
-                        blockedSet.add(pkgArr.getString(i));
-                    } catch (Exception ignored) {}
-                }
+            SharedPreferences sp = ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE);
+            SharedPreferences.Editor editor = sp.edit();
+            editor.putBoolean("active", true);
+            editor.putBoolean("appBlock", appBlock);
+            editor.putBoolean("webBlock", webBlock);
+            editor.putBoolean("strictExit", strictExit);
+            if (warningMessage != null && !warningMessage.isEmpty()) {
+                editor.putString("warningMessage", warningMessage);
             }
-            editor.putStringSet("blockedPackages", blockedSet);
 
-            Intent svc = new Intent(ctx, NexoraBlockerService.class);
-            ContextCompat.startForegroundService(ctx, svc);
-        }
-
-        if (webBlock) {
-            Set<String> webSet = new HashSet<>();
-            JSArray webArr = call.getArray("blockedWebsites");
-            if (webArr != null) {
-                for (int i = 0; i < webArr.length(); i++) {
-                    try {
-                        webSet.add(webArr.getString(i));
-                    } catch (Exception ignored) {}
+            if (appBlock) {
+                Set<String> blockedSet = new HashSet<>();
+                JSArray pkgArr = call.getArray("blockedPackages");
+                if (pkgArr != null) {
+                    for (int i = 0; i < pkgArr.length(); i++) {
+                        try {
+                            blockedSet.add(pkgArr.getString(i));
+                        } catch (Exception ignored) {}
+                    }
                 }
+                editor.putStringSet("blockedPackages", blockedSet);
+
+                try {
+                    Intent svc = new Intent(ctx, NexoraBlockerService.class);
+                    ContextCompat.startForegroundService(ctx, svc);
+                } catch (Throwable ignored) {}
             }
-            editor.putStringSet("blockedWebsites", webSet);
 
-            Intent vpn = new Intent(ctx, NexoraVpnService.class);
-            ContextCompat.startForegroundService(ctx, vpn);
+            if (webBlock) {
+                Set<String> webSet = new HashSet<>();
+                JSArray webArr = call.getArray("blockedWebsites");
+                if (webArr != null) {
+                    for (int i = 0; i < webArr.length(); i++) {
+                        try {
+                            webSet.add(webArr.getString(i));
+                        } catch (Exception ignored) {}
+                    }
+                }
+                editor.putStringSet("blockedWebsites", webSet);
+
+                try {
+                    Intent vpn = new Intent(ctx, NexoraVpnService.class);
+                    ContextCompat.startForegroundService(ctx, vpn);
+                } catch (Throwable ignored) {}
+            }
+
+            editor.apply();
+            call.resolve(new JSObject().put("started", true));
+        } catch (Throwable e) {
+            call.reject("Could not start shield: " + e.getMessage());
         }
-
-        editor.apply();
-        call.resolve(new JSObject().put("started", true));
     }
 
     @PluginMethod
     public void stopFocusBlocker(PluginCall call) {
-        Context ctx = getContext();
-        SharedPreferences sp = ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE);
-        sp.edit().putBoolean("active", false).apply();
+        try {
+            Context ctx = getContext();
+            SharedPreferences sp = ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE);
+            sp.edit().putBoolean("active", false).apply();
 
-        ctx.stopService(new Intent(ctx, NexoraBlockerService.class));
-        Intent stopVpn = new Intent(ctx, NexoraVpnService.class);
-        stopVpn.setAction(NexoraVpnService.ACTION_STOP);
-        ctx.startService(stopVpn);
-        call.resolve(new JSObject().put("stopped", true));
+            try {
+                ctx.stopService(new Intent(ctx, NexoraBlockerService.class));
+            } catch (Throwable ignored) {}
+
+            try {
+                ctx.stopService(new Intent(ctx, NexoraVpnService.class));
+            } catch (Throwable ignored) {}
+
+            call.resolve(new JSObject().put("stopped", true));
+        } catch (Throwable e) {
+            call.reject("Could not stop shield: " + e.getMessage());
+        }
     }
 }
