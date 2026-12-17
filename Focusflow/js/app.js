@@ -46,7 +46,7 @@
   const WIDGET_LIBRARY_TEMPLATES = [
     { key: 'focus_hub', type: 'focus_hub', title: 'Daily Focus Hub', desc: 'Screen time + Study meter + Next 2 tasks', size: 'medium', config: {} },
     { key: 'daily_score', type: 'daily_score', title: 'Daily Progress Score', desc: '0–100 score + 3 visual rings', size: 'medium', config: {} },
-    { key: 'tt_today', type: 'timetable', title: "Today's Timetable", desc: 'Tasks with completion toggles', size: 'medium', config: { filter: 'today', hideCompleted: false, showNotes: false, showPriority: true, maxItems: 5 } },
+    { key: 'tt_today', type: 'timetable', title: "Today's Timetable", desc: 'Tasks with completion toggles', size: 'medium', config: { filter: 'today' } },
     { key: 'next_task', type: 'next_task', title: 'Next Upcoming Task', desc: 'Quick complete & focus launch', size: 'small', config: {} },
     { key: 'study', type: 'study', title: 'Study Dial', desc: 'Circular progress dial & timer status', size: 'small', config: {} },
     { key: 'fitness', type: 'fitness', title: 'Fitness & Recovery', desc: '7-day visual movement dots', size: 'small', config: {} },
@@ -89,23 +89,6 @@
       });
     }
     ambientRaf = requestAnimationFrame(frame);
-  }
-
-  function wireTouchAura() {
-    document.addEventListener('pointerdown', (e) => {
-      const btn = e.target.closest('.btn, .icon-btn, .chip-btn, .mobile-nav-btn, .glass-card, .palette-swatch-card, .fitness-day-card');
-      if (!btn) return;
-      const rect = btn.getBoundingClientRect();
-      const aura = document.createElement('span');
-      aura.className = 'touch-aura';
-      const size = Math.max(rect.width, rect.height) * 1.8;
-      aura.style.width = `${size}px`;
-      aura.style.height = `${size}px`;
-      aura.style.left = `${e.clientX - rect.left - size / 2}px`;
-      aura.style.top = `${e.clientY - rect.top - size / 2}px`;
-      btn.appendChild(aura);
-      setTimeout(() => aura.remove(), 480);
-    }, { passive: true });
   }
 
   function renderHeader() {
@@ -253,10 +236,6 @@
             <div class="progress-track"><div class="progress-fill" data-device-screen-progress style="width:${Math.min(100, Math.round((shownMins / 240) * 100))}%;"></div></div>
           </div>`;
       }
-      case 'consistency': {
-        const bars = Array.from({ length: 7 }, (_, i) => { const d = FF.Utils.addDays(today, i - 6), mins = (st.study.sessions || []).filter((s) => s.date === d).reduce((a, b) => a + b.durationMinutes, 0), h = Math.max(8, Math.min(46, Math.round((mins / Math.max(60, st.study.dailyTargetMinutes)) * 46))); return `<rect x="${i * 22 + 4}" y="${50 - h}" width="14" height="${h}" rx="4" fill="${mins >= st.study.dailyTargetMinutes ? 'var(--gold)' : 'var(--olive)'}" opacity="${mins > 0 ? '0.92' : '0.28'}"/>`; }).join('');
-        return `<div class="stack-sm"><svg viewBox="0 0 158 54" width="100%" height="58">${bars}</svg><div class="flex-between tiny-note"><span>7-day momentum</span><button type="button" class="btn btn-ghost btn-sm" data-go="analytics">Insights</button></div></div>`;
-      }
       default: return '';
     }
   }
@@ -272,7 +251,7 @@
         const clearMarks = () => root.querySelectorAll('.widget-drop-target').forEach((el) => el.classList.remove('widget-drop-target'));
 
         function onMove(e) {
-          if (!moving && Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+          if (!moving && Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
             moving = true;
             ghost = card.cloneNode(true);
             ghost.classList.add('widget-drag-ghost');
@@ -334,17 +313,32 @@
       });
     });
 
+    // LONG PRESS TO EDIT WITH TOUCHSCREEN JITTER TOLERANCE (12px)
     root.querySelectorAll('[data-widget-id]').forEach((card) => {
       let pressTimer = null;
+      let startX = 0, startY = 0;
+
       card.addEventListener('pointerdown', (ev) => {
         if (homeEditMode || ev.target.closest('button, input, select, a, [data-widget-resize], [data-widget-drag]')) return;
+        startX = ev.clientX;
+        startY = ev.clientY;
         pressTimer = setTimeout(() => {
-          FF.Utils.haptic?.(16);
+          FF.Utils.haptic?.(18);
           homeEditMode = true;
           renderHome();
-        }, 450);
+        }, 460);
       });
-      const cancelPress = () => clearTimeout(pressTimer);
+
+      const cancelPress = (e) => {
+        if (e.type === 'pointermove') {
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+            clearTimeout(pressTimer);
+          }
+        } else {
+          clearTimeout(pressTimer);
+        }
+      };
+
       card.addEventListener('pointerup', cancelPress);
       card.addEventListener('pointercancel', cancelPress);
       card.addEventListener('pointermove', cancelPress);
@@ -360,7 +354,12 @@
 
       root.innerHTML = `
         <div class="section-header">
-          <h2 class="section-title">Home</h2>
+          <div class="flex-center">
+            <h2 class="section-title">Home</h2>
+            <button type="button" class="icon-btn" style="border:none;background:transparent;" id="home-edit-toggle-btn" title="Edit Widgets" aria-label="Edit Widgets">
+              ${FF.Icons.edit}
+            </button>
+          </div>
           ${homeEditMode ? '<button type="button" class="btn btn-primary btn-sm" id="home-edit-done">Done Editing</button>' : ''}
         </div>
         <div class="widget-grid ${homeEditMode ? 'home-editing' : ''}">
@@ -368,19 +367,24 @@
             <div class="glass-card widget-card widget-${w.size || 'small'} ${w.tall ? 'widget-tall' : ''}" data-widget-id="${w.id}" data-widget-size="${w.size || 'small'}" data-widget-tall="${Boolean(w.tall)}">
               <div class="widget-head">
                 <div class="widget-title-wrap">
-                  <span class="widget-drag-handle" data-widget-drag="${w.id}">&#8942;&#8942;</span>
+                  <span class="widget-drag-handle" data-widget-drag="${w.id}">${FF.Icons.dragDots}</span>
                   <span class="widget-title">${FF.Utils.escapeHtml(w.title)}</span>
                 </div>
                 <div class="widget-edit-controls">
-                  <button type="button" class="widget-remove-badge" data-w-hide="${w.id}">&times;</button>
+                  <button type="button" class="widget-remove-badge" data-w-hide="${w.id}">${FF.Icons.close}</button>
                 </div>
               </div>
               ${renderWidgetBody(w, score, today)}
-              <div class="widget-resize-handle" data-widget-resize="${w.id}">&#8690;</div>
+              <div class="widget-resize-handle" data-widget-resize="${w.id}">${FF.Icons.resizeGrip}</div>
             </div>
           `).join('')}
         </div>
       `;
+
+      root.querySelector('#home-edit-toggle-btn')?.addEventListener('click', () => {
+        homeEditMode = !homeEditMode;
+        renderHome();
+      });
 
       root.querySelector('#home-edit-done')?.addEventListener('click', () => {
         homeEditMode = false;
@@ -474,7 +478,6 @@
   function init() {
     renderHeader();
     FF.Navigation.renderNavigation();
-    wireTouchAura();
     syncAmbientCanvas();
 
     document.getElementById('modal-close-btn')?.addEventListener('click', FF.Utils.closeModal);
