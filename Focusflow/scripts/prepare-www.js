@@ -45,12 +45,28 @@ if (fs.existsSync(wwwJs)) {
   }
 }
 
-// 3. Inject new logo into Android Native launcher directories
+// 3. Configure Android native directories and fix adaptive launcher background
 const androidMain = path.join(root, 'android', 'app', 'src', 'main');
 if (fs.existsSync(androidMain)) {
   const iconSource = path.join(root, 'assets', 'icons', 'icon-512.png');
   const icon192Source = path.join(root, 'assets', 'icons', 'icon-192.png');
   const masterIcon = fs.existsSync(iconSource) ? iconSource : (fs.existsSync(icon192Source) ? icon192Source : null);
+
+  // FIX ANDROID APP DRAWER WHITE BACKGROUND: Force launcher background to Obsidian Black (#0A0A0C)
+  const valuesDir = path.join(androidMain, 'res', 'values');
+  if (fs.existsSync(valuesDir)) {
+    const bgFile = path.join(valuesDir, 'ic_launcher_background.xml');
+    const bgXml = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0A0A0C</color>\n</resources>';
+    fs.writeFileSync(bgFile, bgXml, 'utf8');
+
+    // Also update colors.xml if present
+    const colorsFile = path.join(valuesDir, 'colors.xml');
+    if (fs.existsSync(colorsFile)) {
+      let colors = fs.readFileSync(colorsFile, 'utf8');
+      colors = colors.replace(/<color name="ic_launcher_background">[^<]+<\/color>/, '<color name="ic_launcher_background">#0A0A0C</color>');
+      fs.writeFileSync(colorsFile, colors, 'utf8');
+    }
+  }
 
   if (masterIcon) {
     const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
@@ -85,7 +101,6 @@ if (fs.existsSync(androidMain)) {
     fs.copyFileSync(manifestSrc, path.join(androidMain, 'AndroidManifest.xml'));
   }
 
-  const valuesDir = path.join(androidMain, 'res', 'values');
   if (fs.existsSync(valuesDir)) {
     const stringsFile = path.join(valuesDir, 'strings.xml');
     let content = fs.existsSync(stringsFile)
@@ -108,4 +123,4 @@ if (fs.existsSync(androidMain)) {
   }
 }
 
-console.log('Nexora www assets and native launcher icons updated.');
+console.log('Nexora www assets, dark icon background, and native files prepared.');
