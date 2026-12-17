@@ -58,7 +58,7 @@ jobs:
             cp android-native/strings.xml android/app/src/main/res/values/strings.xml
           fi
 
-          # Eliminate duplicate vector resources so PNG icon is used exclusively
+          # Eliminate duplicate vector resources
           find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
 
       - name: Patch Gradle dependencies
@@ -68,10 +68,20 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Re-apply new Gold Icon over native folders
+      - name: Force Final Gold Icon into Native APK Folders
         run: |
           node scripts/prepare-www.js
           find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
+
+          # Explicitly copy the master icon directly to all native mipmap destinations
+          mkdir -p android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp assets/icons/icon-512.png android/app/src/main/res/mipmap-$d/ic_launcher.png 2>/dev/null || true
+            cp assets/icons/icon-512.png android/app/src/main/res/mipmap-$d/ic_launcher_round.png 2>/dev/null || true
+            cp assets/icons/icon-512.png android/app/src/main/res/mipmap-$d/ic_launcher_foreground.png 2>/dev/null || true
+          done
+
+          # Verify launcher resources
           test -f android/app/src/main/res/drawable/ff_icon_fg.xml
           echo "Nexora Gold Launcher resources verified."
 
