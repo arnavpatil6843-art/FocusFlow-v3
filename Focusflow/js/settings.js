@@ -125,10 +125,45 @@
     const b = document.body;
     const isDark = b.classList.contains('theme-dark');
 
-    // Dynamic Glass Blur & Transparency
-    let blur = '16px';
-    if (g === 'crystal') blur = '6px';
-    else if (g === 'velvet') blur = '28px';
+    // Dynamic Glass Blur & Transparency.
+    // Keep enough transparency for the backdrop to remain visible in Android WebView.
+    let blur = '20px';
+    let darkGlass = 0.48;
+    let lightGlass = 0.52;
+    let darkStrong = 0.78;
+    let lightStrong = 0.82;
+    let darkSub = 0.38;
+    let lightSub = 0.44;
+    let darkInput = 0.58;
+    let lightInput = 0.64;
+
+    if (g === 'crystal') {
+      blur = '10px';
+      darkGlass = 0.28; lightGlass = 0.32;
+      darkStrong = 0.62; lightStrong = 0.68;
+      darkSub = 0.22; lightSub = 0.28;
+      darkInput = 0.42; lightInput = 0.48;
+    } else if (g === 'velvet') {
+      blur = '30px';
+      darkGlass = 0.68; lightGlass = 0.72;
+      darkStrong = 0.88; lightStrong = 0.90;
+      darkSub = 0.58; lightSub = 0.62;
+      darkInput = 0.76; lightInput = 0.80;
+    }
+
+    const creamRgb = hexToRgbStr(getComputedStyle(b).getPropertyValue('--cream').trim() || '#141416');
+    const goldRgb = hexToRgbStr(getComputedStyle(b).getPropertyValue('--gold').trim() || '#D4C4A8');
+    const taupeRgb = hexToRgbStr(getComputedStyle(b).getPropertyValue('--taupe').trim() || '#A89F91');
+
+    [document.documentElement.style, b.style].forEach((s) => {
+      s.setProperty('--glass-blur', blur);
+      s.setProperty('--glass-bg', isDark ? `rgba(${creamRgb}, ${darkGlass})` : `rgba(${creamRgb}, ${lightGlass})`);
+      s.setProperty('--glass-bg-strong', isDark ? `rgba(${creamRgb}, ${darkStrong})` : `rgba(${creamRgb}, ${lightStrong})`);
+      s.setProperty('--surface-sub', isDark ? `rgba(${creamRgb}, ${darkSub})` : `rgba(${creamRgb}, ${lightSub})`);
+      s.setProperty('--surface-input', isDark ? `rgba(${creamRgb}, ${darkInput})` : `rgba(${creamRgb}, ${lightInput})`);
+      s.setProperty('--glass-border', `rgba(${goldRgb}, ${isDark ? 0.28 : 0.38})`);
+      s.setProperty('--surface-border', `rgba(${isDark ? goldRgb : taupeRgb}, ${isDark ? 0.20 : 0.26})`);
+    });
 
     // Dynamic Corner Radii
     let rSm = '12px', rMd = '18px', rLg = '26px', rPill = '999px';
@@ -139,7 +174,6 @@
     }
 
     [document.documentElement.style, b.style].forEach((s) => {
-      s.setProperty('--glass-blur', blur);
       s.setProperty('--radius-sm', rSm);
       s.setProperty('--radius-md', rMd);
       s.setProperty('--radius-lg', rLg);
