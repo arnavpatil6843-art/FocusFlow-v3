@@ -519,7 +519,7 @@
         notificationsMaster: true, browserNotificationsEnabled: false,
         dashboardNotifications: { timetable: true, study: true, fitness: true, habits: true, system: true },
         smartTiming: true, immediateMissedAlerts: true, streakAlerts: true, adaptiveRecommendations: true,
-        appLockEnabled: false, appLockHash: '', biometricLockEnabled: false, recentAppSecurity: false,
+        appLockEnabled: false, appLockHash: '', userManuallyEnabledLock: false, biometricLockEnabled: false, recentAppSecurity: false,
         autoBackupFrequency: 'daily', lastAutoBackupDate: ''
       },
       diagnostics: { errors: [], lastIntegrityCheck: null },
@@ -564,12 +564,11 @@
 
       cachedState = deepMerge(defaults, JSON.parse(raw));
 
-      // AUTO-PURGE RESIDUAL LOCK TRAP:
-      // If the app was not explicitly locked in Nexora, force appLockEnabled = false
-      if (!localStorage.getItem('nx_lock_cleared_v2')) {
-        localStorage.setItem('nx_lock_cleared_v2', 'true');
+      // GUARANTEE: NEVER lock on first start or unless manually turned on in Settings
+      if (!cachedState.setupCompleted || cachedState.settings.userManuallyEnabledLock !== true) {
         cachedState.settings.appLockEnabled = false;
         cachedState.settings.appLockHash = '';
+        cachedState.settings.userManuallyEnabledLock = false;
         saveState(cachedState, true);
       }
 
