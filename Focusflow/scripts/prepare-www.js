@@ -45,7 +45,7 @@ if (fs.existsSync(wwwJs)) {
   }
 }
 
-// 3. Auto-detect master Gold Icon
+// 3. Auto-detect master Gold Emblem (supports hyphenated and non-hyphenated)
 const possibleIconNames = [
   'icon512.png', 'icon-512.png', 'icon192.png', 'icon-192.png',
   'icon512.jpg', 'icon-512.jpg', 'icon.png', 'logo.png'
@@ -61,9 +61,26 @@ for (const name of possibleIconNames) {
   }
 }
 
-// 4. Overwrite Android native mipmap folders
+if (masterIcon) {
+  console.log(`[Icon Detector] Using master gold icon: ${masterIcon}`);
+  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon-512.png'));
+  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon-192.png'));
+  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon512.png'));
+  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon192.png'));
+
+  const wwwIconsDir = path.join(www, 'assets', 'icons');
+  if (fs.existsSync(wwwIconsDir)) {
+    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon-512.png'));
+    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon-192.png'));
+    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon512.png'));
+    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon192.png'));
+  }
+}
+
+// 4. Configure Android native directories and generate 16% Inset for Adaptive Icons
 const androidMain = path.join(root, 'android', 'app', 'src', 'main');
 if (fs.existsSync(androidMain)) {
+  // Purge duplicate raw vector XML files
   const xmlLocations = [
     path.join(androidMain, 'res', 'drawable', 'ic_launcher_foreground.xml'),
     path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml')
@@ -72,6 +89,7 @@ if (fs.existsSync(androidMain)) {
     if (fs.existsSync(f)) fs.rmSync(f, { force: true });
   });
 
+  // Set background to Champagne Gold (#C5A57E)
   const valuesDir = path.join(androidMain, 'res', 'values');
   if (fs.existsSync(valuesDir)) {
     const bgFile = path.join(valuesDir, 'ic_launcher_background.xml');
@@ -85,6 +103,22 @@ if (fs.existsSync(androidMain)) {
     }
   }
 
+  // Create an Inset Drawable (16% padding): Prevents Android Launcher from zooming/cropping outer icons
+  const drawableDir = path.join(androidMain, 'res', 'drawable');
+  if (fs.existsSync(drawableDir)) {
+    const insetXml = '<?xml version="1.0" encoding="utf-8"?>\n<inset xmlns:android="http://schemas.android.com/apk/res/android"\n    android:drawable="@mipmap/ic_launcher_foreground"\n    android:inset="16%" />\n';
+    fs.writeFileSync(path.join(drawableDir, 'ic_launcher_foreground_inset.xml'), insetXml, 'utf8');
+  }
+
+  // Update Adaptive Icon XML to use the un-zoomed inset drawable
+  const anyDpiDir = path.join(androidMain, 'res', 'mipmap-anydpi-v26');
+  if (fs.existsSync(anyDpiDir)) {
+    const adaptiveXml = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@drawable/ic_launcher_foreground_inset"/>\n</adaptive-icon>\n';
+    fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
+    fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
+  }
+
+  // Copy PNG to all mipmap resolution buckets
   if (masterIcon) {
     const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
     mipmapDirs.forEach((dirName) => {
@@ -96,7 +130,6 @@ if (fs.existsSync(androidMain)) {
       }
     });
 
-    const drawableDir = path.join(androidMain, 'res', 'drawable');
     if (fs.existsSync(drawableDir)) {
       fs.copyFileSync(masterIcon, path.join(drawableDir, 'ic_launcher_foreground.png'));
     }
@@ -137,4 +170,4 @@ if (fs.existsSync(androidMain)) {
   }
 }
 
-console.log('Nexora www assets and #C5A57E adaptive icon background prepared.');
+console.log('Nexora www assets and un-zoomed 16% inset icon prepared.');
