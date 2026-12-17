@@ -530,11 +530,12 @@
     document.getElementById('header-hub-btn')?.addEventListener('click', FF.Navigation.openCommandCentre);
     document.getElementById('header-profile-btn')?.addEventListener('click', () => { FF.Settings?.openSubPage?.('profile'); FF.Navigation.goTo('settings'); });
 
-    // Permanent Reset Lock handler
+    // EMERGENCY RESET LOCK: Always active
     document.getElementById('app-lock-reset-btn')?.addEventListener('click', () => {
       FF.Storage.updateState((s) => {
         s.settings.appLockEnabled = false;
         s.settings.appLockHash = '';
+        s.settings.userManuallyEnabledLock = false;
         s.settings.biometricLockEnabled = false;
       });
       document.getElementById('app-lock-overlay')?.classList.add('hidden');
@@ -573,16 +574,29 @@
       }
     }, 60000);
 
+    // CRITICAL: NEVER lock unless user completed onboarding AND manually enabled it in settings
+    const shouldLock = Boolean(
+      st.setupCompleted &&
+      st.settings?.userManuallyEnabledLock === true &&
+      st.settings?.appLockEnabled &&
+      st.settings?.appLockHash
+    );
+
     if (st.deactivated) {
       document.getElementById('deactivated-overlay')?.classList.remove('hidden');
-    } else if (st.settings?.appLockEnabled && st.settings?.appLockHash) {
+    } else if (shouldLock) {
       showLockOverlay();
     } else {
       document.getElementById('app-lock-overlay')?.classList.add('hidden');
     }
 
-    if (!st.setupCompleted) openSetupWizard();
-    else { FF.Navigation.goTo('home'); handleColdStartLaunchIntent(); }
+    if (!st.setupCompleted) {
+      document.getElementById('app-lock-overlay')?.classList.add('hidden');
+      openSetupWizard();
+    } else {
+      FF.Navigation.goTo('home');
+      handleColdStartLaunchIntent();
+    }
   }
 
   document.addEventListener('DOMContentLoaded', init);
