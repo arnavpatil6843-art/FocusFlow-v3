@@ -7,9 +7,9 @@
         android:shortcutShortLabel="@string/shortcut_add_task">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.focusflow.app"
-            android:targetClass="com.focusflow.app.MainActivity">
-            <extra android:name="ffAction" android:value="add_task" />
+            android:targetPackage="com.nexora.app"
+            android:targetClass="com.nexora.app.MainActivity">
+            <extra android:name="nxAction" android:value="add_task" />
         </intent>
     </shortcut>
     <shortcut
@@ -19,9 +19,9 @@
         android:shortcutShortLabel="@string/shortcut_start_focus">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.focusflow.app"
-            android:targetClass="com.focusflow.app.MainActivity">
-            <extra android:name="ffAction" android:value="start_focus" />
+            android:targetPackage="com.nexora.app"
+            android:targetClass="com.nexora.app.MainActivity">
+            <extra android:name="nxAction" android:value="start_focus" />
         </intent>
     </shortcut>
     <shortcut
@@ -31,9 +31,9 @@
         android:shortcutShortLabel="@string/shortcut_log_workout">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.focusflow.app"
-            android:targetClass="com.focusflow.app.MainActivity">
-            <extra android:name="ffAction" android:value="log_workout" />
+            android:targetPackage="com.nexora.app"
+            android:targetClass="com.nexora.app.MainActivity">
+            <extra android:name="nxAction" android:value="log_workout" />
         </intent>
     </shortcut>
     <shortcut
@@ -43,9 +43,9 @@
         android:shortcutShortLabel="@string/shortcut_open_style">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.focusflow.app"
-            android:targetClass="com.focusflow.app.MainActivity">
-            <extra android:name="ffAction" android:value="open_style" />
+            android:targetPackage="com.nexora.app"
+            android:targetClass="com.nexora.app.MainActivity">
+            <extra android:name="nxAction" android:value="open_style" />
         </intent>
     </shortcut>
 </shortcuts>
