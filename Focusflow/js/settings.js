@@ -15,15 +15,15 @@
 
   const COLOR_PALETTES = [
     { id: 'obsidian-champagne', mode: 'dark', name: '1. Obsidian & Champagne', cream: '#0A0A0C', beige: '#141416', sage: '#8CE0C1', olive: '#55A88B', taupe: '#A89F91', gold: '#D4C4A8', ink: '#F2F2F2', inkSoft: '#D4D4D8' },
-    { id: 'pearl-glass', mode: 'light', name: '2. Pearl Glass', cream: '#F3EDE2', beige: '#E5D8C5', sage: '#B7C5AA', olive: '#8E9B80', taupe: '#76685A', gold: '#C5A46D', ink: '#352E28', inkSoft: '#64584C' },
-    { id: 'emerald-velvet', mode: 'dark', name: '3. Emerald Velvet', cream: '#0A1410', beige: '#122019', sage: '#6FA189', olive: '#8CE0C1', taupe: '#A6C2B6', gold: '#D4C4A8', ink: '#EDF5F1', inkSoft: '#BDD1C7' },
-    { id: 'matcha-cream', mode: 'light', name: '4. Matcha Cream', cream: '#F4F5EC', beige: '#E4E8D5', sage: '#C4D3B0', olive: '#7E9A68', taupe: '#5C6B4E', gold: '#8DA65E', ink: '#2F3329', inkSoft: '#545B49' },
-    { id: 'sapphire-dusk', mode: 'dark', name: '5. Sapphire Dusk', cream: '#0B1019', beige: '#141B2B', sage: '#5D7499', olive: '#8BA8D9', taupe: '#A9B9D1', gold: '#D4C4A8', ink: '#EEF2FA', inkSoft: '#C0CCE0' },
-    { id: 'rose-quartz', mode: 'light', name: '6. Rose Quartz Silk', cream: '#FBF1F1', beige: '#F0DDE0', sage: '#E8C5C8', olive: '#B5838D', taupe: '#7A5C61', gold: '#C4838A', ink: '#3B282C', inkSoft: '#6B4F55' },
-    { id: 'plum-noir', mode: 'dark', name: '7. Plum Noir', cream: '#150E14', beige: '#241722', sage: '#8A637D', olive: '#C98FA8', taupe: '#C7B0BF', gold: '#D4C4A8', ink: '#F7EEF4', inkSoft: '#D1BDC9' },
-    { id: 'sea-glass', mode: 'light', name: '8. Coastal Sea Glass', cream: '#EEF5F4', beige: '#DCE9E6', sage: '#B8D4CE', olive: '#5B8A87', taupe: '#5A706F', gold: '#689A94', ink: '#253738', inkSoft: '#4B6364' },
-    { id: 'nordic-slate', mode: 'dark', name: '9. Nordic Slate', cream: '#0E1318', beige: '#172028', sage: '#647C8F', olive: '#89ADC9', taupe: '#ACBCCA', gold: '#D4C4A8', ink: '#EEF3F7', inkSoft: '#BECAD5' },
-    { id: 'terracotta-night', mode: 'dark', name: '10. Terracotta Night', cream: '#170F0D', beige: '#261915', sage: '#9C6A58', olive: '#D48B6A', taupe: '#CCB0A5', gold: '#D4C4A8', ink: '#F7EDE9', inkSoft: '#D1BEB7' }
+    { id: 'pearl-glass', mode: 'light', name: '2. Pearl Glass', cream: '#F5EFE6', beige: '#E8DFD1', sage: '#9EB894', olive: '#738C69', taupe: '#76685A', gold: '#C5A46D', ink: '#24201D', inkSoft: '#5A5048' },
+    { id: 'emerald-velvet', mode: 'dark', name: '3. Emerald Velvet', cream: '#08140F', beige: '#10221A', sage: '#79B89A', olive: '#529474', taupe: '#A6C2B6', gold: '#D4C4A8', ink: '#EDF5F1', inkSoft: '#BDD1C7' },
+    { id: 'matcha-cream', mode: 'light', name: '4. Matcha Cream', cream: '#F3F5EA', beige: '#E3E8D3', sage: '#8FA87B', olive: '#678252', taupe: '#5C6B4E', gold: '#8DA65E', ink: '#1F241A', inkSoft: '#4F5744' },
+    { id: 'sapphire-dusk', mode: 'dark', name: '5. Sapphire Dusk', cream: '#09101A', beige: '#121D2E', sage: '#82A3D9', olive: '#567AB5', taupe: '#A9B9D1', gold: '#D4C4A8', ink: '#EEF2FA', inkSoft: '#C0CCE0' },
+    { id: 'rose-quartz', mode: 'light', name: '6. Rose Quartz Silk', cream: '#FAF0F0', beige: '#EEDCDC', sage: '#C97D87', olive: '#A85A65', taupe: '#7A5C61', gold: '#C4838A', ink: '#2B1B1E', inkSoft: '#61474B' },
+    { id: 'plum-noir', mode: 'dark', name: '7. Plum Noir', cream: '#150D14', beige: '#241522', sage: '#B87A9F', olive: '#8C4F75', taupe: '#C7B0BF', gold: '#D4C4A8', ink: '#F7EEF4', inkSoft: '#D1BDC9' },
+    { id: 'sea-glass', mode: 'light', name: '8. Coastal Sea Glass', cream: '#ECF4F3', beige: '#D8E8E5', sage: '#6A9E9A', olive: '#4D7D79', taupe: '#5A706F', gold: '#689A94', ink: '#182626', inkSoft: '#425756' },
+    { id: 'nordic-slate', mode: 'dark', name: '9. Nordic Slate', cream: '#0D1318', beige: '#16212B', sage: '#779BB3', olive: '#4F758F', taupe: '#ACBCCA', gold: '#D4C4A8', ink: '#EEF3F7', inkSoft: '#BECAD5' },
+    { id: 'terracotta-night', mode: 'dark', name: '10. Terracotta Night', cream: '#170E0C', beige: '#261613', sage: '#C97255', olive: '#9E4E35', taupe: '#CCB0A5', gold: '#D4C4A8', ink: '#F7EDE9', inkSoft: '#D1BEB7' }
   ];
 
   const GLASS_STYLES = [
@@ -34,7 +34,7 @@
 
   const CORNER_STYLES = [
     { id: 'editorial', name: 'Editorial Rounded', desc: 'Balanced organic curves' },
-    { id: 'pill', name: 'Soft Pill', desc: 'Flowing continuous pebble curves' },
+    { id: 'pill', name: 'Soft Pill', desc: 'Continuous flowing curves' },
     { id: 'studio', name: 'Crisp Studio', desc: 'Architectural modern lines' }
   ];
 
@@ -70,6 +70,7 @@
 
     b.classList.toggle('theme-dark', isDark);
 
+    // Update ALL dynamic variables across root and body
     [document.documentElement.style, b.style].forEach((s) => {
       s.setProperty('--cream', pal.cream);
       s.setProperty('--beige', pal.beige);
@@ -82,11 +83,34 @@
       s.setProperty('--cream-rgb', hexToRgbStr(pal.cream));
       s.setProperty('--gold-rgb', hexToRgbStr(pal.gold));
       s.setProperty('--olive-rgb', hexToRgbStr(pal.olive));
+      s.setProperty('--taupe-rgb', hexToRgbStr(pal.taupe));
+
+      if (isDark) {
+        s.setProperty('--glass-bg', 'rgba(18, 18, 22, 0.85)');
+        s.setProperty('--glass-bg-strong', 'rgba(12, 12, 14, 0.97)');
+        s.setProperty('--glass-border', `rgba(${hexToRgbStr(pal.gold)}, 0.22)`);
+        s.setProperty('--glass-shadow', '0 14px 40px rgba(0, 0, 0, 0.70)');
+        s.setProperty('--surface-sub', 'rgba(28, 28, 34, 0.72)');
+        s.setProperty('--surface-sub-hover', 'rgba(42, 42, 50, 0.90)');
+        s.setProperty('--surface-active', `rgba(${hexToRgbStr(pal.gold)}, 0.20)`);
+        s.setProperty('--surface-input', 'rgba(22, 22, 26, 0.94)');
+        s.setProperty('--surface-border', `rgba(${hexToRgbStr(pal.gold)}, 0.18)`);
+      } else {
+        s.setProperty('--glass-bg', 'rgba(255, 252, 246, 0.86)');
+        s.setProperty('--glass-bg-strong', 'rgba(255, 253, 249, 0.97)');
+        s.setProperty('--glass-border', `rgba(${hexToRgbStr(pal.gold)}, 0.32)`);
+        s.setProperty('--glass-shadow', `0 10px 30px rgba(${hexToRgbStr(pal.taupe)}, 0.12)`);
+        s.setProperty('--surface-sub', 'rgba(255, 253, 249, 0.72)');
+        s.setProperty('--surface-sub-hover', 'rgba(242, 236, 225, 0.94)');
+        s.setProperty('--surface-active', `rgba(${hexToRgbStr(pal.gold)}, 0.22)`);
+        s.setProperty('--surface-input', 'rgba(255, 255, 255, 0.95)');
+        s.setProperty('--surface-border', `rgba(${hexToRgbStr(pal.taupe)}, 0.22)`);
+      }
     });
 
     b.style.backgroundColor = pal.cream;
 
-    // Apply active glass styling based on dark/light
+    // Reapply glass blur & corner settings over new palette
     applyGlassAndCornerStyle();
 
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -101,48 +125,21 @@
     const b = document.body;
     const isDark = b.classList.contains('theme-dark');
 
-    b.classList.toggle('glass-crystal', g === 'crystal');
-    b.classList.toggle('glass-velvet', g === 'velvet');
-    b.classList.toggle('corners-pill', c === 'pill');
-    b.classList.toggle('corners-studio', c === 'studio');
-
     // Dynamic Glass Blur & Transparency
     let blur = '16px';
-    let glassBg = isDark ? 'rgba(15, 15, 18, 0.85)' : 'rgba(255, 252, 246, 0.85)';
-    let surfaceSub = isDark ? 'rgba(25, 25, 28, 0.72)' : 'rgba(255, 253, 249, 0.70)';
-    let surfaceInput = isDark ? 'rgba(20, 20, 22, 0.94)' : 'rgba(255, 254, 251, 0.94)';
-
-    if (g === 'crystal') {
-      blur = '6px';
-      glassBg = isDark ? 'rgba(15, 15, 18, 0.42)' : 'rgba(255, 252, 246, 0.48)';
-      surfaceSub = isDark ? 'rgba(25, 25, 28, 0.38)' : 'rgba(255, 253, 249, 0.40)';
-      surfaceInput = isDark ? 'rgba(20, 20, 22, 0.55)' : 'rgba(255, 254, 251, 0.60)';
-    } else if (g === 'velvet') {
-      blur = '26px';
-      glassBg = isDark ? 'rgba(12, 12, 14, 0.96)' : 'rgba(250, 246, 238, 0.96)';
-      surfaceSub = isDark ? 'rgba(22, 22, 26, 0.90)' : 'rgba(245, 240, 230, 0.90)';
-      surfaceInput = isDark ? 'rgba(18, 18, 20, 0.96)' : 'rgba(240, 235, 225, 0.96)';
-    }
+    if (g === 'crystal') blur = '6px';
+    else if (g === 'velvet') blur = '28px';
 
     // Dynamic Corner Radii
     let rSm = '12px', rMd = '18px', rLg = '26px', rPill = '999px';
     if (c === 'pill') {
-      rSm = '18px';
-      rMd = '28px';
-      rLg = '38px';
-      rPill = '999px';
+      rSm = '18px'; rMd = '28px'; rLg = '38px'; rPill = '999px';
     } else if (c === 'studio') {
-      rSm = '4px';
-      rMd = '8px';
-      rLg = '12px';
-      rPill = '6px';
+      rSm = '4px'; rMd = '8px'; rLg = '12px'; rPill = '6px';
     }
 
     [document.documentElement.style, b.style].forEach((s) => {
       s.setProperty('--glass-blur', blur);
-      s.setProperty('--glass-bg', glassBg);
-      s.setProperty('--surface-sub', surfaceSub);
-      s.setProperty('--surface-input', surfaceInput);
       s.setProperty('--radius-sm', rSm);
       s.setProperty('--radius-md', rMd);
       s.setProperty('--radius-lg', rLg);
@@ -178,9 +175,9 @@
         <div class="palette-multi-strip">
           <span class="palette-strip-color" style="background:${pal.cream};" title="Background"></span>
           <span class="palette-strip-color" style="background:${pal.beige};" title="Card Glass"></span>
-          <span class="palette-strip-color" style="background:${pal.sage};" title="Mint Accent"></span>
-          <span class="palette-strip-color" style="background:${pal.gold};" title="Champagne Gold"></span>
-          <span class="palette-strip-color" style="background:${pal.ink};" title="Ink Text"></span>
+          <span class="palette-strip-color" style="background:${pal.sage};" title="Accent 1"></span>
+          <span class="palette-strip-color" style="background:${pal.gold};" title="Gold Accent"></span>
+          <span class="palette-strip-color" style="background:${pal.ink};" title="Text Ink"></span>
         </div>
         <div class="flex-between">
           <strong style="font-size:0.86rem;">${FF.Utils.escapeHtml(pal.name)}</strong>
@@ -265,14 +262,14 @@
             <span class="badge-pill">${currentShortcuts.length} / 5 Slots</span>
           </div>
 
-          <div class="ss-nav-preview-box">
+          <div class="ss-nav-preview-box" style="padding:0.85rem;border-radius:var(--radius-md);background:var(--surface-sub);border:1px solid var(--surface-border);">
             <span class="tiny-note" style="margin-bottom:0.4rem;display:block;">Live Dock Preview:</span>
-            <div class="ss-nav-preview-bar">
+            <div class="ss-nav-preview-bar" style="display:flex;align-items:center;justify-content:space-around;padding:0.5rem;border-radius:var(--radius-pill);background:var(--glass-bg-strong);border:1px solid var(--glass-border);">
               ${currentShortcuts.map((id) => {
                 const t = ALL_TABS.find((x) => x.id === id) || ALL_TABS[0];
-                return `<div class="ss-nav-prev-item">${t.icon}<span>${t.label}</span></div>`;
+                return `<div style="display:flex;flex-direction:column;align-items:center;gap:0.15rem;font-size:0.65rem;font-weight:700;color:var(--gold);">${t.icon}<span>${t.label}</span></div>`;
               }).join('')}
-              <div class="ss-nav-prev-item" style="opacity:0.6;">${FF.Icons.more}<span>More</span></div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:0.15rem;font-size:0.65rem;font-weight:700;color:var(--gold);opacity:0.6;">${FF.Icons.more}<span>More</span></div>
             </div>
           </div>
 
@@ -301,7 +298,7 @@
           <div class="flex-between">
             <div>
               <strong style="font-size:1.05rem;">Curated Color Palettes</strong>
-              <div class="tiny-note">Tap any palette to instantly transform background, glass cards, and accents</div>
+              <div class="tiny-note">Each palette instantly updates backgrounds, cards, glass finish &amp; text</div>
             </div>
           </div>
           <div class="palette-grid">${renderPaletteCards(COLOR_PALETTES, currentPalette)}</div>
@@ -317,7 +314,7 @@
           <div class="grid-3">
             ${GLASS_STYLES.map((gs) => `
               <button type="button" class="palette-swatch-card ${currentGlass === gs.id ? 'active' : ''}" data-glass-key="${gs.id}">
-                <div class="glass-subcard" style="padding:0.85rem 0.5rem;text-align:center;font-weight:700;backdrop-filter:blur(${gs.id === 'crystal' ? '4px' : gs.id === 'velvet' ? '24px' : '14px'});background:${gs.id === 'crystal' ? 'rgba(255,255,255,0.06)' : gs.id === 'velvet' ? 'rgba(20,20,24,0.92)' : 'var(--surface-sub)'};border-color:var(--gold);">
+                <div class="glass-subcard" style="padding:0.85rem 0.5rem;text-align:center;font-weight:700;border-color:var(--gold);">
                   ${gs.name}
                 </div>
                 <strong style="font-size:0.86rem;margin-top:0.25rem;">${FF.Utils.escapeHtml(gs.name)}</strong>
@@ -464,12 +461,12 @@
 
     root.querySelector('#set-back-btn')?.addEventListener('click', closeSubPage);
 
-    // Permission button handlers
+    // Permission handlers
     root.querySelector('#p-grant-acc')?.addEventListener('click', () => FF.Native.openAccessibilitySettings());
     root.querySelector('#p-grant-ov')?.addEventListener('click', () => FF.Native.openOverlaySettings());
     root.querySelector('#p-grant-usg')?.addEventListener('click', () => FF.Native.openUsageStatsSettings());
 
-    // Master notification toggle
+    // Master notification
     root.querySelector('#set-notif-master')?.addEventListener('change', (e) => {
       FF.Storage.updateState((s) => { s.settings.notificationsMaster = e.target.checked; });
     });
@@ -514,7 +511,7 @@
       render();
     }));
 
-    // Corner Style Listener (Fixed typo: s.settings.cornerStyle)
+    // Corner Style Listener
     root.querySelectorAll('[data-corner-key]').forEach((btn) => btn.addEventListener('click', () => {
       FF.Storage.updateState((s) => { s.settings.cornerStyle = btn.dataset.cornerKey; });
       applyGlassAndCornerStyle();
