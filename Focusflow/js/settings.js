@@ -14,7 +14,7 @@
   ];
 
   const COLOR_PALETTES = [
-    { id: 'obsidian-champagne', mode: 'dark', name: '1. Obsidian & Champagne', cream: '#0A0A0C', beige: '#141416', sage: '#55A88B', olive: '#8CE0C1', taupe: '#A89F91', gold: '#D4C4A8', ink: '#F2F2F2', inkSoft: '#D4D4D8' },
+    { id: 'obsidian-champagne', mode: 'dark', name: '1. Obsidian & Champagne', cream: '#0A0A0C', beige: '#141416', sage: '#8CE0C1', olive: '#55A88B', taupe: '#A89F91', gold: '#D4C4A8', ink: '#F2F2F2', inkSoft: '#D4D4D8' },
     { id: 'pearl-glass', mode: 'light', name: '2. Pearl Glass', cream: '#F3EDE2', beige: '#E5D8C5', sage: '#B7C5AA', olive: '#8E9B80', taupe: '#76685A', gold: '#C5A46D', ink: '#352E28', inkSoft: '#64584C' },
     { id: 'emerald-velvet', mode: 'dark', name: '3. Emerald Velvet', cream: '#0A1410', beige: '#122019', sage: '#6FA189', olive: '#8CE0C1', taupe: '#A6C2B6', gold: '#D4C4A8', ink: '#EDF5F1', inkSoft: '#BDD1C7' },
     { id: 'matcha-cream', mode: 'light', name: '4. Matcha Cream', cream: '#F4F5EC', beige: '#E4E8D5', sage: '#C4D3B0', olive: '#7E9A68', taupe: '#5C6B4E', gold: '#8DA65E', ink: '#2F3329', inkSoft: '#545B49' },
@@ -27,8 +27,8 @@
   ];
 
   const GLASS_STYLES = [
-    { id: 'frosted', name: 'Frosted Obsidian', desc: 'Balanced signature frosted glass' },
-    { id: 'crystal', name: 'Crystal Clear', desc: 'High transparency for luminous textures' },
+    { id: 'frosted', name: 'Frosted Glass', desc: 'Balanced signature frosted glass blur' },
+    { id: 'crystal', name: 'Crystal Clear', desc: 'High transparency for luminous backdrops' },
     { id: 'velvet', name: 'Velvet Matte', desc: 'Deeper opacity with soft luxury sheen' }
   ];
 
@@ -65,22 +65,42 @@
     const st = FF.Storage.getState();
     const id = st.settings.palettePreset || 'obsidian-champagne';
     const pal = COLOR_PALETTES.find((p) => p.id === id) || COLOR_PALETTES[0];
-    const rootStyle = document.documentElement.style;
-
-    rootStyle.setProperty('--cream', pal.cream);
-    rootStyle.setProperty('--beige', pal.beige);
-    rootStyle.setProperty('--sage', pal.sage);
-    rootStyle.setProperty('--olive', pal.olive);
-    rootStyle.setProperty('--taupe', pal.taupe);
-    rootStyle.setProperty('--gold', pal.gold);
-    rootStyle.setProperty('--ink', pal.ink);
-    rootStyle.setProperty('--ink-soft', pal.inkSoft);
-    rootStyle.setProperty('--cream-rgb', hexToRgbStr(pal.cream));
-    rootStyle.setProperty('--gold-rgb', hexToRgbStr(pal.gold));
-    rootStyle.setProperty('--olive-rgb', hexToRgbStr(pal.olive));
-
+    const b = document.body;
     const isDark = pal.mode === 'dark';
-    document.body.classList.toggle('theme-dark', isDark);
+
+    b.classList.toggle('theme-dark', isDark);
+
+    // Apply variables directly to documentElement and body so they cascade everywhere
+    [document.documentElement.style, b.style].forEach((s) => {
+      s.setProperty('--cream', pal.cream);
+      s.setProperty('--beige', pal.beige);
+      s.setProperty('--sage', pal.sage);
+      s.setProperty('--olive', pal.olive);
+      s.setProperty('--taupe', pal.taupe);
+      s.setProperty('--gold', pal.gold);
+      s.setProperty('--ink', pal.ink);
+      s.setProperty('--ink-soft', pal.inkSoft);
+      s.setProperty('--cream-rgb', hexToRgbStr(pal.cream));
+      s.setProperty('--gold-rgb', hexToRgbStr(pal.gold));
+      s.setProperty('--olive-rgb', hexToRgbStr(pal.olive));
+
+      if (isDark) {
+        s.setProperty('--glass-bg', 'rgba(15, 15, 18, 0.85)');
+        s.setProperty('--glass-bg-strong', 'rgba(10, 10, 12, 0.97)');
+        s.setProperty('--surface-sub', 'rgba(25, 25, 28, 0.72)');
+        s.setProperty('--surface-input', 'rgba(20, 20, 22, 0.94)');
+      } else {
+        s.setProperty('--glass-bg', 'rgba(255, 252, 246, 0.85)');
+        s.setProperty('--glass-bg-strong', 'rgba(255, 253, 249, 0.97)');
+        s.setProperty('--surface-sub', 'rgba(255, 253, 249, 0.70)');
+        s.setProperty('--surface-input', 'rgba(255, 254, 251, 0.94)');
+      }
+    });
+
+    b.style.backgroundColor = pal.cream;
+
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', pal.cream);
     if (FF.Native?.isNativeAndroid()) FF.Native.setStatusBarTheme(pal.cream, isDark);
   }
 
@@ -432,6 +452,7 @@
       });
     });
 
+    // Palette listeners
     root.querySelectorAll('[data-palette-key]').forEach((btn) => btn.addEventListener('click', () => {
       FF.Storage.updateState((s) => { s.settings.palettePreset = btn.dataset.paletteKey; });
       applyPalettePreset();
