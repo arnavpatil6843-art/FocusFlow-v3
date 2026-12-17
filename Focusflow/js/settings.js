@@ -34,7 +34,7 @@
 
   const CORNER_STYLES = [
     { id: 'editorial', name: 'Editorial Rounded', desc: 'Balanced organic curves' },
-    { id: 'pill', name: 'Soft Pill', desc: 'Continuous flowing curves' },
+    { id: 'pill', name: 'Soft Pill', desc: 'Flowing continuous pebble curves' },
     { id: 'studio', name: 'Crisp Studio', desc: 'Architectural modern lines' }
   ];
 
@@ -70,7 +70,6 @@
 
     b.classList.toggle('theme-dark', isDark);
 
-    // Apply variables directly to documentElement and body so they cascade everywhere
     [document.documentElement.style, b.style].forEach((s) => {
       s.setProperty('--cream', pal.cream);
       s.setProperty('--beige', pal.beige);
@@ -83,21 +82,12 @@
       s.setProperty('--cream-rgb', hexToRgbStr(pal.cream));
       s.setProperty('--gold-rgb', hexToRgbStr(pal.gold));
       s.setProperty('--olive-rgb', hexToRgbStr(pal.olive));
-
-      if (isDark) {
-        s.setProperty('--glass-bg', 'rgba(15, 15, 18, 0.85)');
-        s.setProperty('--glass-bg-strong', 'rgba(10, 10, 12, 0.97)');
-        s.setProperty('--surface-sub', 'rgba(25, 25, 28, 0.72)');
-        s.setProperty('--surface-input', 'rgba(20, 20, 22, 0.94)');
-      } else {
-        s.setProperty('--glass-bg', 'rgba(255, 252, 246, 0.85)');
-        s.setProperty('--glass-bg-strong', 'rgba(255, 253, 249, 0.97)');
-        s.setProperty('--surface-sub', 'rgba(255, 253, 249, 0.70)');
-        s.setProperty('--surface-input', 'rgba(255, 254, 251, 0.94)');
-      }
     });
 
     b.style.backgroundColor = pal.cream;
+
+    // Apply active glass styling based on dark/light
+    applyGlassAndCornerStyle();
 
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', pal.cream);
@@ -108,10 +98,56 @@
     const st = FF.Storage.getState();
     const g = st.settings.glassStyle || 'frosted';
     const c = st.settings.cornerStyle || 'editorial';
-    document.body.classList.toggle('glass-crystal', g === 'crystal');
-    document.body.classList.toggle('glass-velvet', g === 'velvet');
-    document.body.classList.toggle('corners-pill', c === 'pill');
-    document.body.classList.toggle('corners-studio', c === 'studio');
+    const b = document.body;
+    const isDark = b.classList.contains('theme-dark');
+
+    b.classList.toggle('glass-crystal', g === 'crystal');
+    b.classList.toggle('glass-velvet', g === 'velvet');
+    b.classList.toggle('corners-pill', c === 'pill');
+    b.classList.toggle('corners-studio', c === 'studio');
+
+    // Dynamic Glass Blur & Transparency
+    let blur = '16px';
+    let glassBg = isDark ? 'rgba(15, 15, 18, 0.85)' : 'rgba(255, 252, 246, 0.85)';
+    let surfaceSub = isDark ? 'rgba(25, 25, 28, 0.72)' : 'rgba(255, 253, 249, 0.70)';
+    let surfaceInput = isDark ? 'rgba(20, 20, 22, 0.94)' : 'rgba(255, 254, 251, 0.94)';
+
+    if (g === 'crystal') {
+      blur = '6px';
+      glassBg = isDark ? 'rgba(15, 15, 18, 0.42)' : 'rgba(255, 252, 246, 0.48)';
+      surfaceSub = isDark ? 'rgba(25, 25, 28, 0.38)' : 'rgba(255, 253, 249, 0.40)';
+      surfaceInput = isDark ? 'rgba(20, 20, 22, 0.55)' : 'rgba(255, 254, 251, 0.60)';
+    } else if (g === 'velvet') {
+      blur = '26px';
+      glassBg = isDark ? 'rgba(12, 12, 14, 0.96)' : 'rgba(250, 246, 238, 0.96)';
+      surfaceSub = isDark ? 'rgba(22, 22, 26, 0.90)' : 'rgba(245, 240, 230, 0.90)';
+      surfaceInput = isDark ? 'rgba(18, 18, 20, 0.96)' : 'rgba(240, 235, 225, 0.96)';
+    }
+
+    // Dynamic Corner Radii
+    let rSm = '12px', rMd = '18px', rLg = '26px', rPill = '999px';
+    if (c === 'pill') {
+      rSm = '18px';
+      rMd = '28px';
+      rLg = '38px';
+      rPill = '999px';
+    } else if (c === 'studio') {
+      rSm = '4px';
+      rMd = '8px';
+      rLg = '12px';
+      rPill = '6px';
+    }
+
+    [document.documentElement.style, b.style].forEach((s) => {
+      s.setProperty('--glass-blur', blur);
+      s.setProperty('--glass-bg', glassBg);
+      s.setProperty('--surface-sub', surfaceSub);
+      s.setProperty('--surface-input', surfaceInput);
+      s.setProperty('--radius-sm', rSm);
+      s.setProperty('--radius-md', rMd);
+      s.setProperty('--radius-lg', rLg);
+      s.setProperty('--radius-pill', rPill);
+    });
   }
 
   function applyFontPreset() {
@@ -265,7 +301,7 @@
           <div class="flex-between">
             <div>
               <strong style="font-size:1.05rem;">Curated Color Palettes</strong>
-              <div class="tiny-note">Each strip shows: Background, Card Glass, Mint Accent, Gold &amp; Ink Text</div>
+              <div class="tiny-note">Tap any palette to instantly transform background, glass cards, and accents</div>
             </div>
           </div>
           <div class="palette-grid">${renderPaletteCards(COLOR_PALETTES, currentPalette)}</div>
@@ -274,23 +310,33 @@
     } else if (activeSubPage === 'glass') {
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
-          <strong>Glass Material Finish</strong>
+          <div class="flex-between">
+            <strong>Glass Material Finish</strong>
+            <span class="badge-pill badge-sage">Active: ${currentGlass.toUpperCase()}</span>
+          </div>
           <div class="grid-3">
             ${GLASS_STYLES.map((gs) => `
               <button type="button" class="palette-swatch-card ${currentGlass === gs.id ? 'active' : ''}" data-glass-key="${gs.id}">
-                <div class="glass-subcard" style="padding:0.6rem;text-align:center;font-weight:700;">Live Glass Preview</div>
-                <strong style="font-size:0.86rem;">${FF.Utils.escapeHtml(gs.name)}</strong>
+                <div class="glass-subcard" style="padding:0.85rem 0.5rem;text-align:center;font-weight:700;backdrop-filter:blur(${gs.id === 'crystal' ? '4px' : gs.id === 'velvet' ? '24px' : '14px'});background:${gs.id === 'crystal' ? 'rgba(255,255,255,0.06)' : gs.id === 'velvet' ? 'rgba(20,20,24,0.92)' : 'var(--surface-sub)'};border-color:var(--gold);">
+                  ${gs.name}
+                </div>
+                <strong style="font-size:0.86rem;margin-top:0.25rem;">${FF.Utils.escapeHtml(gs.name)}</strong>
                 <div class="tiny-note">${FF.Utils.escapeHtml(gs.desc)}</div>
               </button>
             `).join('')}
           </div>
 
-          <strong style="margin-top:0.6rem;">Corner Architecture</strong>
+          <div class="flex-between" style="margin-top:0.8rem;">
+            <strong>Corner Architecture</strong>
+            <span class="badge-pill badge-sage">Active: ${currentCorners.toUpperCase()}</span>
+          </div>
           <div class="grid-3">
             ${CORNER_STYLES.map((cs) => `
               <button type="button" class="palette-swatch-card ${currentCorners === cs.id ? 'active' : ''}" data-corner-key="${cs.id}">
-                <div class="glass-subcard ${cs.id === 'pill' ? 'corners-pill' : cs.id === 'studio' ? 'corners-studio' : ''}" style="padding:0.6rem;text-align:center;font-weight:700;">Corner Shape</div>
-                <strong style="font-size:0.86rem;">${FF.Utils.escapeHtml(cs.name)}</strong>
+                <div class="glass-subcard" style="padding:0.85rem 0.5rem;text-align:center;font-weight:700;border-radius:${cs.id === 'pill' ? '28px' : cs.id === 'studio' ? '4px' : '14px'};border-color:var(--gold);">
+                  ${cs.name}
+                </div>
+                <strong style="font-size:0.86rem;margin-top:0.25rem;">${FF.Utils.escapeHtml(cs.name)}</strong>
                 <div class="tiny-note">${FF.Utils.escapeHtml(cs.desc)}</div>
               </button>
             `).join('')}
@@ -460,6 +506,7 @@
       render();
     }));
 
+    // Glass Style Listener
     root.querySelectorAll('[data-glass-key]').forEach((btn) => btn.addEventListener('click', () => {
       FF.Storage.updateState((s) => { s.settings.glassStyle = btn.dataset.glassKey; });
       applyGlassAndCornerStyle();
@@ -467,6 +514,7 @@
       render();
     }));
 
+    // Corner Style Listener (Fixed typo: s.settings.cornerStyle)
     root.querySelectorAll('[data-corner-key]').forEach((btn) => btn.addEventListener('click', () => {
       FF.Storage.updateState((s) => { s.settings.cornerStyle = btn.dataset.cornerKey; });
       applyGlassAndCornerStyle();
@@ -474,6 +522,7 @@
       render();
     }));
 
+    // Font Listener
     root.querySelectorAll('[data-font-key]').forEach((btn) => btn.addEventListener('click', () => {
       FF.Storage.updateState((s) => { s.settings.fontPreset = btn.dataset.fontKey; });
       applyFontPreset();
@@ -481,6 +530,7 @@
       render();
     }));
 
+    // Animation Listener
     root.querySelectorAll('[data-fx-key]').forEach((btn) => btn.addEventListener('click', () => {
       FF.Storage.updateState((s) => { s.settings.signatureAnimation = btn.dataset.fxKey; });
       FF.Utils.haptic?.(8);
