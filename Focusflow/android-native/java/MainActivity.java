@@ -52,8 +52,14 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onBackPressed() {
-        if (getBridge() != null) {
+        if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().triggerWindowJSEvent("nx-hardware-back-pressed", "{}");
+            // Safety timeout: If JS doesn't consume back event within 350ms, handle double-back natively
+            backHandler.postDelayed(() -> {
+                if (doubleBackToExitPressedOnce) {
+                    finish();
+                }
+            }, 350);
         } else {
             handleNativeDoubleBack();
         }
@@ -68,4 +74,4 @@ public class MainActivity extends BridgeActivity {
         Toast.makeText(this, "Press back again to exit Nexora", Toast.LENGTH_SHORT).show();
         backHandler.postDelayed(() -> doubleBackToExitPressedOnce = false, 2000);
     }
-                }
+}
