@@ -49,7 +49,12 @@ if (fs.existsSync(androidMain)) {
   const oldRobot = path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml');
   if (fs.existsSync(oldRobot)) fs.rmSync(oldRobot, { force: true });
 
-  copyRecursive(path.join(root, 'android-native', 'java'), path.join(androidMain, 'java', 'com', 'focusflow', 'app'));
+  const oldFocusFlowJava = path.join(androidMain, 'java', 'com', 'focusflow');
+  if (fs.existsSync(oldFocusFlowJava)) {
+    fs.rmSync(oldFocusFlowJava, { recursive: true, force: true });
+  }
+
+  copyRecursive(path.join(root, 'android-native', 'java'), path.join(androidMain, 'java', 'com', 'nexora', 'app'));
   copyRecursive(path.join(root, 'android-native', 'res'), path.join(androidMain, 'res'));
 
   const manifestSrc = path.join(root, 'android-native', 'AndroidManifest.xml');
@@ -57,7 +62,6 @@ if (fs.existsSync(androidMain)) {
     fs.copyFileSync(manifestSrc, path.join(androidMain, 'AndroidManifest.xml'));
   }
 
-  // Ensure shortcuts strings exist in strings.xml and remove duplicate files
   const valuesDir = path.join(androidMain, 'res', 'values');
   if (fs.existsSync(valuesDir)) {
     const dupStrings = path.join(valuesDir, 'focusflow_strings.xml');
@@ -66,7 +70,7 @@ if (fs.existsSync(androidMain)) {
     const stringsFile = path.join(valuesDir, 'strings.xml');
     let content = fs.existsSync(stringsFile)
       ? fs.readFileSync(stringsFile, 'utf8')
-      : '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">FocusFlow</string>\n    <string name="title_activity_main">FocusFlow</string>\n    <string name="package_name">com.focusflow.app</string>\n    <string name="custom_url_scheme">com.focusflow.app</string>\n</resources>';
+      : '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">Nexora</string>\n    <string name="title_activity_main">Nexora</string>\n    <string name="package_name">com.nexora.app</string>\n    <string name="custom_url_scheme">com.nexora.app</string>\n</resources>';
 
     const requiredStrings = {
       shortcut_add_task: 'New Task',
@@ -75,11 +79,9 @@ if (fs.existsSync(androidMain)) {
       shortcut_open_style: 'AI StyleStudio'
     };
 
-    let updated = false;
     for (const [key, val] of Object.entries(requiredStrings)) {
       if (!content.includes(`name="${key}"`)) {
         content = content.replace('</resources>', `    <string name="${key}">${val}</string>\n</resources>`);
-        updated = true;
       }
     }
     fs.writeFileSync(stringsFile, content, 'utf8');
@@ -97,4 +99,4 @@ if (fs.existsSync(androidMain)) {
     }
   }
 }
-console.log('FocusFlow www and android-native assets prepared.');
+console.log('Nexora www and android-native assets prepared.');
