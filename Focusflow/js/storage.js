@@ -88,29 +88,6 @@
     } catch (_) {}
   }
 
-  function playChime() {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const notes = [523.25, 659.25, 783.99];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        const start = ctx.currentTime + idx * 0.14;
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + 0.48);
-      });
-    } catch (_) {}
-  }
-
   function showToast(message, duration = 3000) {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -144,24 +121,6 @@
 
   function closeModal() {
     document.getElementById('modal-backdrop')?.classList.add('hidden');
-  }
-
-  function confirmDialog({ title, message, confirmText = 'Confirm', danger = false, onConfirm }) {
-    openModal({
-      title,
-      bodyHtml: `<p>${escapeHtml(message)}</p>`,
-      footerHtml: `
-        <button type="button" class="btn btn-ghost" id="dlg-cancel">Cancel</button>
-        <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="dlg-ok">${escapeHtml(confirmText)}</button>
-      `,
-      onOpen: (_b, footer) => {
-        footer.querySelector('#dlg-cancel').addEventListener('click', closeModal);
-        footer.querySelector('#dlg-ok').addEventListener('click', () => {
-          closeModal();
-          if (typeof onConfirm === 'function') onConfirm();
-        });
-      }
-    });
   }
 
   function ensureGlassPickerBackdrop() {
@@ -275,6 +234,7 @@
     bd.classList.remove('hidden');
   }
 
+  // AUTOMATIC UPGRADER: Converts all raw Android dropdowns into Nexora glass pickers
   function upgradeAllControls() {
     document.querySelectorAll('select:not([data-ff-upgraded]), input[type="date"]:not([data-ff-upgraded])').forEach((el) => {
       if (el.closest('#ff-glass-picker-backdrop')) return;
@@ -306,16 +266,30 @@
     });
   }
 
+  // Live MutationObserver: Watches DOM changes and upgrades dropdowns in real-time
+  let controlObserverStarted = false;
+  function initGlassControlUpgrader() {
+    if (controlObserverStarted) return;
+    controlObserverStarted = true;
+    upgradeAllControls();
+    let raf = null;
+    const obs = new MutationObserver(() => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = null;
+        upgradeAllControls();
+      });
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
   function createDefaultState() {
     const today = todayStr();
     return {
       appVersion: '3.1.0',
       setupCompleted: false,
       lastSavedAt: new Date().toISOString(),
-      profile: {
-        name: 'Friend',
-        primaryFocus: 'Deep Study & Balanced Habits'
-      },
+      profile: { name: 'Friend', primaryFocus: 'Deep Study & Balanced Habits' },
       homeLayout: {
         mode: 'manual',
         widgets: [
@@ -328,25 +302,13 @@
           { id: 'w_screentime', type: 'screentime', title: 'Screen Time Meter', size: 'small', visible: true, config: {} }
         ]
       },
-      navigation: {
-        mobileShortcuts: ['home', 'study', 'fitness', 'habits']
-      },
+      navigation: { mobileShortcuts: ['home', 'study', 'fitness', 'habits'] },
       timetable: { tasks: [], selectedDate: today },
       study: {
-        dailyTargetMinutes: 360,
-        studyDurationMinutes: 50,
-        breakDurationMinutes: 10,
-        autoStartNext: false,
+        dailyTargetMinutes: 360, studyDurationMinutes: 50, breakDurationMinutes: 10, autoStartNext: false,
         timer: { status: 'idle', phase: 'study', remainingSeconds: 3000, endTimestamp: null, linkedTaskId: null },
         sessions: [],
-        distraction: {
-          appBlockingEnabled: false,
-          websiteBlockingEnabled: false,
-          strictExit: false,
-          blockedApps: [],
-          blockedWebsites: ['instagram.com', 'reddit.com'],
-          warningMessage: 'Stay aligned with your focus session.'
-        }
+        distraction: { appBlockingEnabled: false, websiteBlockingEnabled: false, strictExit: false, blockedApps: [], blockedWebsites: ['instagram.com', 'reddit.com'], warningMessage: 'Stay aligned with your focus session.' }
       },
       fitness: {
         restDaysPerWeek: [0, 3],
@@ -369,19 +331,12 @@
           { id: 'hab_3', name: '15-min outdoor walk', group: 'Health', priority: 'medium', reminderTime: '17:00', completedDates: {} }
         ]
       },
-      styleStudio: { items: [], outfits: [] },
+      styleStudio: { items: [], outfits: [], geminiApiKey: '' },
       analytics: { screenTime: { sessionMinutesByDate: {} } },
       settings: {
-        palettePreset: 'obsidian-champagne',
-        glassStyle: 'frosted',
-        cornerStyle: 'editorial',
-        fontPreset: 'editorial',
-        signatureAnimation: 'all',
-        hapticsEnabled: true,
-        notificationsMaster: true,
-        appLockEnabled: false,
-        appLockHash: '',
-        userManuallyEnabledLock: false
+        palettePreset: 'obsidian-champagne', glassStyle: 'frosted', cornerStyle: 'editorial', fontPreset: 'editorial',
+        signatureAnimation: 'all', hapticsEnabled: true, notificationsMaster: true,
+        appLockEnabled: false, appLockHash: '', userManuallyEnabledLock: false
       },
       diagnostics: { errors: [] }
     };
@@ -459,10 +414,10 @@
     logError
   };
 
-  document.addEventListener('DOMContentLoaded', upgradeAllControls);
+  document.addEventListener('DOMContentLoaded', initGlassControlUpgrader);
   FF.Utils = {
     uid, todayStr, addDays, formatDateDisplay, parseTimeToMins, minsToTime,
-    escapeHtml, haptic, playChime, showToast, openModal, closeModal, confirmDialog,
+    escapeHtml, haptic, showToast, openModal, closeModal,
     upgradeAllControls
   };
 })();
