@@ -31,17 +31,27 @@ public class NexoraVpnService extends VpnService {
                 if (nm != null) nm.createNotificationChannel(ch);
             }
 
+            int iconRes = getApplicationInfo().icon != 0 
+                ? getApplicationInfo().icon 
+                : android.R.drawable.ic_lock_idle_lock;
+
             Notification notif = new NotificationCompat.Builder(this, "nexora_vpn")
                 .setContentTitle("Nexora Website Filter")
                 .setContentText("Protecting your focus session")
-                .setSmallIcon(getApplicationInfo().icon)
+                .setSmallIcon(iconRes)
                 .setOngoing(true)
                 .build();
 
-            if (Build.VERSION.SDK_INT >= 34) {
-                startForeground(2002, notif, 1073741824); // SPECIAL_USE
-            } else {
-                startForeground(2002, notif);
+            try {
+                if (Build.VERSION.SDK_INT >= 34) {
+                    startForeground(2002, notif, 1073741824); // SPECIAL_USE
+                } else {
+                    startForeground(2002, notif);
+                }
+            } catch (Throwable fallback) {
+                try {
+                    startForeground(2002, notif);
+                } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
 
