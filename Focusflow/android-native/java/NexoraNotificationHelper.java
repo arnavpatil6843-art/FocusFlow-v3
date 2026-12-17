@@ -1,4 +1,4 @@
-package com.focusflow.app;
+package com.nexora.app;
 
 import android.app.AlarmManager;
 import android.app.NotificationChannel;
@@ -8,7 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-public class FocusFlowNotificationHelper {
+public class NexoraNotificationHelper {
     public static final String CHANNEL_ID = "nexora_reminders";
 
     public static void ensureChannel(Context ctx) {
@@ -28,8 +28,8 @@ public class FocusFlowNotificationHelper {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
 
-        Intent i = new Intent(ctx, FocusFlowActionReceiver.class);
-        i.setAction(FocusFlowActionReceiver.ACTION_FIRE);
+        Intent i = new Intent(ctx, NexoraActionReceiver.class);
+        i.setAction(NexoraActionReceiver.ACTION_FIRE);
         i.putExtra("id", id);
         i.putExtra("title", title);
         i.putExtra("body", body);
