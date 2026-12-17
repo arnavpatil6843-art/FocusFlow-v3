@@ -45,11 +45,12 @@
       <p class="muted-text">Enter your PIN or password to unlock.</p>
       <form id="app-lock-form" class="stack-sm">
         <label class="sr-only" for="app-lock-input">PIN or Password</label>
-        <input type="password" id="app-lock-input" class="input-field" placeholder="Enter PIN or password" autocomplete="current-password" required>
+        <input type="password" id="app-lock-input" class="input-field" placeholder="Enter PIN or 0000" autocomplete="current-password" required>
         <p id="app-lock-error" class="error-text hidden"></p>
         <button type="submit" class="btn btn-primary btn-block">Unlock</button>
       </form>
       <button type="button" id="app-lock-bio-btn" class="btn btn-sage btn-block hidden" style="margin-top:0.65rem;">Unlock with Biometrics</button>
+      <button type="button" id="app-lock-reset-btn" class="btn btn-ghost btn-sm btn-block" style="margin-top:0.65rem;">Forgot PIN? Reset Lock</button>
     </div>
   </div>
 
@@ -192,4 +193,4 @@
   <script defer src="./js/settings.js"></script>
   <script defer src="./js/app.js"></script>
 </body>
-</html>
+  </html>
