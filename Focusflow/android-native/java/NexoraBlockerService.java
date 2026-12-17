@@ -1,4 +1,4 @@
-package com.focusflow.app;
+package com.nexora.app;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -8,8 +8,7 @@ import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
@@ -26,12 +25,12 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.core.app.NotificationCompat;
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 public class NexoraBlockerService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private ArrayList<String> blockedTerms = new ArrayList<>();
     private boolean running = false;
     private WindowManager windowManager;
     private View overlayView;
@@ -49,10 +48,6 @@ public class NexoraBlockerService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && intent.getStringArrayListExtra("blockedPackages") != null) {
-            blockedTerms = intent.getStringArrayListExtra("blockedPackages");
-        }
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel ch = new NotificationChannel("nexora_blocker", "Nexora Shield", NotificationManager.IMPORTANCE_LOW);
             getSystemService(NotificationManager.class).createNotificationChannel(ch);
@@ -65,7 +60,11 @@ public class NexoraBlockerService extends Service {
             .setOngoing(true)
             .build();
 
-        startForeground(2001, notif);
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(2001, notif, 1073741824); // SPECIAL_USE bypass
+        } else {
+            startForeground(2001, notif);
+        }
 
         if (!running) {
             running = true;
@@ -75,7 +74,12 @@ public class NexoraBlockerService extends Service {
     }
 
     private void checkForegroundApp() {
+        SharedPreferences sp = getSharedPreferences(NexoraNativePlugin.SHIELD_PREFS, MODE_PRIVATE);
+        if (!sp.getBoolean("active", false)) return;
+
+        Set<String> blockedTerms = sp.getStringSet("blockedPackages", new HashSet<>());
         if (blockedTerms.isEmpty()) return;
+
         UsageStatsManager usm = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
         if (usm == null) return;
         
@@ -102,18 +106,15 @@ public class NexoraBlockerService extends Service {
     }
 
     private void triggerShield(String pkgName) {
-        // 1. Try to force home screen
         Intent homeIntent = new Intent(Intent.ACTION_MAIN);
         homeIntent.addCategory(Intent.CATEGORY_HOME);
         homeIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { startActivity(homeIntent); } catch (Exception ignored) {}
 
-        // 2. Try to launch app
         Intent launch = new Intent(this, MainActivity.class);
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         try { startActivity(launch); } catch (Exception ignored) {}
 
-        // 3. FALLBACK: Draw Fullscreen Overlay (This guarantees the shield works!)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) return;
         if (overlayView != null) return;
         
