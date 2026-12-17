@@ -1,3 +1,4 @@
+
 (function () {
   const FF = (window.FF = window.FF || {});
   let screenTimeExpanded = false;
@@ -9,6 +10,158 @@
   function formatDeviceScreenTime(minutes) {
     const value = Math.max(0, Math.round(Number(minutes) || 0));
     return `${Math.floor(value / 60)}h ${value % 60}m`;
+  }
+
+  function installDashboardGlassStyles() {
+    if (document.getElementById('nexora-dashboard-glass-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'nexora-dashboard-glass-styles';
+    style.textContent = `
+      .glass-card, .glass-subcard {
+        background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.025) 42%, rgba(18,17,16,.48)) !important;
+        -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+        backdrop-filter: blur(22px) saturate(145%) !important;
+        border: 1px solid rgba(224,207,177,.22) !important;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 0 rgba(212,196,168,.035), 0 14px 36px rgba(0,0,0,.34) !important;
+      }
+      .glass-subcard {
+        background: linear-gradient(135deg, rgba(255,255,255,.065), rgba(255,255,255,.018)) !important;
+        -webkit-backdrop-filter: blur(16px) saturate(135%) !important;
+        backdrop-filter: blur(16px) saturate(135%) !important;
+        border-color: rgba(224,207,177,.15) !important;
+      }
+      .widget-grid {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:14px;
+        align-items:start;
+      }
+      .widget-card {
+        min-width:0;
+        padding:15px;
+        border-radius:22px !important;
+        overflow:hidden;
+        position:relative;
+        touch-action:pan-y;
+        -webkit-user-select:none;
+        user-select:none;
+      }
+      .widget-small { grid-column:span 1; }
+      .widget-medium,.widget-large { grid-column:span 2; }
+      .widget-tall { min-height:220px; }
+      .widget-head {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+        margin-bottom:13px;
+        min-height:28px;
+      }
+      .widget-title-wrap {
+        display:flex;
+        align-items:center;
+        gap:9px;
+        min-width:0;
+      }
+      .widget-title {
+        font-size:.98rem;
+        font-weight:650;
+        letter-spacing:-.02em;
+        overflow:hidden;
+        text-overflow:ellipsis;
+      }
+      .widget-edit-controls {
+        display:flex;
+        align-items:center;
+        gap:7px;
+      }
+      .widget-edit-controls button,
+      .widget-drag-handle,
+      .widget-resize-handle {
+        appearance:none;
+        -webkit-appearance:none;
+        border:1px solid rgba(212,196,168,.38) !important;
+        color:#E8D9BC !important;
+        background:linear-gradient(145deg,rgba(212,196,168,.19),rgba(212,196,168,.07)) !important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px rgba(0,0,0,.22) !important;
+      }
+      .widget-remove-badge {
+        width:30px;
+        height:30px;
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:50%;
+        padding:0;
+        cursor:pointer;
+      }
+      .widget-remove-badge svg { width:15px; height:15px; }
+      .widget-drag-handle {
+        width:30px;
+        height:30px;
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:10px;
+        cursor:grab;
+        flex:0 0 auto;
+      }
+      .widget-drag-handle svg { width:16px; height:16px; }
+      .widget-resize-handle {
+        position:absolute;
+        right:10px;
+        bottom:10px;
+        width:30px;
+        height:30px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        border-radius:10px;
+        cursor:pointer;
+      }
+      .widget-resize-handle svg { width:15px; height:15px; }
+      .home-editing .widget-card {
+        outline:1px solid rgba(212,196,168,.34);
+        animation:nexoraWidgetEditPulse 1.8s ease-in-out infinite;
+      }
+      .home-editing .widget-drag-handle { cursor:grab; }
+      .widget-drag-ghost {
+        position:fixed;
+        z-index:99999;
+        pointer-events:none;
+        opacity:.86;
+        transform:scale(1.025);
+        border:1px solid rgba(212,196,168,.7) !important;
+      }
+      .widget-drop-target {
+        outline:2px solid rgba(212,196,168,.8) !important;
+      }
+      @keyframes nexoraWidgetEditPulse {
+        0%,100% { border-color:rgba(212,196,168,.28); }
+        50% { border-color:rgba(212,196,168,.58); }
+      }
+      #home-edit-toggle-btn { color:var(--gold) !important; }
+      #home-edit-done {
+        border-radius:999px;
+        background:linear-gradient(135deg,#D8C6A4,#A98B5D) !important;
+        color:#171411 !important;
+        border:1px solid rgba(255,255,255,.22) !important;
+      }
+      @media(max-width:520px) {
+        .widget-grid {
+          grid-template-columns:minmax(0,1fr);
+          gap:12px;
+        }
+        .widget-small,.widget-medium,.widget-large {
+          grid-column:span 1;
+        }
+        .widget-card { padding:14px; }
+      }
+      @media(prefers-reduced-motion:reduce) {
+        .home-editing .widget-card { animation:none; }
+      }
+    `;
+    document.head.appendChild(style);
   }
 
   async function refreshDeviceScreenTime() {
@@ -260,7 +413,6 @@
       });
     });
 
-    // LONG PRESS TO EDIT WITH TOUCHSCREEN JITTER TOLERANCE (12px)
     root.querySelectorAll('[data-widget-id]').forEach((card) => {
       let pressTimer = null;
       let startX = 0, startY = 0;
@@ -314,15 +466,15 @@
             <div class="glass-card widget-card widget-${w.size || 'small'} ${w.tall ? 'widget-tall' : ''}" data-widget-id="${w.id}" data-widget-size="${w.size || 'small'}" data-widget-tall="${Boolean(w.tall)}">
               <div class="widget-head">
                 <div class="widget-title-wrap">
-                  <span class="widget-drag-handle" data-widget-drag="${w.id}">${FF.Icons.dragDots}</span>
+                  ${homeEditMode ? `<span class="widget-drag-handle" data-widget-drag="${w.id}" title="Drag to reorder" aria-label="Drag to reorder">${FF.Icons.dragDots}</span>` : ''}
                   <span class="widget-title">${FF.Utils.escapeHtml(w.title)}</span>
                 </div>
-                <div class="widget-edit-controls">
-                  <button type="button" class="widget-remove-badge" data-w-hide="${w.id}">${FF.Icons.close}</button>
-                </div>
+                ${homeEditMode ? `<div class="widget-edit-controls">
+                  <button type="button" class="widget-remove-badge" data-w-hide="${w.id}" title="Remove widget" aria-label="Remove ${FF.Utils.escapeHtml(w.title)}">${FF.Icons.close}</button>
+                </div>` : ''}
               </div>
               ${renderWidgetBody(w, score, today)}
-              <div class="widget-resize-handle" data-widget-resize="${w.id}">${FF.Icons.resizeGrip}</div>
+              ${homeEditMode ? `<button type="button" class="widget-resize-handle" data-widget-resize="${w.id}" title="Change widget size" aria-label="Change widget size">${FF.Icons.resizeGrip}</button>` : ''}
             </div>
           `).join('')}
         </div>
@@ -423,6 +575,7 @@
   }
 
   function init() {
+    installDashboardGlassStyles();
     renderHeader();
     FF.Navigation.renderNavigation();
 
