@@ -1,4 +1,4 @@
-package com.focusflow.app;
+package com.nexora.app;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
@@ -50,7 +50,6 @@ public class NexoraAccessibilityService extends AccessibilityService {
         String lowPkg = pkg.toLowerCase(Locale.ROOT);
         if (lowPkg.contains("inputmethod") || lowPkg.contains("gboard") || lowPkg.contains("launcher")) return;
 
-        // Uses the newly renamed NexoraNativePlugin constant
         SharedPreferences sp = getSharedPreferences(NexoraNativePlugin.SHIELD_PREFS, MODE_PRIVATE);
 
         if (!sp.getBoolean("active", false)) {
@@ -127,7 +126,6 @@ public class NexoraAccessibilityService extends AccessibilityService {
 
         sp.edit().putInt("blockedCount", sp.getInt("blockedCount", 0) + 1).apply();
 
-        // INSTANT KICK TO HOME SCREEN
         performGlobalAction(GLOBAL_ACTION_HOME);
 
         boolean strict = sp.getBoolean("strictExit", false);
@@ -140,9 +138,11 @@ public class NexoraAccessibilityService extends AccessibilityService {
         if (wm == null) return;
 
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
         );
         params.gravity = Gravity.CENTER;
 
@@ -206,18 +206,24 @@ public class NexoraAccessibilityService extends AccessibilityService {
         backBtn.setGravity(Gravity.CENTER);
         backBtn.setPadding(dp(20), dp(15), dp(20), dp(15));
 
-        GradientDrawable primaryBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{ Color.parseColor("#8CE0C1"), Color.parseColor("#3A7D63") });
+        GradientDrawable primaryBg = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{ Color.parseColor("#8CE0C1"), Color.parseColor("#3A7D63") }
+        );
         primaryBg.setCornerRadius(dp(99));
         backBtn.setBackground(primaryBg);
 
-        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        );
         btnLp.bottomMargin = dp(12);
         backBtn.setLayoutParams(btnLp);
 
         backBtn.setOnClickListener(v -> {
             removeOverlay();
             Intent launch = new Intent(this, MainActivity.class);
-            launch.putExtra("ffAction", "go_study");
+            launch.putExtra("nxAction", "go_study");
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(launch);
         });
@@ -242,7 +248,10 @@ public class NexoraAccessibilityService extends AccessibilityService {
             ghostBg.setCornerRadius(dp(99));
             ghostBg.setStroke(dp(1), Color.parseColor("#33FFFFFF"));
             exitBtn.setBackground(ghostBg);
-            exitBtn.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            exitBtn.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ));
 
             exitBtn.setOnClickListener(v -> {
                 sp.edit().putBoolean("active", false).apply();
@@ -251,16 +260,26 @@ public class NexoraAccessibilityService extends AccessibilityService {
             card.addView(exitBtn);
         }
 
-        backdrop.addView(card, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        backdrop.addView(card, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER
+        ));
         overlayView = backdrop;
-        try { wm.addView(overlayView, params); } catch (Exception ignored) { overlayView = null; }
+        try {
+            wm.addView(overlayView, params);
+        } catch (Exception ignored) {
+            overlayView = null;
+        }
     }
 
     private void removeOverlay() {
         if (overlayView != null && wm != null) {
             mainHandler.post(() -> {
                 if (overlayView != null && wm != null) {
-                    try { wm.removeView(overlayView); } catch (Exception ignored) {}
+                    try {
+                        wm.removeView(overlayView);
+                    } catch (Exception ignored) {}
                     overlayView = null;
                 }
             });
@@ -268,5 +287,7 @@ public class NexoraAccessibilityService extends AccessibilityService {
     }
 
     @Override
-    public void onInterrupt() { removeOverlay(); }
+    public void onInterrupt() {
+        removeOverlay();
     }
+                                                               }
