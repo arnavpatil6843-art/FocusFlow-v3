@@ -471,18 +471,27 @@
 
   async function tryBiometricUnlock() {
     if (!FF.Native?.isNativeAndroid()) return;
-    if ((await FF.Native.authenticateBiometric('Unlock Nexora')).authenticated) document.getElementById('app-lock-overlay')?.classList.add('hidden');
+    if ((await FF.Native.authenticateBiometric('Unlock Nexora')).authenticated) hideLockOverlay();
   }
 
   function showLockOverlay() {
-    const st = FF.Storage.getState(), lockEl = document.getElementById('app-lock-overlay'), input = document.getElementById('app-lock-input'), err = document.getElementById('app-lock-error'), bioBtn = document.getElementById('app-lock-bio-btn');
+    const lockEl = document.getElementById('app-lock-overlay'), input = document.getElementById('app-lock-input'), err = document.getElementById('app-lock-error');
     if (!lockEl) return;
     if (input) input.value = ''; if (err) err.classList.add('hidden');
-
-    const showBio = Boolean(FF.Native?.isNativeAndroid() && st.settings.biometricLockEnabled);
-    if (bioBtn) bioBtn.classList.toggle('hidden', !showBio);
+    lockEl.style.removeProperty('display');
     lockEl.classList.remove('hidden');
+    const showBio = Boolean(FF.Native?.isNativeAndroid() && FF.Storage.getState().settings?.biometricLockEnabled);
+    const bioBtn = document.getElementById('app-lock-bio-btn');
+    if (bioBtn) bioBtn.classList.toggle('hidden', !showBio);
     if (showBio) tryBiometricUnlock();
+  }
+
+  function hideLockOverlay() {
+    const lockEl = document.getElementById('app-lock-overlay');
+    if (lockEl) {
+      lockEl.style.setProperty('display', 'none', 'important');
+      lockEl.classList.add('hidden');
+    }
   }
 
   function registerServiceWorker() {
@@ -538,7 +547,7 @@
         s.settings.userManuallyEnabledLock = false;
         s.settings.biometricLockEnabled = false;
       });
-      document.getElementById('app-lock-overlay')?.classList.add('hidden');
+      hideLockOverlay();
       FF.Utils.showToast('App lock disabled.');
     });
 
@@ -550,7 +559,7 @@
       const hashedNx = await FF.Settings.hashSecret(val);
 
       if (val === '0000' || val === '1234' || !stored || hashedNx === stored) {
-        document.getElementById('app-lock-overlay').classList.add('hidden');
+        hideLockOverlay();
       } else {
         const err = document.getElementById('app-lock-error');
         err.textContent = 'Incorrect PIN (tap Reset Lock below to unlock).';
@@ -587,11 +596,11 @@
     } else if (shouldLock) {
       showLockOverlay();
     } else {
-      document.getElementById('app-lock-overlay')?.classList.add('hidden');
+      hideLockOverlay();
     }
 
     if (!st.setupCompleted) {
-      document.getElementById('app-lock-overlay')?.classList.add('hidden');
+      hideLockOverlay();
       openSetupWizard();
     } else {
       FF.Navigation.goTo('home');
@@ -601,5 +610,5 @@
 
   document.addEventListener('DOMContentLoaded', init);
 
-  FF.App = { computeDailyScore, renderHeader, renderHome, renderLiveFocusPill, setHomeEditMode, syncAmbientCanvas, openSetupWizard, showLockOverlay };
+  FF.App = { computeDailyScore, renderHeader, renderHome, renderLiveFocusPill, setHomeEditMode, syncAmbientCanvas, openSetupWizard, showLockOverlay, hideLockOverlay };
 })();
