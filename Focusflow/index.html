@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#3A7D63">
+  <meta name="theme-color" content="#0A0A0C">
   <meta name="description" content="Nexora — Integrated personal productivity, study, fitness, habits, and wardrobe platform.">
   <title>Nexora</title>
   <link rel="manifest" href="./manifest.json">
@@ -12,11 +12,11 @@
   <link id="ff-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Lora:wght@400;600&family=Outfit:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Quicksand:wght@500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
   <link rel="stylesheet" href="./css/style.css">
 </head>
-<body>
+<body class="theme-dark">
   <div id="welcome-splash" class="splash-overlay" aria-hidden="true">
     <div class="splash-card glass-card">
       <div class="splash-emblem">
-        <img src="./assets/icons/icon-512.png" alt="Nexora Logo" style="width: 110px; height: 110px; border-radius: 26px; box-shadow: 0 10px 25px rgba(0,0,0,0.7); object-fit: cover;">
+        <img src="./assets/icons/icon-512.png" alt="Nexora Emblem">
       </div>
       <h1 class="splash-title">Nexora</h1>
     </div>
@@ -56,17 +56,11 @@
 
   <div id="app-shell" class="app-shell">
     <aside id="desktop-nav" class="desktop-nav glass-card" aria-label="Primary Navigation">
-      <div class="brand-row">
-        <div class="brand-mark" aria-hidden="true" style="padding: 0; border: none; background: transparent;">
-          <img src="./assets/icons/icon-192.png" alt="Nexora" style="width: 100%; height: 100%; border-radius: 12px; object-fit: cover;">
-        </div>
-        <div class="brand-name">Nexora</div>
-      </div>
       <nav id="desktop-nav-links" class="desktop-nav-links"></nav>
       <div class="desktop-nav-footer">
         <div id="sync-pill-sidebar" class="status-chip" title="Sync status">
           <span class="status-dot"></span>
-          <span id="sidebar-offline-label">Local Offline Ready</span>
+          <span id="sidebar-offline-label">Offline Ready</span>
         </div>
       </div>
     </aside>
@@ -80,7 +74,7 @@
             <span id="header-avatar" class="avatar-circle">N</span>
             <div class="header-greeting-wrap">
               <div id="header-date" class="header-date"></div>
-              <div id="header-greeting" class="header-greeting">Welcome back</div>
+              <div id="header-greeting" class="header-greeting">Good evening, Friend</div>
             </div>
           </button>
         </div>
@@ -93,6 +87,8 @@
           </button>
         </div>
       </header>
+
+      <div id="live-focus-pill-slot"></div>
 
       <main id="main-content" class="main-content">
         <section id="view-home" class="dashboard-view active" aria-label="Home Dashboard"></section>
@@ -165,17 +161,7 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Firebase Compat SDKs -->
-  <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
-  <script defer src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
-
-  <!-- TensorFlow.js + MobileNet -->
-  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
-
   <!-- Core Scripts -->
-  <script defer src="./js/firebaseconfig.js"></script>
   <script defer src="./js/storage.js"></script>
   <script defer src="./js/nativeBridge.js"></script>
   <script defer src="./js/sync.js"></script>
