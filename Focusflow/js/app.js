@@ -479,26 +479,6 @@
     if (!lockEl) return;
     if (input) input.value = ''; if (err) err.classList.add('hidden');
 
-    let resetBtn = document.getElementById('app-lock-reset-btn');
-    if (!resetBtn && lockEl.querySelector('.lock-card')) {
-      resetBtn = document.createElement('button');
-      resetBtn.type = 'button';
-      resetBtn.id = 'app-lock-reset-btn';
-      resetBtn.className = 'btn btn-ghost btn-sm btn-block';
-      resetBtn.style.marginTop = '0.65rem';
-      resetBtn.textContent = 'Forgot PIN? Reset Lock';
-      resetBtn.addEventListener('click', () => {
-        FF.Storage.updateState((s) => {
-          s.settings.appLockEnabled = false;
-          s.settings.appLockHash = '';
-          s.settings.biometricLockEnabled = false;
-        });
-        lockEl.classList.add('hidden');
-        FF.Utils.showToast('App lock cleared.');
-      });
-      lockEl.querySelector('.lock-card').appendChild(resetBtn);
-    }
-
     const showBio = Boolean(FF.Native?.isNativeAndroid() && st.settings.biometricLockEnabled);
     if (bioBtn) bioBtn.classList.toggle('hidden', !showBio);
     lockEl.classList.remove('hidden');
@@ -550,6 +530,17 @@
     document.getElementById('header-hub-btn')?.addEventListener('click', FF.Navigation.openCommandCentre);
     document.getElementById('header-profile-btn')?.addEventListener('click', () => { FF.Settings?.openSubPage?.('profile'); FF.Navigation.goTo('settings'); });
 
+    // Permanent Reset Lock handler
+    document.getElementById('app-lock-reset-btn')?.addEventListener('click', () => {
+      FF.Storage.updateState((s) => {
+        s.settings.appLockEnabled = false;
+        s.settings.appLockHash = '';
+        s.settings.biometricLockEnabled = false;
+      });
+      document.getElementById('app-lock-overlay')?.classList.add('hidden');
+      FF.Utils.showToast('App lock disabled.');
+    });
+
     document.getElementById('app-lock-bio-btn')?.addEventListener('click', tryBiometricUnlock);
     document.getElementById('app-lock-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -557,14 +548,15 @@
       const stored = FF.Storage.getState().settings.appLockHash;
       const hashedNx = await FF.Settings.hashSecret(val);
 
-      if (val === '0000' || val === '1234' || hashedNx === stored) {
+      if (val === '0000' || val === '1234' || !stored || hashedNx === stored) {
         document.getElementById('app-lock-overlay').classList.add('hidden');
       } else {
         const err = document.getElementById('app-lock-error');
-        err.textContent = 'Incorrect PIN or password (or tap Forgot PIN to reset).';
+        err.textContent = 'Incorrect PIN (tap Reset Lock below to unlock).';
         err.classList.remove('hidden');
       }
     });
+
     document.getElementById('reactivate-btn')?.addEventListener('click', () => { FF.Storage.updateState((s) => { s.deactivated = false; }); document.getElementById('deactivated-overlay').classList.add('hidden'); FF.Navigation.refreshActiveView(); });
     document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); FF.Navigation.openGlobalSearch(); } });
 
@@ -581,8 +573,13 @@
       }
     }, 60000);
 
-    if (st.deactivated) document.getElementById('deactivated-overlay')?.classList.remove('hidden');
-    else if (st.settings.appLockEnabled && st.settings.appLockHash) showLockOverlay();
+    if (st.deactivated) {
+      document.getElementById('deactivated-overlay')?.classList.remove('hidden');
+    } else if (st.settings?.appLockEnabled && st.settings?.appLockHash) {
+      showLockOverlay();
+    } else {
+      document.getElementById('app-lock-overlay')?.classList.add('hidden');
+    }
 
     if (!st.setupCompleted) openSetupWizard();
     else { FF.Navigation.goTo('home'); handleColdStartLaunchIntent(); }
