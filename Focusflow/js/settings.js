@@ -352,7 +352,7 @@
 
         <div class="glass-card settings-group-card">
           ${row('notifications', FF.Icons.bell, 'Notifications', st.settings.notificationsMaster ? 'Enabled' : 'Muted')}
-          ${row('applock', FF.Icons.lock, 'App Lock & Privacy', st.settings.appLockEnabled ? 'PIN Protected' : 'Unlocked')}
+          ${row('applock', FF.Icons.lock, 'App Lock & Privacy', st.settings.appLockEnabled && st.settings.userManuallyEnabledLock ? 'PIN Protected' : 'Unlocked')}
           ${row('permissions', FF.Icons.shield, 'Android Permissions', isNative ? 'Shield, Usage & Overlay' : 'Web Preview Mode')}
         </div>
 
@@ -537,9 +537,9 @@
     } else if (activeSubPage === 'applock') {
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
-          <p class="muted-text">Status: <strong>${st.settings.appLockEnabled ? 'Enabled (Protected)' : 'Unlocked'}</strong></p>
+          <p class="muted-text">Status: <strong>${st.settings.appLockEnabled && st.settings.userManuallyEnabledLock ? 'Enabled (PIN Protected)' : 'Unlocked'}</strong></p>
           <div class="form-group">
-            <label class="form-label" for="set-pin-inp">${st.settings.appLockEnabled ? 'Change PIN / Password' : 'Set New PIN / Password'}</label>
+            <label class="form-label" for="set-pin-inp">${st.settings.appLockEnabled && st.settings.userManuallyEnabledLock ? 'Change PIN / Password' : 'Set New PIN / Password'}</label>
             <input type="password" id="set-pin-inp" class="input-field" placeholder="At least 4 characters">
           </div>
           ${isNative ? `
@@ -547,8 +547,8 @@
             <label class="switch-row"><span>Hide Preview in Recent Apps (Privacy Screen)</span><span class="switch"><input type="checkbox" id="set-recent-sec" ${st.settings.recentAppSecurity ? 'checked' : ''}><span class="switch-slider"></span></span></label>
           ` : ''}
           <div class="flex-center" style="flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" id="set-save-pin">${st.settings.appLockEnabled ? 'Update PIN' : 'Enable App Lock'}</button>
-            ${st.settings.appLockEnabled ? '<button type="button" class="btn btn-ghost" id="set-lock-now">Lock Now</button><button type="button" class="btn btn-danger" id="set-disable-pin">Disable Lock</button>' : ''}
+            <button type="button" class="btn btn-primary" id="set-save-pin">${st.settings.appLockEnabled && st.settings.userManuallyEnabledLock ? 'Update PIN' : 'Enable App Lock'}</button>
+            ${st.settings.appLockEnabled && st.settings.userManuallyEnabledLock ? '<button type="button" class="btn btn-ghost" id="set-lock-now">Lock Now</button><button type="button" class="btn btn-danger" id="set-disable-pin">Disable Lock</button>' : ''}
           </div>
         </div>
       `;
@@ -748,19 +748,31 @@
       const updated = FF.Storage.updateState((s) => { s.settings.recentAppSecurity = val; });
       if (isNative) FF.Native.setAppSwitcherPrivacy(Boolean(updated.settings.appLockEnabled && val));
     });
+
+    // SET NEW / UPDATE PIN IN SETTINGS
     root.querySelector('#set-save-pin')?.addEventListener('click', async () => {
       const raw = root.querySelector('#set-pin-inp').value;
       if (!raw || raw.length < 4) { FF.Utils.showToast('PIN must be at least 4 characters.'); return; }
       const hashed = await hashSecret(raw);
-      const updated = FF.Storage.updateState((s) => { s.settings.appLockEnabled = true; s.settings.appLockHash = hashed; });
+      const updated = FF.Storage.updateState((s) => {
+        s.settings.appLockEnabled = true;
+        s.settings.appLockHash = hashed;
+        s.settings.userManuallyEnabledLock = true;
+      });
       if (isNative && updated.settings.recentAppSecurity) FF.Native.setAppSwitcherPrivacy(true);
-      FF.Utils.showToast('App Lock saved.');
+      FF.Utils.showToast('App Lock configured and saved.');
       render();
     });
     root.querySelector('#set-lock-now')?.addEventListener('click', () => FF.App.showLockOverlay());
     root.querySelector('#set-disable-pin')?.addEventListener('click', () => {
-      FF.Storage.updateState((s) => { s.settings.appLockEnabled = false; s.settings.appLockHash = ''; s.settings.biometricLockEnabled = false; });
+      FF.Storage.updateState((s) => {
+        s.settings.appLockEnabled = false;
+        s.settings.appLockHash = '';
+        s.settings.userManuallyEnabledLock = false;
+        s.settings.biometricLockEnabled = false;
+      });
       if (isNative) FF.Native.setAppSwitcherPrivacy(false);
+      FF.Utils.showToast('App Lock disabled.');
       render();
     });
 
