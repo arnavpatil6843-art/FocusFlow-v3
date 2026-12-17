@@ -1,6 +1,6 @@
 (function () {
   const FF = (window.FF = window.FF || {});
-  let selectedFilter = 'all'; // 'all' | 'remaining' | 'completed'
+  let selectedFilter = 'all';
 
   function getTasksForDate(dateStr) {
     const st = FF.Storage.getState();
@@ -20,12 +20,83 @@
     });
   }
 
+  function openTimeSelectorModal(initialTime, onConfirm) {
+    const backdrop = document.getElementById('timepicker-backdrop');
+    const readout = document.getElementById('timepicker-readout');
+    const presetsBox = document.getElementById('timepicker-presets');
+    const hoursGrid = document.getElementById('timepicker-hours-grid');
+    const minsGrid = document.getElementById('timepicker-mins-grid');
+    const cancelBtn = document.getElementById('timepicker-cancel-btn');
+    const confirmBtn = document.getElementById('timepicker-confirm-btn');
+    const closeBtn = document.getElementById('timepicker-close-btn');
+
+    if (!backdrop || !readout) return;
+
+    let [curH, curM] = (initialTime || '09:00').split(':').map((x) => String(x).padStart(2, '0'));
+
+    function updateReadout() {
+      readout.textContent = `${curH}:${curM}`;
+      hoursGrid.querySelectorAll('.time-pill-btn').forEach((b) => b.classList.toggle('active', b.dataset.val === curH));
+      minsGrid.querySelectorAll('.time-pill-btn').forEach((b) => b.classList.toggle('active', b.dataset.val === curM));
+    }
+
+    // Presets
+    const presets = ['08:00', '09:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '21:00'];
+    presetsBox.innerHTML = presets.map((p) => `<button type="button" class="time-pill-btn" data-time-preset="${p}">${p}</button>`).join('');
+    presetsBox.querySelectorAll('[data-time-preset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const [h, m] = b.dataset.timePreset.split(':');
+        curH = h;
+        curM = m;
+        updateReadout();
+      });
+    });
+
+    // Hours (00–23)
+    const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+    hoursGrid.innerHTML = hours.map((h) => `<button type="button" class="time-pill-btn ${h === curH ? 'active' : ''}" data-val="${h}">${h}</button>`).join('');
+    hoursGrid.querySelectorAll('.time-pill-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        curH = b.dataset.val;
+        updateReadout();
+      });
+    });
+
+    // Minutes (00, 15, 30, 45)
+    const mins = ['00', '15', '30', '45'];
+    minsGrid.innerHTML = mins.map((m) => `<button type="button" class="time-pill-btn ${m === curM ? 'active' : ''}" data-val="${m}">:${m}</button>`).join('');
+    minsGrid.querySelectorAll('.time-pill-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        curM = b.dataset.val;
+        updateReadout();
+      });
+    });
+
+    updateReadout();
+    backdrop.style.removeProperty('display');
+    backdrop.classList.remove('hidden');
+
+    function closePicker() {
+      backdrop.style.setProperty('display', 'none', 'important');
+      backdrop.classList.add('hidden');
+    }
+
+    cancelBtn.onclick = closePicker;
+    closeBtn.onclick = closePicker;
+    confirmBtn.onclick = () => {
+      closePicker();
+      if (typeof onConfirm === 'function') onConfirm(`${curH}:${curM}`);
+    };
+  }
+
   function openTaskModal(taskToEdit = null, defaultDate = FF.Utils.todayStr()) {
     const isEdit = Boolean(taskToEdit);
     const categories = ['Study', 'Workout', 'Work', 'Personal', 'Coaching'];
     const currentCat = taskToEdit?.category || 'Study';
     const currentPrio = taskToEdit?.priority || 'medium';
     const currentType = taskToEdit?.type || 'fixed';
+    let startTime = taskToEdit?.startTime || '09:00';
+    let endTime = taskToEdit?.endTime || '10:00';
 
     FF.Utils.openModal({
       title: isEdit ? 'Edit Task' : 'New Timetable Task',
@@ -35,16 +106,19 @@
             <label class="form-label" for="tt-title">Task Title *</label>
             <input id="tt-title" class="input-field" value="${FF.Utils.escapeHtml(taskToEdit?.title || '')}" placeholder="e.g., Deep Focus Reading" required autocomplete="off">
           </div>
+
+          <!-- Aesthetic Time Buttons (No Typing!) -->
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label" for="tt-start">Start Time</label>
-              <input id="tt-start" class="input-field" value="${FF.Utils.escapeHtml(taskToEdit?.startTime || '09:00')}" placeholder="09:00">
+              <label class="form-label">Start Time</label>
+              <button type="button" class="time-trigger-pill" id="tt-start-btn">${startTime}</button>
             </div>
             <div class="form-group">
-              <label class="form-label" for="tt-end">End Time</label>
-              <input id="tt-end" class="input-field" value="${FF.Utils.escapeHtml(taskToEdit?.endTime || '10:00')}" placeholder="10:00">
+              <label class="form-label">End Time</label>
+              <button type="button" class="time-trigger-pill" id="tt-end-btn">${endTime}</button>
             </div>
           </div>
+
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="tt-cat">Category</label>
@@ -87,6 +161,21 @@
         </div>
       `,
       onOpen: (body, footer) => {
+        // Trigger Interactive Time Picker
+        body.querySelector('#tt-start-btn')?.addEventListener('click', () => {
+          openTimeSelectorModal(startTime, (newTime) => {
+            startTime = newTime;
+            body.querySelector('#tt-start-btn').textContent = newTime;
+          });
+        });
+
+        body.querySelector('#tt-end-btn')?.addEventListener('click', () => {
+          openTimeSelectorModal(endTime, (newTime) => {
+            endTime = newTime;
+            body.querySelector('#tt-end-btn').textContent = newTime;
+          });
+        });
+
         footer.querySelector('#tt-save-btn')?.addEventListener('click', () => {
           const title = body.querySelector('#tt-title').value.trim();
           if (!title) { FF.Utils.showToast('Please enter a task title.'); return; }
@@ -97,8 +186,8 @@
               const t = s.timetable.tasks.find((x) => x.id === taskToEdit.id);
               if (t) {
                 t.title = title;
-                t.startTime = body.querySelector('#tt-start').value || '09:00';
-                t.endTime = body.querySelector('#tt-end').value || '10:00';
+                t.startTime = startTime;
+                t.endTime = endTime;
                 t.category = body.querySelector('#tt-cat').value;
                 t.priority = body.querySelector('#tt-prio').value;
                 t.type = body.querySelector('#tt-type').value;
@@ -109,8 +198,8 @@
               s.timetable.tasks.unshift({
                 id: FF.Utils.uid('task'),
                 title,
-                startTime: body.querySelector('#tt-start').value || '09:00',
-                endTime: body.querySelector('#tt-end').value || '10:00',
+                startTime,
+                endTime,
                 category: body.querySelector('#tt-cat').value,
                 priority: body.querySelector('#tt-prio').value,
                 type: body.querySelector('#tt-type').value,
@@ -145,7 +234,6 @@
     const activeDate = st.timetable?.selectedDate || FF.Utils.todayStr();
     const tasks = getTasksForDate(activeDate);
 
-    // Filter
     const filtered = tasks.filter((t) => {
       const isDone = Boolean(t.completedDates?.[activeDate]);
       if (selectedFilter === 'remaining') return !isDone;
@@ -161,7 +249,6 @@
         <button type="button" class="btn btn-primary btn-sm" id="tt-add-task-btn">+ New Task</button>
       </div>
 
-      <!-- Date Navigator Bar -->
       <div class="glass-card flex-between" style="padding:0.7rem 1rem;margin-bottom:0.85rem;">
         <button type="button" class="icon-btn" id="tt-prev-day" aria-label="Previous day">
           ${FF.Icons.chevronLeft}
@@ -175,14 +262,12 @@
         </button>
       </div>
 
-      <!-- Filter Chips -->
       <div class="chip-group" style="margin-bottom:0.95rem;">
         <button type="button" class="chip-btn ${selectedFilter === 'all' ? 'active' : ''}" data-tt-flt="all">All Tasks (${tasks.length})</button>
         <button type="button" class="chip-btn ${selectedFilter === 'remaining' ? 'active' : ''}" data-tt-flt="remaining">Remaining (${tasks.length - completedCount})</button>
         <button type="button" class="chip-btn ${selectedFilter === 'completed' ? 'active' : ''}" data-tt-flt="completed">Completed (${completedCount})</button>
       </div>
 
-      <!-- Contained Timeline List -->
       <div class="tt-timeline">
         ${filtered.map((t) => {
           const isDone = Boolean(t.completedDates?.[activeDate]);
@@ -271,6 +356,7 @@
     render,
     getTasksForDate,
     toggleTaskComplete,
-    openTaskModal
+    openTaskModal,
+    openTimeSelectorModal
   };
 })();
