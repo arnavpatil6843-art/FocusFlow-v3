@@ -2,10 +2,16 @@ package com.nexora.app;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
 import com.getcapacitor.BridgeActivity;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
+    private boolean doubleBackToExitPressedOnce = false;
+    private final Handler backHandler = new Handler(Looper.getMainLooper());
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NexoraNativePlugin.class);
@@ -43,4 +49,23 @@ public class MainActivity extends BridgeActivity {
             getBridge().triggerWindowJSEvent("nx-native-action", "{ \"action\": " + JSONObject.quote(nxAction) + " }");
         }
     }
-}
+
+    @Override
+    public void onBackPressed() {
+        if (getBridge() != null) {
+            getBridge().triggerWindowJSEvent("nx-hardware-back-pressed", "{}");
+        } else {
+            handleNativeDoubleBack();
+        }
+    }
+
+    public void handleNativeDoubleBack() {
+        if (doubleBackToExitPressedOnce) {
+            finish();
+            return;
+        }
+        this.doubleBackToExitPressedOnce = true;
+        Toast.makeText(this, "Press back again to exit Nexora", Toast.LENGTH_SHORT).show();
+        backHandler.postDelayed(() -> doubleBackToExitPressedOnce = false, 2000);
+    }
+                }
