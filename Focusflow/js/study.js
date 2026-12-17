@@ -309,7 +309,7 @@
           listEl.querySelectorAll('input[type="checkbox"]').forEach((chk) => {
             chk.addEventListener('change', () => {
               const pkg = chk.dataset.pkg, name = chk.dataset.appname;
-              const updated = FF.Storage.updateState((s) => {
+              FF.Storage.updateState((s) => {
                 if (chk.checked) {
                   if (!s.study.distraction.blockedApps.some((x) => (x.packageName || x.package) === pkg)) {
                     s.study.distraction.blockedApps.push({
@@ -326,7 +326,6 @@
                 }
               });
               FF.Utils.haptic?.(8);
-              syncNativeFocusShield(updated);
             });
           });
         }
@@ -335,6 +334,7 @@
         searchEl.addEventListener('input', drawApps);
         footer.querySelector('#dev-app-done').addEventListener('click', () => {
           FF.Utils.closeModal();
+          syncNativeFocusShield(FF.Storage.getState());
           render();
         });
       }
