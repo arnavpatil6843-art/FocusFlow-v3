@@ -45,14 +45,46 @@ if (fs.existsSync(wwwJs)) {
   }
 }
 
-// 3. Configure Android launcher icons with Champagne Gold Background (#C5A57E)
+// 3. Auto-detect master icon (supports icon512, icon-512, icon192, icon-192)
+const possibleIconNames = [
+  'icon512.png', 'icon-512.png', 'icon192.png', 'icon-192.png',
+  'icon512.jpg', 'icon-512.jpg', 'icon.png', 'logo.png'
+];
+
+let masterIcon = null;
+const iconsDir = path.join(root, 'assets', 'icons');
+
+for (const name of possibleIconNames) {
+  const candidate = path.join(iconsDir, name);
+  if (fs.existsSync(candidate)) {
+    masterIcon = candidate;
+    break;
+  }
+}
+
+if (masterIcon) {
+  console.log(`[Icon Detector] Found master icon at: ${masterIcon}`);
+  // Ensure both hyphenated names exist for PWA/Web
+  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon-512.png'));
+  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon-192.png'));
+  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon512.png'));
+  fs.copyFileSync(masterIcon, path.join(iconsDir, 'icon192.png'));
+
+  const wwwIconsDir = path.join(www, 'assets', 'icons');
+  if (fs.existsSync(wwwIconsDir)) {
+    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon-512.png'));
+    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon-192.png'));
+    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon512.png'));
+    fs.copyFileSync(masterIcon, path.join(wwwIconsDir, 'icon192.png'));
+  }
+} else {
+  console.warn('[Icon Detector] No master icon found in assets/icons/');
+}
+
+// 4. Overwrite Android native mipmap and adaptive launcher files
 const androidMain = path.join(root, 'android', 'app', 'src', 'main');
 if (fs.existsSync(androidMain)) {
-  const iconSource = path.join(root, 'assets', 'icons', 'icon-512.png');
-  const icon192Source = path.join(root, 'assets', 'icons', 'icon-192.png');
-  const masterIcon = fs.existsSync(iconSource) ? iconSource : (fs.existsSync(icon192Source) ? icon192Source : null);
-
-  // Eliminate conflicting default XML vectors
+  // Purge any conflicting vector XML files
   const xmlLocations = [
     path.join(androidMain, 'res', 'drawable', 'ic_launcher_foreground.xml'),
     path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml')
@@ -61,12 +93,11 @@ if (fs.existsSync(androidMain)) {
     if (fs.existsSync(f)) fs.rmSync(f, { force: true });
   });
 
-  // SET ADAPTIVE ICON BACKGROUND TO CHAMPAGNE GOLD (#C5A57E)
+  // Set background to Champagne Bronze (#C5A57E)
   const valuesDir = path.join(androidMain, 'res', 'values');
   if (fs.existsSync(valuesDir)) {
     const bgFile = path.join(valuesDir, 'ic_launcher_background.xml');
-    const bgXml = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#C5A57E</color>\n</resources>';
-    fs.writeFileSync(bgFile, bgXml, 'utf8');
+    fs.writeFileSync(bgFile, '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#C5A57E</color>\n</resources>', 'utf8');
 
     const colorsFile = path.join(valuesDir, 'colors.xml');
     if (fs.existsSync(colorsFile)) {
@@ -76,7 +107,7 @@ if (fs.existsSync(androidMain)) {
     }
   }
 
-  // Copy emblem into all mipmap resolution folders
+  // Force-copy into all mipmap density buckets
   if (masterIcon) {
     const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
     mipmapDirs.forEach((dirName) => {
@@ -129,4 +160,4 @@ if (fs.existsSync(androidMain)) {
   }
 }
 
-console.log('Nexora www assets and #C5A57E adaptive icon background prepared.');
+console.log('Nexora www assets and Champagne Gold icon prepared.');
