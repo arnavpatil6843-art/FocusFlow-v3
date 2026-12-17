@@ -1,4 +1,4 @@
-package com.focusflow.app;
+package com.nexora.app;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -22,21 +22,21 @@ public class MainActivity extends BridgeActivity {
     private void handleIntentExtras(Intent intent, boolean isColdStart) {
         if (intent == null) return;
         String taskId = intent.getStringExtra("completedTaskId");
-        String ffAction = intent.getStringExtra("ffAction");
+        String nxAction = intent.getStringExtra("nxAction");
 
         if (isColdStart) {
-            NexoraNativePlugin.setPendingLaunch(ffAction, taskId);
+            NexoraNativePlugin.setPendingLaunch(nxAction, taskId);
             return;
         }
 
         if (getBridge() == null) return;
         
         if (taskId != null && !taskId.isEmpty()) {
-            getBridge().triggerWindowJSEvent("ff-native-task-complete", "{ \"taskId\": \"" + taskId.replace("\"", "") + "\" }");
+            getBridge().triggerWindowJSEvent("nx-native-task-complete", "{ \"taskId\": \"" + taskId.replace("\"", "") + "\" }");
         }
         
-        if (ffAction != null && !ffAction.isEmpty()) {
-            getBridge().triggerWindowJSEvent("ff-native-action", "{ \"action\": \"" + ffAction.replace("\"", "") + "\" }");
+        if (nxAction != null && !nxAction.isEmpty()) {
+            getBridge().triggerWindowJSEvent("nx-native-action", "{ \"action\": \"" + nxAction.replace("\"", "") + "\" }");
         }
     }
 }
