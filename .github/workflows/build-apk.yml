@@ -40,9 +40,8 @@ jobs:
             npx cap add android
           fi
 
-      - name: Purge old icons from android-native repository cache
+      - name: Purge old icons from android-native cache
         run: |
-          # Remove any old dark 'N' mipmaps committed in android-native/res
           if [ -d android-native/res ]; then
             rm -rf android-native/res/mipmap-*
           fi
@@ -74,14 +73,14 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Force Master Gold Emblem into All Native APK Folders
+      - name: Re-apply Un-Zoomed Gold Icon Over Native Folders
         run: |
           node scripts/prepare-www.js
           find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
 
-          # Search for the gold emblem
+          # Detect master icon
           ICON_SRC=""
-          for f in assets/icons/icon-512.png assets/icons/icon512.png assets/icons/icon-192.png assets/icons/icon192.png; do
+          for f in assets/icons/icon-512.png assets/icons/icon512.png assets/icons/icon-192.png assets/icons/icon192.png assets/icons/icon.png; do
             if [ -f "$f" ]; then
               ICON_SRC="$f"
               break
@@ -99,7 +98,7 @@ jobs:
           fi
 
           test -f android/app/src/main/res/drawable/ff_icon_fg.xml
-          echo "Nexora Gold Launcher resources successfully verified."
+          echo "Nexora Gold Launcher resources verified."
 
       - name: Build Debug APK
         working-directory: Focusflow/android
@@ -112,4 +111,3 @@ jobs:
         with:
           name: Nexora-APK
           path: Focusflow/android/app/build/outputs/apk/debug/app-debug.apk
-          
