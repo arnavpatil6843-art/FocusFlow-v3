@@ -2,428 +2,264 @@
   const FF = (window.FF = window.FF || {});
 
   const DASHBOARDS = {
-    home: { id: 'home', label: 'Home', iconKey: 'home', help: 'Overview of your daily score, long-press editable widgets, and live progress.' },
-    timetable: { id: 'timetable', label: 'Timetable', iconKey: 'timetable', help: 'Vertical timeline rail with live NOW marker, clickable free slots, natural-text entry, and conflict resolution.' },
-    study: { id: 'study', label: 'Study', iconKey: 'study', help: 'Self-study timer, Black Liquid Glass StandBy Mode, quick presets, and instant Android App/YouTube/Website Focus Shield.' },
-    fitness: { id: 'fitness', label: 'Fitness', iconKey: 'fitness', help: '1-tap workout check-off, rest timer, sustainable strength plans, and weekly recovery tracking.' },
-    habits: { id: 'habits', label: 'Habits', iconKey: 'habits', help: 'Routine groups, 1-tap group completion, swipe-to-complete, streaks, and 12-week heatmap.' },
-    styleStudio: { id: 'styleStudio', label: 'StyleStudio', iconKey: 'styleStudio', help: 'On-device AI garment classifier, manual background cleaner, AI Stylist chat, and guided outfit suggestions.' },
-    analytics: { id: 'analytics', label: 'Analytics', iconKey: 'analytics', help: 'Multi-period comparisons, interactive study chart, device screen time, and badges.' },
-    settings: { id: 'settings', label: 'Settings', iconKey: 'settings', help: 'Phone-style grouped settings for palettes, glass, backdrops, animations, sync, permissions, and backups.' }
+    home: { label: 'Home', icon: FF.Icons.home },
+    timetable: { label: 'Timetable', icon: FF.Icons.timetable },
+    study: { label: 'Study', icon: FF.Icons.study },
+    fitness: { label: 'Fitness', icon: FF.Icons.fitness },
+    habits: { label: 'Habits', icon: FF.Icons.habits },
+    styleStudio: { label: 'StyleStudio', icon: FF.Icons.styleStudio },
+    analytics: { label: 'Analytics', icon: FF.Icons.analytics },
+    settings: { label: 'Settings', icon: FF.Icons.settings }
   };
 
   let currentView = 'home';
+  const navHistory = ['home'];
 
-  function iconHtml(key) {
-    return (FF.Icons && FF.Icons[key]) || '';
+  function getCurrentView() {
+    return currentView;
   }
 
-  function getOrderedDashboards() {
-    const st = FF.Storage.getState();
-    const order = st.navigation?.customOrder || Object.keys(DASHBOARDS);
-    const valid = order.filter((id) => DASHBOARDS[id]);
-    Object.keys(DASHBOARDS).forEach((id) => {
-      if (!valid.includes(id)) valid.push(id);
-    });
-    return valid.map((id) => DASHBOARDS[id]);
-  }
+  function goTo(viewId, pushHistory = true) {
+    if (!DASHBOARDS[viewId]) return;
+    if (viewId === currentView) return;
 
-  function renderNavigation() {
-    const st = FF.Storage.getState();
-    const ordered = getOrderedDashboards();
-
-    const desktopLinks = document.getElementById('desktop-nav-links');
-    if (desktopLinks) {
-      desktopLinks.innerHTML = ordered.map((d) => `
-        <button type="button" class="nav-item-btn ${currentView === d.id ? 'active' : ''}" data-nav="${d.id}">
-          ${iconHtml(d.iconKey)}
-          <span>${FF.Utils.escapeHtml(d.label)}</span>
-        </button>
-      `).join('');
-      desktopLinks.querySelectorAll('[data-nav]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          FF.Utils.haptic?.(6);
-          goTo(btn.dataset.nav);
-        });
-      });
+    if (pushHistory) {
+      navHistory.push(viewId);
     }
 
-    const mobileNav = document.getElementById('mobile-nav');
-    const shortcuts = (st.navigation?.mobileShortcuts || ['home', 'study', 'fitness', 'habits'])
-      .filter((id) => DASHBOARDS[id])
-      .slice(0, 4);
-
-    if (mobileNav) {
-      const moreActive = !shortcuts.includes(currentView);
-      mobileNav.innerHTML = shortcuts.map((id) => {
-        const d = DASHBOARDS[id];
-        return `
-          <button type="button" class="mobile-nav-btn ${currentView === d.id ? 'active' : ''}" data-nav="${d.id}">
-            ${iconHtml(d.iconKey)}
-            <span>${FF.Utils.escapeHtml(d.label)}</span>
-          </button>
-        `;
-      }).join('') + `
-        <button type="button" class="mobile-nav-btn ${moreActive ? 'active' : ''}" id="mobile-more-btn">
-          ${iconHtml('more')}
-          <span>More</span>
-        </button>
-      `;
-
-      mobileNav.querySelectorAll('[data-nav]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          FF.Utils.haptic?.(6);
-          goTo(btn.dataset.nav);
-        });
-      });
-      document.getElementById('mobile-more-btn')?.addEventListener('click', openMoreSheet);
-    }
-
-    const moreGrid = document.getElementById('more-sheet-grid');
-    if (moreGrid) {
-      const remaining = ordered.filter((d) => !shortcuts.includes(d.id));
-      moreGrid.innerHTML = remaining.map((d) => `
-        <button type="button" class="glass-subcard nav-item-btn ${currentView === d.id ? 'active' : ''}" data-more-nav="${d.id}">
-          ${iconHtml(d.iconKey)}
-          <span>${FF.Utils.escapeHtml(d.label)}</span>
-        </button>
-      `).join('');
-      moreGrid.querySelectorAll('[data-more-nav]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          FF.Utils.haptic?.(6);
-          closeMoreSheet();
-          goTo(btn.dataset.moreNav);
-        });
-      });
-    }
-  }
-
-  function openMoreSheet() { document.getElementById('more-sheet-backdrop')?.classList.remove('hidden'); }
-  function closeMoreSheet() { document.getElementById('more-sheet-backdrop')?.classList.add('hidden'); }
-
-  function renderView(viewId) {
-    const targetEl = document.getElementById(`view-${viewId}`);
-    const map = {
-      home: FF.App?.renderHome,
-      timetable: FF.Timetable?.render,
-      study: FF.Study?.render,
-      fitness: FF.Fitness?.render,
-      habits: FF.Habits?.render,
-      styleStudio: FF.StyleStudio?.render,
-      analytics: FF.Analytics?.render,
-      settings: FF.Settings?.render
-    };
-    const fn = map[viewId];
-    if (typeof fn !== 'function') {
-      if (targetEl) {
-        targetEl.innerHTML = `<div class="glass-card card-pad"><h3>${FF.Utils.escapeHtml(DASHBOARDS[viewId]?.label || viewId)}</h3><p class="error-text">Module script did not finish loading. Verify js/${FF.Utils.escapeHtml(viewId)}.js exists and matches exact letter casing.</p></div>`;
-      }
-      return;
-    }
-    try {
-      fn();
-    } catch (err) {
-      FF.Storage.logError(`View render error (${viewId})`, err);
-      if (targetEl) {
-        targetEl.innerHTML = `<div class="glass-card card-pad"><h3>Recovering ${FF.Utils.escapeHtml(DASHBOARDS[viewId]?.label || viewId)}</h3><p class="error-text">${FF.Utils.escapeHtml(err?.message || err)}</p></div>`;
-      }
-    }
-  }
-
-  function goTo(viewId) {
-    if (!DASHBOARDS[viewId]) viewId = 'home';
     currentView = viewId;
-    document.querySelectorAll('.dashboard-view').forEach((sec) => {
-      sec.classList.remove('iris-reveal');
-      const isTarget = sec.id === `view-${viewId}`;
-      sec.classList.toggle('active', isTarget);
-      if (isTarget && document.body.classList.contains('fx-iris')) {
-        void sec.offsetWidth;
-        sec.classList.add('iris-reveal');
-      }
-    });
+
+    document.querySelectorAll('.dashboard-view').forEach((el) => el.classList.remove('active'));
+    const target = document.getElementById(`view-${viewId}`);
+    if (target) {
+      target.classList.add('active');
+      target.classList.add('genie-open');
+      setTimeout(() => target.classList.remove('genie-open'), 300);
+    }
+
     renderNavigation();
-    renderView(viewId);
-    FF.App?.renderLiveFocusPill?.();
-    const reduced = FF.Storage.getState().settings?.reducedMotion;
-    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    refreshActiveView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function goBackInApp() {
+    // 1. Close pickers if open
+    const picker = document.getElementById('ff-glass-picker-backdrop');
+    if (picker && !picker.classList.contains('hidden')) {
+      picker.classList.add('hidden');
+      return true;
+    }
+    const timepicker = document.getElementById('timepicker-backdrop');
+    if (timepicker && !timepicker.classList.contains('hidden')) {
+      timepicker.classList.add('hidden');
+      return true;
+    }
+    // 2. Close modals if open
+    const modal = document.getElementById('modal-backdrop');
+    if (modal && !modal.classList.contains('hidden')) {
+      FF.Utils.closeModal();
+      return true;
+    }
+    // 3. Close More sheet if open
+    const moreSheet = document.getElementById('more-sheet-backdrop');
+    if (moreSheet && !moreSheet.classList.contains('hidden')) {
+      closeMoreSheet();
+      return true;
+    }
+    // 4. Close Settings sub-pages if inside settings
+    if (currentView === 'settings' && FF.Settings?.isSubPageOpen?.()) {
+      FF.Settings.closeSubPage();
+      return true;
+    }
+    // 5. Navigate back in history
+    if (navHistory.length > 1) {
+      navHistory.pop();
+      const prev = navHistory[navHistory.length - 1];
+      goTo(prev, false);
+      return true;
+    }
+    // 6. If already on home with empty stack, return false to trigger double-back exit
+    if (currentView !== 'home') {
+      goTo('home', false);
+      return true;
+    }
+
+    return false;
   }
 
   function refreshActiveView() {
-    renderView(currentView);
-    FF.App?.renderHeader?.();
-    FF.App?.renderLiveFocusPill?.();
+    if (currentView === 'home') FF.App?.renderHome?.();
+    else if (currentView === 'timetable') FF.Timetable?.render?.();
+    else if (currentView === 'study') FF.Study?.render?.();
+    else if (currentView === 'fitness') FF.Fitness?.render?.();
+    else if (currentView === 'habits') FF.Habits?.render?.();
+    else if (currentView === 'styleStudio') FF.StyleStudio?.render?.();
+    else if (currentView === 'analytics') FF.Analytics?.render?.();
+    else if (currentView === 'settings') FF.Settings?.render?.();
+  }
+
+  function renderNavigation() {
+    const desktopNav = document.getElementById('desktop-nav-links');
+    const mobileNav = document.getElementById('mobile-nav');
+    const st = FF.Storage.getState();
+    const shortcuts = st.navigation.mobileShortcuts || ['home', 'study', 'fitness', 'habits'];
+
+    if (desktopNav) {
+      desktopNav.innerHTML = Object.entries(DASHBOARDS).map(([k, v]) => `
+        <button type="button" class="nav-item-btn ${k === currentView ? 'active' : ''}" data-nav-to="${k}">
+          ${v.icon}
+          <span>${v.label}</span>
+        </button>
+      `).join('');
+      desktopNav.querySelectorAll('[data-nav-to]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          FF.Utils.haptic?.(8);
+          goTo(btn.dataset.navTo);
+        });
+      });
+    }
+
+    if (mobileNav) {
+      const btns = shortcuts.map((k) => {
+        const v = DASHBOARDS[k] || DASHBOARDS.home;
+        return `
+          <button type="button" class="mobile-nav-btn ${k === currentView ? 'active' : ''}" data-nav-to="${k}">
+            ${v.icon}
+            <span>${v.label}</span>
+          </button>
+        `;
+      });
+      btns.push(`
+        <button type="button" class="mobile-nav-btn" id="mobile-more-btn">
+          ${FF.Icons.more}
+          <span>More</span>
+        </button>
+      `);
+      mobileNav.innerHTML = btns.join('');
+
+      mobileNav.querySelectorAll('[data-nav-to]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          FF.Utils.haptic?.(8);
+          goTo(btn.dataset.navTo);
+        });
+      });
+
+      document.getElementById('mobile-more-btn')?.addEventListener('click', openMoreSheet);
+    }
+  }
+
+  function openMoreSheet() {
+    const backdrop = document.getElementById('more-sheet-backdrop');
+    const grid = document.getElementById('more-sheet-grid');
+    if (!backdrop || !grid) return;
+
+    grid.innerHTML = Object.entries(DASHBOARDS).map(([k, v]) => `
+      <button type="button" class="glass-subcard flex-center" style="padding:0.9rem;border-radius:16px;cursor:pointer;font-family:inherit;font-weight:600;gap:0.75rem;" data-more-to="${k}">
+        <span style="color:var(--gold);">${v.icon}</span>
+        <span>${v.label}</span>
+      </button>
+    `).join('');
+
+    backdrop.classList.remove('hidden');
+
+    grid.querySelectorAll('[data-more-to]').forEach((b) => {
+      b.addEventListener('click', () => {
+        closeMoreSheet();
+        FF.Utils.haptic?.(8);
+        goTo(b.dataset.moreTo);
+      });
+    });
+  }
+
+  function closeMoreSheet() {
+    const backdrop = document.getElementById('more-sheet-backdrop');
+    if (backdrop) backdrop.classList.add('hidden');
   }
 
   function openGlobalSearch() {
     FF.Utils.openModal({
       title: 'Global Search',
       bodyHtml: `
-        <div class="stack-md">
-          <input type="text" id="global-search-input" class="input-field" placeholder="Search tasks, habits, workouts, wardrobe, settings...">
-          <div class="chip-group" id="global-search-filters">
-            <button type="button" class="chip-btn active" data-filter="all">All</button>
-            <button type="button" class="chip-btn" data-filter="tasks">Tasks</button>
-            <button type="button" class="chip-btn" data-filter="habits">Habits</button>
-            <button type="button" class="chip-btn" data-filter="fitness">Fitness</button>
-            <button type="button" class="chip-btn" data-filter="wardrobe">Wardrobe</button>
-            <button type="button" class="chip-btn" data-filter="settings">Settings</button>
+        <div class="stack-sm">
+          <input type="text" id="g-search-inp" class="input-field" placeholder="Search tasks, habits, study..." autocomplete="off">
+          <div id="g-search-results" class="stack-sm" style="max-height:50vh;overflow-y:auto;padding:0.4rem 0;">
+            <p class="muted-text">Type to search anything across Nexora.</p>
           </div>
-          <div id="global-search-results" class="stack-sm"></div>
         </div>
       `,
       onOpen: (body) => {
-        const input = body.querySelector('#global-search-input');
-        const resultsEl = body.querySelector('#global-search-results');
-        let activeFilter = 'all';
+        const inp = body.querySelector('#g-search-inp');
+        const res = body.querySelector('#g-search-results');
+        inp?.focus();
 
-        function runSearch() {
-          const q = input.value.trim().toLowerCase();
+        inp?.addEventListener('input', () => {
+          const q = inp.value.trim().toLowerCase();
+          if (!q) {
+            res.innerHTML = '<p class="muted-text">Type to search anything across Nexora.</p>';
+            return;
+          }
           const st = FF.Storage.getState();
-          const hits = [];
+          const matches = [];
 
-          if (activeFilter === 'all' || activeFilter === 'tasks') {
-            (st.timetable.tasks || []).forEach((t) => {
-              if (!q || t.title.toLowerCase().includes(q) || (t.notes || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q)) {
-                hits.push({ type: 'Task', title: t.title, meta: `${t.category} • ${t.startTime || t.type}`, view: 'timetable' });
-              }
-            });
-          }
-          if (activeFilter === 'all' || activeFilter === 'habits') {
-            (st.habits.items || []).forEach((h) => {
-              if (!q || h.name.toLowerCase().includes(q) || h.group.toLowerCase().includes(q)) {
-                hits.push({ type: 'Habit', title: h.name, meta: `Group: ${h.group}`, view: 'habits' });
-              }
-            });
-          }
-          if (activeFilter === 'all' || activeFilter === 'fitness') {
-            (st.fitness.plans || []).forEach((p) => {
-              if (!q || p.name.toLowerCase().includes(q) || p.exercises.some((e) => e.name.toLowerCase().includes(q))) {
-                hits.push({ type: 'Workout', title: p.name, meta: `${p.exercises.length} exercises`, view: 'fitness' });
-              }
-            });
-          }
-          if (activeFilter === 'all' || activeFilter === 'wardrobe') {
-            (st.styleStudio.items || []).forEach((item) => {
-              if (!q || item.name.toLowerCase().includes(q) || item.category.toLowerCase().includes(q) || (item.colorName || '').toLowerCase().includes(q)) {
-                hits.push({ type: 'Wardrobe', title: item.name, meta: `${item.category} • ${item.colorName}`, view: 'styleStudio' });
-              }
-            });
-          }
-          if (activeFilter === 'all' || activeFilter === 'settings') {
-            (FF.Settings?.SEARCH_CATALOG || []).forEach((s) => {
-              const hay = `${s.title} ${s.category} ${s.keywords}`.toLowerCase();
-              if (!q || hay.includes(q)) {
-                hits.push({ type: 'Setting', title: s.title, meta: s.category, view: 'settings', settingSection: s.section });
-              }
-            });
-          }
+          (st.timetable.tasks || []).forEach((t) => {
+            if ((t.title || '').toLowerCase().includes(q)) {
+              matches.push({ title: t.title, sub: `Task • ${t.date || 'Today'}`, go: 'timetable' });
+            }
+          });
+          (st.habits.items || []).forEach((h) => {
+            if ((h.name || '').toLowerCase().includes(q)) {
+              matches.push({ title: h.name, sub: `Habit • ${h.group}`, go: 'habits' });
+            }
+          });
 
-          if (hits.length === 0) {
-            resultsEl.innerHTML = `<p class="muted-text">No matches found for "${FF.Utils.escapeHtml(q)}".</p>`;
+          if (!matches.length) {
+            res.innerHTML = '<p class="muted-text">No matching items found.</p>';
             return;
           }
 
-          resultsEl.innerHTML = hits.slice(0, 20).map((h, i) => `
-            <button type="button" class="glass-subcard flex-between" style="text-align:left;cursor:pointer;width:100%;" data-hit-idx="${i}">
+          res.innerHTML = matches.slice(0, 8).map((m) => `
+            <div class="glass-subcard flex-between" style="cursor:pointer;" data-g-go="${m.go}">
               <div>
-                <span class="badge-pill">${FF.Utils.escapeHtml(h.type)}</span>
-                <strong style="margin-left:0.4rem;">${FF.Utils.escapeHtml(h.title)}</strong>
-                <div class="tiny-note">${FF.Utils.escapeHtml(h.meta)}</div>
+                <strong>${FF.Utils.escapeHtml(m.title)}</strong>
+                <div class="tiny-note">${FF.Utils.escapeHtml(m.sub)}</div>
               </div>
-              <span class="muted-text">Open &rarr;</span>
-            </button>
+              <span>&rsaquo;</span>
+            </div>
           `).join('');
 
-          resultsEl.querySelectorAll('[data-hit-idx]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              const hit = hits[Number(btn.dataset.hitIdx)];
+          res.querySelectorAll('[data-g-go]').forEach((el) => {
+            el.addEventListener('click', () => {
               FF.Utils.closeModal();
-              if (hit.settingSection) FF.Settings?.openSubPage?.(hit.settingSection);
-              goTo(hit.view);
+              goTo(el.dataset.gGo);
             });
           });
-        }
-
-        body.querySelectorAll('#global-search-filters .chip-btn').forEach((chip) => {
-          chip.addEventListener('click', () => {
-            body.querySelectorAll('#global-search-filters .chip-btn').forEach((c) => c.classList.remove('active'));
-            chip.classList.add('active');
-            activeFilter = chip.dataset.filter;
-            runSearch();
-          });
         });
-
-        input.addEventListener('input', runSearch);
-        runSearch();
-        setTimeout(() => input.focus(), 60);
       }
     });
   }
-
-  const QUICK_ACTION_CATALOG = {
-    add_task: { label: 'Add Timetable Task', desc: 'Schedule task with smart time detect', run: () => { goTo('timetable'); FF.Timetable?.openTaskModal?.(); } },
-    start_focus: { label: 'Start Focus Session', desc: 'Begin self-study timer immediately', run: () => { goTo('study'); FF.Study?.startTimer?.(); } },
-    open_standby: { label: 'Open StandBy Mode', desc: 'Black Glass Spotify + Clock split', run: () => { FF.Study?.enterStandBy?.(); } },
-    add_habit: { label: 'Create New Habit', desc: 'Add a daily or grouped habit', run: () => { goTo('habits'); FF.Habits?.openHabitModal?.(); } },
-    log_workout: { label: 'Log Workout Exercise', desc: 'Record sets, reps & duration', run: () => { goTo('fitness'); FF.Fitness?.openLogModal?.(); } },
-    add_wardrobe: { label: 'Add Wardrobe Item', desc: 'AI auto-classify clothing photo', run: () => { goTo('styleStudio'); FF.StyleStudio?.openItemModal?.(); } },
-    share_progress: { label: 'Share Progress', desc: 'Copy or share daily summary', run: () => openProgressShare() },
-    create_backup: { label: 'Create Local Backup', desc: 'Save recovery checkpoint now', run: () => { FF.Storage.createBackup('Quick Backup'); FF.Utils.showToast('Recovery checkpoint saved.'); } }
-  };
 
   function openCommandCentre() {
-    const st = FF.Storage.getState();
-    const pinned = st.navigation.quickActions || Object.keys(QUICK_ACTION_CATALOG).slice(0, 6);
-
-    FF.Utils.openModal({
-      title: 'Tools & Quick Actions',
-      bodyHtml: `
-        <div class="stack-md">
-          <div class="grid-2" id="cc-actions-grid">
-            ${pinned.filter((k) => QUICK_ACTION_CATALOG[k]).map((k) => `
-              <button type="button" class="glass-subcard" style="text-align:left;cursor:pointer;" data-cc-run="${k}">
-                <strong>${FF.Utils.escapeHtml(QUICK_ACTION_CATALOG[k].label)}</strong>
-                <div class="tiny-note">${FF.Utils.escapeHtml(QUICK_ACTION_CATALOG[k].desc)}</div>
-              </button>
-            `).join('')}
-          </div>
-          <div class="flex-center" style="flex-wrap:wrap;">
-            <button type="button" class="btn btn-ghost btn-sm" id="hub-share-btn">Share Progress</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="hub-help-btn">Dashboard Help</button>
-            ${st.settings.appLockEnabled ? '<button type="button" class="btn btn-sage btn-sm" id="hub-lock-btn">Lock App</button>' : ''}
-          </div>
-          <hr style="border:none;border-top:1px solid rgba(var(--taupe-rgb),0.15);">
-          <div>
-            <strong style="font-size:0.86rem;">Pin Actions Here</strong>
-            <div class="chip-group" style="margin-top:0.45rem;">
-              ${Object.entries(QUICK_ACTION_CATALOG).map(([k, v]) => `
-                <button type="button" class="chip-btn ${pinned.includes(k) ? 'active' : ''}" data-cc-toggle="${k}">
-                  ${FF.Utils.escapeHtml(v.label)}
-                </button>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `,
-      onOpen: (body) => {
-        body.querySelector('#hub-share-btn')?.addEventListener('click', () => { FF.Utils.closeModal(); openProgressShare(); });
-        body.querySelector('#hub-help-btn')?.addEventListener('click', () => { FF.Utils.closeModal(); openContextualHelp(); });
-        body.querySelector('#hub-lock-btn')?.addEventListener('click', () => { FF.Utils.closeModal(); FF.App?.showLockOverlay?.(); });
-
-        body.querySelectorAll('[data-cc-run]').forEach((btn) => btn.addEventListener('click', () => {
-          const act = QUICK_ACTION_CATALOG[btn.dataset.ccRun];
-          FF.Utils.closeModal();
-          if (act) act.run();
-        }));
-        body.querySelectorAll('[data-cc-toggle]').forEach((chip) => chip.addEventListener('click', () => {
-          const key = chip.dataset.ccToggle;
-          FF.Storage.updateState((s) => {
-            const cur = s.navigation.quickActions || [];
-            if (cur.includes(key)) { if (cur.length > 1) s.navigation.quickActions = cur.filter((x) => x !== key); }
-            else s.navigation.quickActions = [...cur, key];
-          });
-          openCommandCentre();
-        }));
-      }
-    });
+    openMoreSheet();
   }
 
-  function openContextualHelp() {
-    const dash = DASHBOARDS[currentView] || DASHBOARDS.home;
-    FF.Utils.openModal({
-      title: `Help — ${dash.label}`,
-      bodyHtml: `
-        <div class="stack-md">
-          <div class="glass-subcard"><strong>About ${FF.Utils.escapeHtml(dash.label)}</strong><p class="muted-text" style="margin:0.4rem 0 0;">${FF.Utils.escapeHtml(dash.help)}</p></div>
-          <div class="glass-subcard">
-            <strong>Tips</strong>
-            <ul class="tiny-note" style="padding-left:1.1rem;line-height:1.6;">
-              <li><strong>Home Widgets:</strong> Long-press any widget to drag, resize, or add new widgets from the Widget Library.</li>
-              <li><strong>Pull-to-Refresh:</strong> Pull down at the top of Home to sync Firebase &amp; refresh Android widgets.</li>
-              <li><strong>StandBy Mode:</strong> Open from Study (or Live Focus Pill) for Black Liquid Glass Spotify + Clock split view.</li>
-            </ul>
-          </div>
-        </div>
-      `,
-      footerHtml: '<button type="button" class="btn btn-primary" id="help-ok-btn">Got It</button>',
-      onOpen: (_b, footer) => footer.querySelector('#help-ok-btn')?.addEventListener('click', FF.Utils.closeModal)
-    });
-  }
-
-  function openProgressShare() {
-    const today = FF.Utils.todayStr();
-    const score = FF.App?.computeDailyScore ? FF.App.computeDailyScore(today) : { total: 0, studyMins: 0, habitPct: 0, tasksDone: 0, tasksTotal: 0 };
-    const st = FF.Storage.getState();
-    const summaryText =
-      `FocusFlow Daily Snapshot (${today})\n` +
-      `• Daily Score: ${score.total}/100\n` +
-      `• Self-Study: ${(score.studyMins / 60).toFixed(1)}h / ${(st.study.dailyTargetMinutes / 60).toFixed(1)}h\n` +
-      `• Timetable: ${score.tasksDone}/${score.tasksTotal} tasks\n` +
-      `• Habits: ${score.habitPct}%`;
-
-    FF.Utils.openModal({
-      title: 'Share Progress',
-      bodyHtml: `<div class="stack-md"><p class="muted-text">Shares aggregate numbers only—no private task titles or notes.</p><textarea id="share-preview-text" class="input-field" readonly rows="5">${FF.Utils.escapeHtml(summaryText)}</textarea></div>`,
-      footerHtml: '<button type="button" class="btn btn-ghost" id="share-copy-btn">Copy</button><button type="button" class="btn btn-primary" id="share-native-btn">Share</button>',
-      onOpen: (_body, footer) => {
-        footer.querySelector('#share-copy-btn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summaryText); FF.Utils.showToast('Copied.'); } catch (_) {} });
-        footer.querySelector('#share-native-btn').addEventListener('click', async () => {
-          if (navigator.share) { try { await navigator.share({ title: 'FocusFlow Progress', text: summaryText }); } catch (_) {} }
-          else FF.Utils.showToast('Use Copy above on this device.');
-        });
-      }
-    });
-  }
-
-  function handleBackAction() {
-    const gp = document.getElementById('ff-glass-picker-backdrop');
-    if (gp && !gp.classList.contains('hidden')) { gp.classList.add('hidden'); return true; }
-
-    const tp = document.getElementById('timepicker-backdrop');
-    if (tp && !tp.classList.contains('hidden')) { FF.TimePicker?.close?.(); return true; }
-
-    const sb = document.getElementById('ff-standby-overlay');
-    if (sb) {
-      if (FF.Study?.closeStandByDrawerIfOpen?.()) return true;
-      FF.Study?.exitStandBy?.();
-      return true;
+  // Intercept native Android back button event from MainActivity
+  window.addEventListener('nx-hardware-back-pressed', () => {
+    const handled = goBackInApp();
+    if (!handled && FF.Native?.isNativeAndroid?.()) {
+      FF.Native.callNative?.('exitApp');
     }
-
-    const modal = document.getElementById('modal-backdrop');
-    if (modal && !modal.classList.contains('hidden')) { FF.Utils.closeModal(); return true; }
-
-    const sheet = document.getElementById('more-sheet-backdrop');
-    if (sheet && !sheet.classList.contains('hidden')) { closeMoreSheet(); return true; }
-
-    if (currentView === 'settings' && FF.Settings?.isSubPageOpen?.()) {
-      FF.Settings.closeSubPage();
-      return true;
-    }
-
-    if (currentView !== 'home') {
-      goTo('home');
-      return true;
-    }
-    return false;
-  }
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') handleBackAction();
   });
 
   FF.Navigation = {
     DASHBOARDS,
-    getCurrentView: () => currentView,
-    renderNavigation,
+    getCurrentView,
     goTo,
+    goBackInApp,
+    renderNavigation,
     refreshActiveView,
     openMoreSheet,
     closeMoreSheet,
     openGlobalSearch,
-    openCommandCentre,
-    openContextualHelp,
-    openProgressShare,
-    handleBackAction
+    openCommandCentre
   };
 })();
