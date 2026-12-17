@@ -52,6 +52,15 @@ if (fs.existsSync(androidMain)) {
   const icon192Source = path.join(root, 'assets', 'icons', 'icon-192.png');
   const masterIcon = fs.existsSync(iconSource) ? iconSource : (fs.existsSync(icon192Source) ? icon192Source : null);
 
+  // FIX DUPLICATE RESOURCE ERROR: Purge all default ic_launcher_foreground.xml files
+  const xmlLocations = [
+    path.join(androidMain, 'res', 'drawable', 'ic_launcher_foreground.xml'),
+    path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml')
+  ];
+  xmlLocations.forEach((f) => {
+    if (fs.existsSync(f)) fs.rmSync(f, { force: true });
+  });
+
   // FIX ANDROID APP DRAWER WHITE BOX: Match the background color to the Champagne Bronze tone of the emblem
   const valuesDir = path.join(androidMain, 'res', 'values');
   if (fs.existsSync(valuesDir)) {
@@ -83,9 +92,6 @@ if (fs.existsSync(androidMain)) {
       fs.copyFileSync(masterIcon, path.join(drawableDir, 'ic_launcher_foreground.png'));
     }
   }
-
-  const oldRobot = path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml');
-  if (fs.existsSync(oldRobot)) fs.rmSync(oldRobot, { force: true });
 
   const oldFocusFlowJava = path.join(androidMain, 'java', 'com', 'focusflow');
   if (fs.existsSync(oldFocusFlowJava)) {
@@ -122,4 +128,4 @@ if (fs.existsSync(androidMain)) {
   }
 }
 
-console.log('Nexora www assets and #C8A985 adaptive icon background prepared.');
+console.log('Nexora assets prepared and duplicate icon xml purged.');
