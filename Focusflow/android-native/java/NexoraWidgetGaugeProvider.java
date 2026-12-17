@@ -1,4 +1,8 @@
-package com.focusflow.app;
-public class FocusFlowWidgetGaugeProvider extends FocusFlowWidgetBase {
-    @Override protected int getWidgetType() { return FocusFlowWidgetHelper.TYPE_GAUGE; }
+package com.nexora.app;
+
+public class NexoraWidgetGaugeProvider extends NexoraWidgetBase {
+    @Override
+    protected int getWidgetType() {
+        return NexoraWidgetHelper.TYPE_GAUGE;
+    }
 }
