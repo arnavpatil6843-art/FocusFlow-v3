@@ -50,28 +50,36 @@ public class NexoraBlockerService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel ch = new NotificationChannel(
-                "nexora_blocker",
-                "Nexora Shield",
-                NotificationManager.IMPORTANCE_LOW
-            );
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            if (nm != null) nm.createNotificationChannel(ch);
-        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                NotificationChannel ch = new NotificationChannel(
+                    "nexora_blocker",
+                    "Nexora Shield",
+                    NotificationManager.IMPORTANCE_LOW
+                );
+                NotificationManager nm = getSystemService(NotificationManager.class);
+                if (nm != null) nm.createNotificationChannel(ch);
+            }
 
-        Notification notif = new NotificationCompat.Builder(this, "nexora_blocker")
-            .setContentTitle("Nexora Shield Active")
-            .setContentText("Protecting your focus session")
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setOngoing(true)
-            .build();
+            Notification notif = new NotificationCompat.Builder(this, "nexora_blocker")
+                .setContentTitle("Nexora Shield Active")
+                .setContentText("Protecting your focus session")
+                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setOngoing(true)
+                .build();
 
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(2001, notif, 1073741824); // FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        } else {
-            startForeground(2001, notif);
-        }
+            try {
+                if (Build.VERSION.SDK_INT >= 34) {
+                    startForeground(2001, notif, 1073741824); // SPECIAL_USE
+                } else {
+                    startForeground(2001, notif);
+                }
+            } catch (Throwable fallback) {
+                try {
+                    startForeground(2001, notif);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
 
         if (!running) {
             running = true;
