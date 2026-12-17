@@ -45,14 +45,14 @@ if (fs.existsSync(wwwJs)) {
   }
 }
 
-// 3. Configure Android native directories and fix adaptive launcher background to Champagne Bronze (#C8A985)
+// 3. Configure Android native directories and overwrite launcher icons with the new Gold Emblem
 const androidMain = path.join(root, 'android', 'app', 'src', 'main');
 if (fs.existsSync(androidMain)) {
   const iconSource = path.join(root, 'assets', 'icons', 'icon-512.png');
   const icon192Source = path.join(root, 'assets', 'icons', 'icon-192.png');
   const masterIcon = fs.existsSync(iconSource) ? iconSource : (fs.existsSync(icon192Source) ? icon192Source : null);
 
-  // FIX DUPLICATE RESOURCE ERROR: Purge all default ic_launcher_foreground.xml files
+  // Remove duplicate XML vectors so PNG is used exclusively
   const xmlLocations = [
     path.join(androidMain, 'res', 'drawable', 'ic_launcher_foreground.xml'),
     path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml')
@@ -61,7 +61,7 @@ if (fs.existsSync(androidMain)) {
     if (fs.existsSync(f)) fs.rmSync(f, { force: true });
   });
 
-  // FIX ANDROID APP DRAWER WHITE BOX: Match the background color to the Champagne Bronze tone of the emblem
+  // FIX ANDROID APP DRAWER WHITE BOX: Match the adaptive icon background to the emblem's Champagne Bronze tone (#C8A985)
   const valuesDir = path.join(androidMain, 'res', 'values');
   if (fs.existsSync(valuesDir)) {
     const bgFile = path.join(valuesDir, 'ic_launcher_background.xml');
@@ -76,6 +76,7 @@ if (fs.existsSync(androidMain)) {
     }
   }
 
+  // Copy emblem into all mipmap resolution buckets
   if (masterIcon) {
     const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
     mipmapDirs.forEach((dirName) => {
@@ -128,4 +129,4 @@ if (fs.existsSync(androidMain)) {
   }
 }
 
-console.log('Nexora assets prepared and duplicate icon xml purged.');
+console.log('Nexora www assets and Champagne Gold icon prepared.');
