@@ -1,5 +1,4 @@
-
-name: Build FocusFlow Android APK
+name: Build Nexora Android APK
 
 on:
   push:
@@ -43,10 +42,11 @@ jobs:
 
       - name: Copy native Java files and resources
         run: |
-          mkdir -p android/app/src/main/java/com/focusflow/app
+          rm -rf android/app/src/main/java/com/focusflow
+          mkdir -p android/app/src/main/java/com/nexora/app
           mkdir -p android/app/src/main/res/values
 
-          cp -r android-native/java/. android/app/src/main/java/com/focusflow/app/
+          cp -r android-native/java/. android/app/src/main/java/com/nexora/app/
 
           if [ -d android-native/res ]; then
             cp -r android-native/res/. android/app/src/main/res/
@@ -68,7 +68,7 @@ jobs:
       - name: Verify launcher resources
         run: |
           test -f android/app/src/main/res/drawable/ff_icon_fg.xml
-          echo "FocusFlow drawable resources found."
+          echo "Nexora drawable resources found."
 
       - name: Build Debug APK
         working-directory: Focusflow/android
@@ -79,5 +79,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-APK
+          name: Nexora-APK
           path: Focusflow/android/app/build/outputs/apk/debug/app-debug.apk
