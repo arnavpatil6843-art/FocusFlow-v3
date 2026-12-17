@@ -45,14 +45,14 @@ if (fs.existsSync(wwwJs)) {
   }
 }
 
-// 3. Configure Android native directories and overwrite launcher icons with the new Gold Emblem
+// 3. Configure Android launcher icons with Champagne Gold Background (#C5A57E)
 const androidMain = path.join(root, 'android', 'app', 'src', 'main');
 if (fs.existsSync(androidMain)) {
   const iconSource = path.join(root, 'assets', 'icons', 'icon-512.png');
   const icon192Source = path.join(root, 'assets', 'icons', 'icon-192.png');
   const masterIcon = fs.existsSync(iconSource) ? iconSource : (fs.existsSync(icon192Source) ? icon192Source : null);
 
-  // Remove duplicate XML vectors so PNG is used exclusively
+  // Eliminate conflicting default XML vectors
   const xmlLocations = [
     path.join(androidMain, 'res', 'drawable', 'ic_launcher_foreground.xml'),
     path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml')
@@ -61,22 +61,22 @@ if (fs.existsSync(androidMain)) {
     if (fs.existsSync(f)) fs.rmSync(f, { force: true });
   });
 
-  // FIX ANDROID APP DRAWER WHITE BOX: Match the adaptive icon background to the emblem's Champagne Bronze tone (#C8A985)
+  // SET ADAPTIVE ICON BACKGROUND TO CHAMPAGNE GOLD (#C5A57E)
   const valuesDir = path.join(androidMain, 'res', 'values');
   if (fs.existsSync(valuesDir)) {
     const bgFile = path.join(valuesDir, 'ic_launcher_background.xml');
-    const bgXml = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#C8A985</color>\n</resources>';
+    const bgXml = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#C5A57E</color>\n</resources>';
     fs.writeFileSync(bgFile, bgXml, 'utf8');
 
     const colorsFile = path.join(valuesDir, 'colors.xml');
     if (fs.existsSync(colorsFile)) {
       let colors = fs.readFileSync(colorsFile, 'utf8');
-      colors = colors.replace(/<color name="ic_launcher_background">[^<]+<\/color>/, '<color name="ic_launcher_background">#C8A985</color>');
+      colors = colors.replace(/<color name="ic_launcher_background">[^<]+<\/color>/, '<color name="ic_launcher_background">#C5A57E</color>');
       fs.writeFileSync(colorsFile, colors, 'utf8');
     }
   }
 
-  // Copy emblem into all mipmap resolution buckets
+  // Copy emblem into all mipmap resolution folders
   if (masterIcon) {
     const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
     mipmapDirs.forEach((dirName) => {
@@ -129,4 +129,4 @@ if (fs.existsSync(androidMain)) {
   }
 }
 
-console.log('Nexora www assets and Champagne Gold icon prepared.');
+console.log('Nexora www assets and #C5A57E adaptive icon background prepared.');
