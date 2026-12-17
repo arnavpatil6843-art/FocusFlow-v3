@@ -151,7 +151,74 @@
   }
 
   function closeMoreSheet() {
-    document.getElementById('more-sheet-backdrop')?.classList.add('hidden');
+    const backdrop = document.getElementById('more-sheet-backdrop');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+
+  function openGlobalSearch() {
+    FF.Utils.openModal({
+      title: 'Global Search',
+      bodyHtml: `
+        <div class="stack-sm">
+          <input type="text" id="g-search-inp" class="input-field" placeholder="Search tasks, habits, study..." autocomplete="off">
+          <div id="g-search-results" class="stack-sm" style="max-height:50vh;overflow-y:auto;padding:0.4rem 0;">
+            <p class="muted-text">Type to search anything across Nexora.</p>
+          </div>
+        </div>
+      `,
+      onOpen: (body) => {
+        const inp = body.querySelector('#g-search-inp');
+        const res = body.querySelector('#g-search-results');
+        inp?.focus();
+
+        inp?.addEventListener('input', () => {
+          const q = inp.value.trim().toLowerCase();
+          if (!q) {
+            res.innerHTML = '<p class="muted-text">Type to search anything across Nexora.</p>';
+            return;
+          }
+          const st = FF.Storage.getState();
+          const matches = [];
+
+          (st.timetable.tasks || []).forEach((t) => {
+            if ((t.title || '').toLowerCase().includes(q)) {
+              matches.push({ title: t.title, sub: `Task • ${t.date || 'Today'}`, go: 'timetable' });
+            }
+          });
+          (st.habits.items || []).forEach((h) => {
+            if ((h.name || '').toLowerCase().includes(q)) {
+              matches.push({ title: h.name, sub: `Habit • ${h.group}`, go: 'habits' });
+            }
+          });
+
+          if (!matches.length) {
+            res.innerHTML = '<p class="muted-text">No matching items found.</p>';
+            return;
+          }
+
+          res.innerHTML = matches.slice(0, 8).map((m) => `
+            <div class="glass-subcard flex-between" style="cursor:pointer;" data-g-go="${m.go}">
+              <div>
+                <strong>${FF.Utils.escapeHtml(m.title)}</strong>
+                <div class="tiny-note">${FF.Utils.escapeHtml(m.sub)}</div>
+              </div>
+              <span style="color:var(--taupe);">${FF.Icons.chevronRight}</span>
+            </div>
+          `).join('');
+
+          res.querySelectorAll('[data-g-go]').forEach((el) => {
+            el.addEventListener('click', () => {
+              FF.Utils.closeModal();
+              goTo(el.dataset.gGo);
+            });
+          });
+        });
+      }
+    });
+  }
+
+  function openCommandCentre() {
+    openMoreSheet();
   }
 
   window.addEventListener('nx-hardware-back-pressed', () => {
@@ -169,6 +236,8 @@
     renderNavigation,
     refreshActiveView,
     openMoreSheet,
-    closeMoreSheet
+    closeMoreSheet,
+    openGlobalSearch,
+    openCommandCentre
   };
 })();
