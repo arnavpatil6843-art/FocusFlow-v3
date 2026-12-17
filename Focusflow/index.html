@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
 
-  <!-- Critical Inline CSS: Prevents white screen and hides dialogs immediately -->
+  <!-- Critical Base CSS: Prevents white flash and sets dark background immediately -->
   <style>
     html, body {
       margin: 0;
@@ -24,9 +24,6 @@
     }
     .hidden, [hidden] {
       display: none !important;
-      visibility: hidden !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
     }
   </style>
 
@@ -35,7 +32,7 @@
 </head>
 <body class="theme-dark">
   <!-- Setup Wizard Modal -->
-  <div id="setup-wizard" class="overlay-screen hidden" style="display: none !important;" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
+  <div id="setup-wizard" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
     <div class="wizard-container glass-card">
       <div class="wizard-header">
         <span class="badge-pill">Welcome to Nexora</span>
@@ -50,7 +47,7 @@
   </div>
 
   <!-- App Lock Modal -->
-  <div id="app-lock-overlay" class="overlay-screen hidden" style="display: none !important;" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+  <div id="app-lock-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lock-title">
     <div class="lock-card glass-card">
       <div class="lock-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -82,7 +79,7 @@
     <div class="main-column">
       <div id="ptr-banner" class="ptr-banner hidden">Syncing &amp; refreshing...</div>
 
-      <!-- Top Header: Greeting bar sits at the absolute top -->
+      <!-- Top Header Bar -->
       <header id="app-header" class="app-header glass-card">
         <div class="header-left">
           <button type="button" id="header-profile-btn" class="profile-chip" aria-label="Open profile settings">
@@ -120,8 +117,8 @@
 
   <nav id="mobile-nav" class="mobile-nav glass-card" aria-label="Mobile Navigation"></nav>
 
-  <!-- Bottom Sheet Menu -->
-  <div id="more-sheet-backdrop" class="sheet-backdrop hidden" style="display: none !important;" aria-hidden="true">
+  <!-- More Dashboards Bottom Sheet -->
+  <div id="more-sheet-backdrop" class="sheet-backdrop hidden" aria-hidden="true">
     <div id="more-sheet" class="more-sheet glass-card" role="dialog" aria-modal="true" aria-label="More Dashboards">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
@@ -135,7 +132,7 @@
   </div>
 
   <!-- General Modal Backdrop -->
-  <div id="modal-backdrop" class="modal-backdrop hidden" style="display: none !important;" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div id="modal-dialog" class="modal-dialog glass-card">
       <div class="modal-header">
         <h3 id="modal-title">Modal</h3>
@@ -148,8 +145,8 @@
     </div>
   </div>
 
-  <!-- Aesthetic Interactive Glass Time Selector -->
-  <div id="timepicker-backdrop" class="modal-backdrop hidden" style="display: none !important;" role="dialog" aria-modal="true" aria-labelledby="timepicker-title">
+  <!-- Interactive Time Picker Modal -->
+  <div id="timepicker-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="timepicker-title">
     <div id="timepicker-dialog" class="timepicker-dialog glass-card">
       <div class="modal-header">
         <h3 id="timepicker-title">Select Time</h3>
