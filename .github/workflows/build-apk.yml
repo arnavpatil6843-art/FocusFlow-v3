@@ -32,7 +32,7 @@ jobs:
         run: npm install
 
       - name: Prepare web assets
-        run: node scripts/prepare-www.js
+        run: npm run prepare:www
 
       - name: Generate Android project
         run: |
@@ -58,8 +58,8 @@ jobs:
             cp android-native/strings.xml android/app/src/main/res/values/strings.xml
           fi
 
-          # Run prepare-www now that android/ exists to inject icons & black background
-          node scripts/prepare-www.js
+          # Eliminate duplicate resource conflicts
+          find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
 
       - name: Patch Gradle dependencies
         run: |
@@ -67,6 +67,13 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Verify launcher resources
+        run: |
+          # Ensure foreground XML is gone so PNG is used exclusively
+          find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
+          test -f android/app/src/main/res/drawable/ff_icon_fg.xml
+          echo "Nexora drawable resources verified."
 
       - name: Build Debug APK
         working-directory: Focusflow/android
