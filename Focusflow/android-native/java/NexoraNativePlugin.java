@@ -15,28 +15,65 @@ import com.getcapacitor.annotation.Permission;
 import java.util.HashSet;
 import java.util.Set;
 
-@CapacitorPlugin(name = "NexoraNative", permissions = { @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notifications") })
+@CapacitorPlugin(
+    name = "NexoraNative",
+    permissions = {
+        @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notifications")
+    }
+)
 public class NexoraNativePlugin extends Plugin {
     public static final String SHIELD_PREFS = "NexoraShieldPrefs";
+
+    private static String pendingAction = null;
+    private static String pendingTaskId = null;
+
+    public static synchronized void setPendingLaunch(String action, String taskId) {
+        if (action != null && !action.isEmpty()) {
+            pendingAction = action;
+        }
+        if (taskId != null && !taskId.isEmpty()) {
+            pendingTaskId = taskId;
+        }
+    }
+
+    @PluginMethod
+    public void consumePendingLaunch(PluginCall call) {
+        JSObject res = new JSObject();
+        synchronized (NexoraNativePlugin.class) {
+            res.put("action", pendingAction);
+            res.put("taskId", pendingTaskId);
+            pendingAction = null;
+            pendingTaskId = null;
+        }
+        call.resolve(res);
+    }
 
     @PluginMethod
     public void startFocusBlocker(PluginCall call) {
         Context ctx = getContext();
         boolean appBlock = Boolean.TRUE.equals(call.getBoolean("appBlockingEnabled", false));
         boolean webBlock = Boolean.TRUE.equals(call.getBoolean("websiteBlockingEnabled", false));
+        boolean strictExit = Boolean.TRUE.equals(call.getBoolean("strictExit", false));
+        String warningMessage = call.getString("warningMessage");
 
         SharedPreferences sp = ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = sp.edit();
         editor.putBoolean("active", true);
         editor.putBoolean("appBlock", appBlock);
         editor.putBoolean("webBlock", webBlock);
+        editor.putBoolean("strictExit", strictExit);
+        if (warningMessage != null && !warningMessage.isEmpty()) {
+            editor.putString("warningMessage", warningMessage);
+        }
 
         if (appBlock) {
             Set<String> blockedSet = new HashSet<>();
             JSArray pkgArr = call.getArray("blockedPackages");
             if (pkgArr != null) {
                 for (int i = 0; i < pkgArr.length(); i++) {
-                    try { blockedSet.add(pkgArr.getString(i)); } catch (Exception ignored) {}
+                    try {
+                        blockedSet.add(pkgArr.getString(i));
+                    } catch (Exception ignored) {}
                 }
             }
             editor.putStringSet("blockedPackages", blockedSet);
@@ -50,7 +87,9 @@ public class NexoraNativePlugin extends Plugin {
             JSArray webArr = call.getArray("blockedWebsites");
             if (webArr != null) {
                 for (int i = 0; i < webArr.length(); i++) {
-                    try { webSet.add(webArr.getString(i)); } catch (Exception ignored) {}
+                    try {
+                        webSet.add(webArr.getString(i));
+                    } catch (Exception ignored) {}
                 }
             }
             editor.putStringSet("blockedWebsites", webSet);
@@ -58,6 +97,7 @@ public class NexoraNativePlugin extends Plugin {
             Intent vpn = new Intent(ctx, NexoraVpnService.class);
             ContextCompat.startForegroundService(ctx, vpn);
         }
+
         editor.apply();
         call.resolve(new JSObject().put("started", true));
     }
