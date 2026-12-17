@@ -6,11 +6,6 @@
   let deviceUsagePermissionMissing = false;
   let deviceUsageRequest = null;
 
-  let ambientRaf = null;
-  let ambientCanvas = null;
-  let ambientCtx = null;
-  let wavePhase = 0;
-
   function formatDeviceScreenTime(minutes) {
     const value = Math.max(0, Math.round(Number(minutes) || 0));
     return `${Math.floor(value / 60)}h ${value % 60}m`;
@@ -41,54 +36,6 @@
       }
     })();
     return deviceUsageRequest;
-  }
-
-  const WIDGET_LIBRARY_TEMPLATES = [
-    { key: 'focus_hub', type: 'focus_hub', title: 'Daily Focus Hub', desc: 'Screen time + Study meter + Next 2 tasks', size: 'medium', config: {} },
-    { key: 'daily_score', type: 'daily_score', title: 'Daily Progress Score', desc: '0–100 score + 3 visual rings', size: 'medium', config: {} },
-    { key: 'tt_today', type: 'timetable', title: "Today's Timetable", desc: 'Tasks with completion toggles', size: 'medium', config: { filter: 'today' } },
-    { key: 'next_task', type: 'next_task', title: 'Next Upcoming Task', desc: 'Quick complete & focus launch', size: 'small', config: {} },
-    { key: 'study', type: 'study', title: 'Study Dial', desc: 'Circular progress dial & timer status', size: 'small', config: {} },
-    { key: 'fitness', type: 'fitness', title: 'Fitness & Recovery', desc: '7-day visual movement dots', size: 'small', config: {} },
-    { key: 'habits', type: 'habits', title: 'Habit Rhythm', desc: 'Progress bar & 7-day dot matrix', size: 'small', config: {} },
-    { key: 'screentime', type: 'screentime', title: 'Screen-Time Meter', desc: 'Visual usage bar & details', size: 'small', config: {} },
-    { key: 'consistency', type: 'consistency', title: '7-Day Momentum', desc: 'Mini 7-bar study sparkline chart', size: 'small', config: {} }
-  ];
-
-  function ensureAmbientCanvas() {
-    if (ambientCanvas) return;
-    ambientCanvas = document.createElement('canvas');
-    ambientCanvas.id = 'ff-ambient-canvas';
-    ambientCanvas.setAttribute('aria-hidden', 'true');
-    document.body.insertBefore(ambientCanvas, document.body.firstChild);
-    ambientCtx = ambientCanvas.getContext('2d');
-    const resize = () => { ambientCanvas.width = window.innerWidth; ambientCanvas.height = window.innerHeight; };
-    resize();
-    window.addEventListener('resize', resize);
-  }
-
-  function syncAmbientCanvas() {
-    ensureAmbientCanvas();
-    if (ambientRaf) { cancelAnimationFrame(ambientRaf); ambientRaf = null; }
-    let lastTick = 0;
-    function frame(ts) {
-      ambientRaf = requestAnimationFrame(frame);
-      if (document.visibilityState === 'hidden' || ts - lastTick < 32) return;
-      lastTick = ts;
-      const w = window.innerWidth, h = window.innerHeight;
-      ambientCtx.clearRect(0, 0, w, h);
-      wavePhase += 0.012;
-      [{ yBase: h * 0.72, amp: 28, freq: 0.0042, speed: 1, color: 'rgba(212, 196, 168, 0.12)', width: 2.2 },
-       { yBase: h * 0.80, amp: 36, freq: 0.0033, speed: -0.75, color: 'rgba(140, 224, 193, 0.14)', width: 1.8 }].forEach((wv) => {
-        ambientCtx.beginPath();
-        for (let x = 0; x <= w + 36; x += 36) {
-          const y = wv.yBase + Math.sin(x * wv.freq + wavePhase * wv.speed) * wv.amp;
-          if (x === 0) ambientCtx.moveTo(x, y); else ambientCtx.lineTo(x, y);
-        }
-        ambientCtx.strokeStyle = wv.color; ambientCtx.lineWidth = wv.width; ambientCtx.stroke();
-      });
-    }
-    ambientRaf = requestAnimationFrame(frame);
   }
 
   function renderHeader() {
@@ -478,7 +425,6 @@
   function init() {
     renderHeader();
     FF.Navigation.renderNavigation();
-    syncAmbientCanvas();
 
     document.getElementById('modal-close-btn')?.addEventListener('click', FF.Utils.closeModal);
     document.getElementById('close-more-sheet')?.addEventListener('click', FF.Navigation.closeMoreSheet);
