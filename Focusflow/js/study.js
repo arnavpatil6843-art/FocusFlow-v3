@@ -30,7 +30,7 @@
     const focusActive = t.status === 'running' && t.phase === 'study';
     if (focusActive && (dist.appBlockingEnabled || dist.websiteBlockingEnabled)) {
       FF.Native.startFocusBlocker(dist).then((r) => {
-        if (r?.error) FF.Utils.showToast(`Focus Shield could not start: ${r.error}`);
+        if (r?.error) FF.Utils.showToast(`Focus Shield error: ${r.error}`);
       });
     } else {
       FF.Native.stopFocusBlocker();
@@ -163,8 +163,8 @@
     FF.Utils.haptic?.(16);
     FF.Utils.playChime();
     FF.Notifications?.sendBrowserNotification(
-      completedPhase === 'study' ? 'Focus Complete' : 'Break Finished',
-      completedPhase === 'study' ? 'Time for a break.' : 'Ready to resume studying.'
+      completedPhase === 'study' ? 'Focus Block Completed' : 'Break Finished',
+      completedPhase === 'study' ? 'Well done. Time to recover.' : 'Ready for your next deep focus session.'
     );
     if (autoNext) startTimer();
     else FF.Navigation.refreshActiveView();
@@ -177,7 +177,7 @@
       title: 'Emergency Exit',
       bodyHtml: `
         <div class="stack-md">
-          <p class="muted-text">Stopping Focus Shield early requires a brief reason.</p>
+          <p class="muted-text">Pausing Focus Shield early requires a brief reflection.</p>
           ${strict ? '<div class="glass-subcard"><strong>Strict Mode:</strong> Wait <span id="ee-wait-sec" class="tabular">10</span>s and type <code>exit focus</code>.</div>' : ''}
           <div class="form-group"><label class="form-label" for="exit-reason-input">Reason *</label><textarea id="exit-reason-input" class="input-field" placeholder="Why are you pausing early?"></textarea></div>
           ${strict ? '<input type="text" id="ee-phrase-inp" class="input-field" placeholder="Type: exit focus">' : ''}
@@ -351,7 +351,7 @@
         <div class="glass-subcard flex-between" style="padding:0.6rem 0.85rem;border-left:3px solid var(--gold);">
           <div>
             <strong>1. Accessibility Service</strong>
-            <div class="tiny-note">Required for instant app kicking &amp; browser URL detection</div>
+            <div class="tiny-note">Instant foreground app kick &amp; browser URL shielding</div>
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="perm-acc-grant">Enable</button>
         </div>
@@ -363,7 +363,7 @@
         <div class="glass-subcard flex-between" style="padding:0.6rem 0.85rem;border-left:3px solid var(--gold);">
           <div>
             <strong>2. Display Over Apps (Overlay)</strong>
-            <div class="tiny-note">Required to display the Obsidian Shield warning screen</div>
+            <div class="tiny-note">Draws the Obsidian Shield warning card</div>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" id="perm-ov-grant">Allow</button>
         </div>
@@ -375,7 +375,7 @@
         <div class="glass-subcard flex-between" style="padding:0.6rem 0.85rem;border-left:3px solid var(--gold);">
           <div>
             <strong>3. Usage Access</strong>
-            <div class="tiny-note">Required to detect which distracting app opened</div>
+            <div class="tiny-note">Detects active distraction launches</div>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" id="perm-usg-grant">Allow</button>
         </div>
@@ -399,7 +399,7 @@
       container.innerHTML = `
         <div class="flex-between glass-subcard" style="padding:0.5rem 0.85rem;margin-bottom:0.75rem;background:rgba(140,224,193,0.1);border-color:var(--sage);">
           <span style="font-weight:600;font-size:0.86rem;color:var(--sage);">✓ All Shield Permissions Granted</span>
-          <span class="badge-pill badge-sage">Ready</span>
+          <span class="badge-pill badge-sage">Shield Ready</span>
         </div>
       `;
     }
@@ -410,6 +410,7 @@
     if (!root) return;
     const st = FF.Storage.getState(), stats = getTodayStudyStats(), timer = st.study.timer, today = FF.Utils.todayStr(), dist = st.study.distraction;
     const blockedCount = (dist.blockedApps || []).length;
+    const studyPct = Math.min(100, Math.round((stats.totalMins / Math.max(1, stats.targetMins)) * 100));
 
     root.innerHTML = `
       <div class="section-header">
@@ -417,23 +418,62 @@
         <button type="button" class="btn btn-ghost btn-sm" id="study-log-manual-btn">+ Log Study Block</button>
       </div>
 
-      <!-- 4 Core Metrics -->
-      <div class="grid-4" style="margin-bottom:0.9rem;">
-        <div class="glass-card card-pad">
-          <div class="tiny-note">Daily Target</div>
-          <div class="tabular" style="font-size:1.44rem;font-weight:700;">${(stats.targetMins / 60).toFixed(1)}h</div>
+      <!-- Redesigned Obsidian Bento Metric Bar -->
+      <div class="study-bento-grid">
+        <div class="study-bento-card study-bento-target">
+          <div class="study-bento-head">
+            <span class="study-bento-title">Daily Target</span>
+            <span class="study-bento-icon">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/></svg>
+            </span>
+          </div>
+          <div>
+            <div class="study-bento-val">${(stats.targetMins / 60).toFixed(1)}<span style="font-size:0.9rem;font-weight:600;">h</span></div>
+            <div class="study-bento-sub">${stats.targetMins} mins planned</div>
+          </div>
+          <div class="progress-track" style="height:4px;"><div class="progress-fill" style="width:${studyPct}%;"></div></div>
         </div>
-        <div class="glass-card card-pad">
-          <div class="tiny-note">Studied Today</div>
-          <div class="tabular" style="font-size:1.44rem;font-weight:700;color:var(--sage);">${Math.floor(stats.totalMins / 60)}h ${stats.totalMins % 60}m</div>
+
+        <div class="study-bento-card study-bento-studied">
+          <div class="study-bento-head">
+            <span class="study-bento-title" style="color:var(--sage);">Studied Today</span>
+            <span class="study-bento-icon">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+          </div>
+          <div>
+            <div class="study-bento-val">${Math.floor(stats.totalMins / 60)}h ${stats.totalMins % 60}m</div>
+            <div class="study-bento-sub" style="color:var(--sage);">${studyPct}% of goal reached</div>
+          </div>
+          <div class="progress-track" style="height:4px;"><div class="progress-fill" style="width:${studyPct}%;background:var(--sage);"></div></div>
         </div>
-        <div class="glass-card card-pad">
-          <div class="tiny-note">Remaining</div>
-          <div class="tabular" style="font-size:1.44rem;font-weight:700;">${Math.floor(stats.remainingMins / 60)}h ${stats.remainingMins % 60}m</div>
+
+        <div class="study-bento-card study-bento-rem">
+          <div class="study-bento-head">
+            <span class="study-bento-title">Remaining</span>
+            <span class="study-bento-icon">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </span>
+          </div>
+          <div>
+            <div class="study-bento-val">${Math.floor(stats.remainingMins / 60)}h ${stats.remainingMins % 60}m</div>
+            <div class="study-bento-sub">${stats.remainingMins > 0 ? 'To hit baseline' : 'Target completed!'}</div>
+          </div>
+          <div class="progress-track" style="height:4px;"><div class="progress-fill" style="width:${100 - studyPct}%;background:var(--taupe);"></div></div>
         </div>
-        <div class="glass-card card-pad">
-          <div class="tiny-note">Consistency</div>
-          <div class="tabular" style="font-size:1.44rem;font-weight:700;color:var(--gold);">${stats.consistencyPct}% <span style="font-size:0.75rem;">(7d)</span></div>
+
+        <div class="study-bento-card study-bento-consist">
+          <div class="study-bento-head">
+            <span class="study-bento-title">Consistency</span>
+            <span class="study-bento-icon">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </span>
+          </div>
+          <div>
+            <div class="study-bento-val">${stats.consistencyPct}%</div>
+            <div class="study-bento-sub">${stats.sessionsCount} sessions (7d)</div>
+          </div>
+          <div class="progress-track" style="height:4px;"><div class="progress-fill" style="width:${stats.consistencyPct}%;"></div></div>
         </div>
       </div>
 
@@ -451,7 +491,7 @@
           </div>
         </div>` : ''}
 
-      <!-- Main Focus Window: Left Timer, Right Settings -->
+      <!-- Main Focus Window -->
       <div class="grid-2" style="margin-bottom:0.9rem;">
         <div class="glass-card timer-card">
           <span class="badge-pill">${timer.phase === 'study' ? 'Deep Work Session' : 'Recovery Break'} • ${timer.status.toUpperCase()}</span>
