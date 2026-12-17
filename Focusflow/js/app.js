@@ -93,7 +93,7 @@
 
   function wireTouchAura() {
     document.addEventListener('pointerdown', (e) => {
-      const btn = e.target.closest('.btn, .icon-btn, .chip-btn, .mobile-nav-btn, .glass-card');
+      const btn = e.target.closest('.btn, .icon-btn, .chip-btn, .mobile-nav-btn, .glass-card, .palette-swatch-card, .fitness-day-card');
       if (!btn) return;
       const rect = btn.getBoundingClientRect();
       const aura = document.createElement('span');
@@ -152,10 +152,6 @@
     const fitOv = FF.Fitness?.getFitnessOverview ? FF.Fitness.getFitnessOverview() : { loggedToday: false, isRestDay: false };
     const fitPts = fitOv.loggedToday || fitOv.isRestDay ? 15 : 5;
     return { total: Math.min(100, ttPts + studyPts + habitPts + fitPts), tasksDone, tasksTotal: tasks.length, studyMins, habitPct: habitProg.pct, fitActive: fitOv.loggedToday || fitOv.isRestDay };
-  }
-
-  function createWidgetFromTemplate(tpl) {
-    return { id: FF.Utils.uid(`w_${tpl.type}`), type: tpl.type, title: tpl.title, size: tpl.size || 'small', tall: false, visible: true, config: JSON.parse(JSON.stringify(tpl.config || {})) };
   }
 
   function renderWidgetBody(widget, score, today) {
@@ -338,7 +334,6 @@
       });
     });
 
-    // LONG PRESS TO ENTER EDIT MODE
     root.querySelectorAll('[data-widget-id]').forEach((card) => {
       let pressTimer = null;
       card.addEventListener('pointerdown', (ev) => {
@@ -505,8 +500,6 @@
       e.preventDefault();
       document.getElementById('app-lock-overlay')?.classList.add('hidden');
     });
-
-    document.getElementById('welcome-splash')?.classList.add('fade-out');
 
     const st = FF.Storage.getState();
     if (!st.setupCompleted) {
