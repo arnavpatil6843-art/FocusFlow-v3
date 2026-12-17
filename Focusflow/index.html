@@ -22,7 +22,7 @@
     </div>
   </div>
 
-  <div id="setup-wizard" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
+  <div id="setup-wizard" class="overlay-screen hidden" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
     <div class="wizard-container glass-card">
       <div class="wizard-header">
         <span class="badge-pill">Welcome to Nexora</span>
@@ -36,7 +36,7 @@
     </div>
   </div>
 
-  <div id="app-lock-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+  <div id="app-lock-overlay" class="overlay-screen hidden" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="lock-title">
     <div class="lock-card glass-card">
       <div class="lock-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -45,7 +45,7 @@
       <p class="muted-text">Enter your PIN or password to unlock.</p>
       <form id="app-lock-form" class="stack-sm">
         <label class="sr-only" for="app-lock-input">PIN or Password</label>
-        <input type="password" id="app-lock-input" class="input-field" placeholder="Enter PIN or 0000" autocomplete="current-password" required>
+        <input type="password" id="app-lock-input" class="input-field" placeholder="Enter PIN or password" autocomplete="current-password" required>
         <p id="app-lock-error" class="error-text hidden"></p>
         <button type="submit" class="btn btn-primary btn-block">Unlock</button>
       </form>
@@ -112,7 +112,7 @@
 
   <nav id="mobile-nav" class="mobile-nav glass-card" aria-label="Mobile Navigation"></nav>
 
-  <div id="more-sheet-backdrop" class="sheet-backdrop hidden" aria-hidden="true">
+  <div id="more-sheet-backdrop" class="sheet-backdrop hidden" style="display:none;" aria-hidden="true">
     <div id="more-sheet" class="more-sheet glass-card" role="dialog" aria-modal="true" aria-label="More Dashboards">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
@@ -123,7 +123,7 @@
     </div>
   </div>
 
-  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div id="modal-backdrop" class="modal-backdrop hidden" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div id="modal-dialog" class="modal-dialog glass-card">
       <div class="modal-header">
         <h3 id="modal-title">Modal</h3>
@@ -134,7 +134,7 @@
     </div>
   </div>
 
-  <div id="timepicker-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="timepicker-title">
+  <div id="timepicker-backdrop" class="modal-backdrop hidden" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="timepicker-title">
     <div id="timepicker-dialog" class="timepicker-dialog glass-card">
       <div class="modal-header">
         <h3 id="timepicker-title">Select Time</h3>
@@ -193,4 +193,4 @@
   <script defer src="./js/settings.js"></script>
   <script defer src="./js/app.js"></script>
 </body>
-  </html>
+          </html>
