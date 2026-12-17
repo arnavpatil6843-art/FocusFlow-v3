@@ -58,6 +58,36 @@ jobs:
             cp android-native/strings.xml android/app/src/main/res/values/strings.xml
           fi
 
+      - name: Install New App Logo into Android Launchers
+        run: |
+          # Locate master uploaded logo
+          ICON_SRC=""
+          if [ -f assets/icons/icon-512.png ]; then
+            ICON_SRC="assets/icons/icon-512.png"
+          elif [ -f assets/icons/icon-192.png ]; then
+            ICON_SRC="assets/icons/icon-192.png"
+          fi
+
+          if [ -n "$ICON_SRC" ]; then
+            echo "Installing new logo from $ICON_SRC into Android mipmap directories..."
+            for dir in android/app/src/main/res/mipmap-*; do
+              if [ -d "$dir" ] && [[ "$dir" != *"anydpi"* ]]; then
+                cp -f "$ICON_SRC" "$dir/ic_launcher.png"
+                cp -f "$ICON_SRC" "$dir/ic_launcher_round.png"
+                cp -f "$ICON_SRC" "$dir/ic_launcher_foreground.png"
+              fi
+            done
+
+            mkdir -p android/app/src/main/res/drawable
+            cp -f "$ICON_SRC" android/app/src/main/res/drawable/ic_launcher_foreground.png
+
+            # Remove anydpi-v26 XMLs so Android 8-14 doesn't ignore the PNG logo
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            echo "New Nexora logo applied to all screen densities."
+          else
+            echo "Warning: No icon found in assets/icons/"
+          fi
+
       - name: Patch Gradle dependencies
         run: |
           node android-native/patch-gradle.js
@@ -65,10 +95,18 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Verify launcher resources
+      - name: Re-apply Logo Post-Sync
         run: |
-          test -f android/app/src/main/res/drawable/ff_icon_fg.xml
-          echo "Nexora drawable resources found."
+          ICON_SRC="assets/icons/icon-512.png"
+          if [ -f "$ICON_SRC" ]; then
+            for dir in android/app/src/main/res/mipmap-*; do
+              if [ -d "$dir" ] && [[ "$dir" != *"anydpi"* ]]; then
+                cp -f "$ICON_SRC" "$dir/ic_launcher.png"
+                cp -f "$ICON_SRC" "$dir/ic_launcher_round.png"
+              fi
+            done
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          fi
 
       - name: Build Debug APK
         working-directory: Focusflow/android
