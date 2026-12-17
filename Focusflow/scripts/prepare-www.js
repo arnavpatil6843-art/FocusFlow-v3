@@ -18,7 +18,7 @@ function copyRecursive(src, dest) {
   }
 }
 
-// 1. Clean and prepare www folder
+// 1. Clean and prepare www directory
 fs.rmSync(www, { recursive: true, force: true });
 fs.mkdirSync(www, { recursive: true });
 
@@ -28,7 +28,7 @@ fs.mkdirSync(www, { recursive: true });
 });
 ['css', 'js', 'assets'].forEach((d) => copyRecursive(path.join(root, d), path.join(www, d)));
 
-// 2. Normalize JS filenames inside www/js/ for case-sensitive Android WebView
+// 2. Normalize JS filenames inside www/js/
 const wwwJs = path.join(www, 'js');
 if (fs.existsSync(wwwJs)) {
   const caseMap = {
@@ -45,40 +45,14 @@ if (fs.existsSync(wwwJs)) {
   }
 }
 
-// 3. Inject new logo into Android Native launcher directories
+// 3. Setup Android resources and purge duplicate launcher vectors
 const androidMain = path.join(root, 'android', 'app', 'src', 'main');
 if (fs.existsSync(androidMain)) {
-  const iconSource = path.join(root, 'assets', 'icons', 'icon-512.png');
-  const icon192Source = path.join(root, 'assets', 'icons', 'icon-192.png');
-  const masterIcon = fs.existsSync(iconSource) ? iconSource : (fs.existsSync(icon192Source) ? icon192Source : null);
-
-  if (masterIcon) {
-    const mipmapDirs = [
-      'mipmap-mdpi',
-      'mipmap-hdpi',
-      'mipmap-xhdpi',
-      'mipmap-xxhdpi',
-      'mipmap-xxxhdpi'
-    ];
-
-    mipmapDirs.forEach((dirName) => {
-      const targetDir = path.join(androidMain, 'res', dirName);
-      if (fs.existsSync(targetDir)) {
-        fs.copyFileSync(masterIcon, path.join(targetDir, 'ic_launcher.png'));
-        fs.copyFileSync(masterIcon, path.join(targetDir, 'ic_launcher_round.png'));
-        fs.copyFileSync(masterIcon, path.join(targetDir, 'ic_launcher_foreground.png'));
-      }
-    });
-
-    const drawableDir = path.join(androidMain, 'res', 'drawable');
-    if (fs.existsSync(drawableDir)) {
-      fs.copyFileSync(masterIcon, path.join(drawableDir, 'ic_launcher_foreground.png'));
-    }
-  }
-
-  // Remove default Android green robot foreground vector if present
-  const oldRobot = path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml');
-  if (fs.existsSync(oldRobot)) fs.rmSync(oldRobot, { force: true });
+  // Remove conflicting vector XMLs so PNG and XML do not collide
+  const drawableXml = path.join(androidMain, 'res', 'drawable', 'ic_launcher_foreground.xml');
+  const drawableV24Xml = path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml');
+  if (fs.existsSync(drawableXml)) fs.rmSync(drawableXml, { force: true });
+  if (fs.existsSync(drawableV24Xml)) fs.rmSync(drawableV24Xml, { force: true });
 
   const oldFocusFlowJava = path.join(androidMain, 'java', 'com', 'focusflow');
   if (fs.existsSync(oldFocusFlowJava)) {
@@ -131,4 +105,4 @@ if (fs.existsSync(androidMain)) {
   }
 }
 
-console.log('Nexora www assets and new Champagne Gold launcher icon applied successfully.');
+console.log('Nexora assets and native resources prepared.');
