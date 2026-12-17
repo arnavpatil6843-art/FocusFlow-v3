@@ -1,9 +1,9 @@
-
 (function () {
   const FF = (window.FF = window.FF || {});
-  const STATE_KEY = 'focusflow_v1_state';
-  const BACKUPS_KEY = 'focusflow_v1_backups';
-  const DB_NAME = 'FocusFlowDB';
+  const STATE_KEY = 'nexora_v1_state';
+  const OLD_STATE_KEY = 'focusflow_v1_state';
+  const BACKUPS_KEY = 'nexora_v1_backups';
+  const DB_NAME = 'NexoraDB';
   const DB_VERSION = 1;
   const MEDIA_STORE = 'wardrobeMedia';
 
@@ -151,7 +151,7 @@
     const footerEl = document.getElementById('modal-footer');
     if (!backdrop || !titleEl || !bodyEl || !footerEl) return;
 
-    titleEl.textContent = title || 'FocusFlow';
+    titleEl.textContent = title || 'Nexora';
     bodyEl.innerHTML = bodyHtml || '';
     if (footerHtml) {
       footerEl.innerHTML = footerHtml;
@@ -187,7 +187,6 @@
     });
   }
 
-  // Pearl Glass Custom Pickers + Global Android Keyboard Autocorrect Enforcer
   const WARDROBE_PALETTE = [
     '#FFFDF9', '#F3EDE2', '#E5D8C5', '#D2B892', '#8C7154', '#352E28',
     '#B7C5AA', '#8E9B80', '#4E634D', '#8FA9A0', '#5F788C', '#24344D',
@@ -357,7 +356,7 @@
       el.dataset.ffKb = '1';
       const t = (el.getAttribute('type') || 'text').toLowerCase();
       if (t === 'password' || t === 'number' || t === 'date' || t === 'color' || t === 'file' || t === 'checkbox' || t === 'range') return;
-      if (t === 'search') el.setAttribute('type', 'text'); // Allows Gboard 3-word predictive bar on search boxes too
+      if (t === 'search') el.setAttribute('type', 'text');
       el.setAttribute('autocorrect', 'on');
       el.setAttribute('autocomplete', 'on');
       el.setAttribute('autocapitalize', 'sentences');
@@ -553,8 +552,25 @@
     if (cachedState) return cachedState;
     const defaults = createDefaultState();
     try {
-      const raw = localStorage.getItem(STATE_KEY);
-      if (!raw) { cachedState = defaults; saveState(cachedState, true); return cachedState; }
+      let raw = localStorage.getItem(STATE_KEY);
+      if (!raw) {
+        // Safe migration from legacy FocusFlow key
+        const oldRaw = localStorage.getItem(OLD_STATE_KEY);
+        if (oldRaw) {
+          const parsedOld = JSON.parse(oldRaw);
+          if (parsedOld && parsedOld.settings) {
+            // Guarantee fresh install is never locked out
+            parsedOld.settings.appLockEnabled = false;
+            parsedOld.settings.appLockHash = '';
+          }
+          cachedState = deepMerge(defaults, parsedOld);
+          saveState(cachedState, true);
+          return cachedState;
+        }
+        cachedState = defaults;
+        saveState(cachedState, true);
+        return cachedState;
+      }
       cachedState = deepMerge(defaults, JSON.parse(raw));
       return cachedState;
     } catch (err) {
@@ -733,6 +749,7 @@
 
   async function wipeAllData() {
     localStorage.removeItem(STATE_KEY);
+    localStorage.removeItem(OLD_STATE_KEY);
     localStorage.removeItem(BACKUPS_KEY);
     await clearAllMedia();
     cachedState = createDefaultState();
