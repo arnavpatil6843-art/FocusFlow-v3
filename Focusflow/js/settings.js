@@ -84,7 +84,7 @@
     { id: 's_layout', section: 'layout', category: 'Appearance', title: 'Home Layout, Navigation, Haptics & Accessibility', keywords: 'home layout navigation shortcuts haptics reduced motion contrast large text' },
     { id: 's_notif', section: 'notifications', category: 'Focus & Privacy', title: 'Notifications & Reminders', keywords: 'alerts reminders notifications browser permission missed task' },
     { id: 's_lock', section: 'applock', category: 'Focus & Privacy', title: 'App Lock, Biometrics & Privacy Screen', keywords: 'lock screen pin password biometric fingerprint recent apps privacy' },
-    { id: 's_perm', section: 'permissions', category: 'Focus & Privacy', title: 'Android Permissions (Shield, Usage, Overlay, Spotify)', keywords: 'permissions android accessibility usage overlay notification listener' },
+    { id: 's_perm', section: 'permissions', category: 'Focus & Privacy', title: 'Android Permissions (Shield, Usage, Overlay)', keywords: 'permissions android accessibility usage overlay notification' },
     { id: 's_sync', section: 'sync', category: 'Data & System', title: 'Firebase Cloud Sync & Google Link', keywords: 'firebase sync cloud google link conflict' },
     { id: 's_backup', section: 'backups', category: 'Data & System', title: 'Cloud & Local Backups', keywords: 'backup checkpoint restore snapshot' },
     { id: 's_export', section: 'export', category: 'Data & System', title: 'JSON Export, Import & Reset', keywords: 'export import json delete wipe deactivate reset' },
@@ -141,7 +141,7 @@
 
   async function hashSecret(secret) {
     if (window.crypto?.subtle) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`ff_salt_${secret}`));
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`nx_salt_${secret}`));
       return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
     }
     return `fallback_${btoa(unescape(encodeURIComponent(secret)))}`;
@@ -270,7 +270,7 @@
     slot.innerHTML = `
       <div class="glass-card card-pad stack-sm">
         <div class="glass-subcard flex-between">
-          <div><strong>Instant Focus Shield (Accessibility)</strong><div class="tiny-note">${p.accessibility ? 'Active (<50ms App & YouTube block)' : 'Required for instant App & YouTube blocking'}</div></div>
+          <div><strong>Instant Focus Shield (Accessibility)</strong><div class="tiny-note">${p.accessibility ? 'Active' : 'Required for instant app blocking'}</div></div>
           <button type="button" class="btn ${p.accessibility ? 'btn-ghost' : 'btn-primary'} btn-sm" id="perm-acc-btn">${p.accessibility ? 'Settings' : 'Enable'}</button>
         </div>
         <div class="glass-subcard flex-between">
@@ -278,24 +278,14 @@
           <button type="button" class="btn ${p.overlay ? 'btn-ghost' : 'btn-primary'} btn-sm" id="perm-overlay-btn">${p.overlay ? 'Settings' : 'Grant'}</button>
         </div>
         <div class="glass-subcard flex-between">
-          <div><strong>Usage Access (Screen Time)</strong><div class="tiny-note">${p.usageStats ? 'Granted' : 'Needed for daily device app usage'}</div></div>
+          <div><strong>Usage Access (Foreground Apps)</strong><div class="tiny-note">${p.usageStats ? 'Granted' : 'Needed to monitor active distractions'}</div></div>
           <button type="button" class="btn ${p.usageStats ? 'btn-ghost' : 'btn-primary'} btn-sm" id="perm-usage-btn">${p.usageStats ? 'Settings' : 'Grant'}</button>
-        </div>
-        <div class="glass-subcard flex-between">
-          <div><strong>Notification Access (StandBy Spotify)</strong><div class="tiny-note">${p.notificationListener ? 'Granted' : 'Shows live track title & artist in StandBy'}</div></div>
-          <button type="button" class="btn ${p.notificationListener ? 'btn-ghost' : 'btn-primary'} btn-sm" id="perm-nl-btn">${p.notificationListener ? 'Settings' : 'Grant'}</button>
-        </div>
-        <div class="glass-subcard flex-between">
-          <div><strong>Android Notifications</strong><div class="tiny-note">${p.notifications ? 'Allowed' : 'Permission needed'}</div></div>
-          <button type="button" class="btn ${p.notifications ? 'btn-ghost' : 'btn-primary'} btn-sm" id="perm-notif-btn">${p.notifications ? 'Allowed' : 'Allow'}</button>
         </div>
       </div>
     `;
     slot.querySelector('#perm-acc-btn')?.addEventListener('click', () => FF.Native.openAccessibilitySettings());
     slot.querySelector('#perm-overlay-btn')?.addEventListener('click', () => FF.Native.openOverlaySettings());
     slot.querySelector('#perm-usage-btn')?.addEventListener('click', () => FF.Native.openUsageStatsSettings());
-    slot.querySelector('#perm-nl-btn')?.addEventListener('click', () => FF.Native.openNotificationListenerSettings());
-    slot.querySelector('#perm-notif-btn')?.addEventListener('click', () => FF.Native.requestNotificationPermission().then(() => hydrateNativePermissionsSlot(slot)));
   }
 
   function renderMainMenu(root, st) {
@@ -363,7 +353,7 @@
         <div class="glass-card settings-group-card">
           ${row('notifications', FF.Icons.bell, 'Notifications', st.settings.notificationsMaster ? 'Enabled' : 'Muted')}
           ${row('applock', FF.Icons.lock, 'App Lock & Privacy', st.settings.appLockEnabled ? 'PIN Protected' : 'Unlocked')}
-          ${row('permissions', FF.Icons.shield, 'Android Permissions', isNative ? 'Shield, Usage, Overlay & Spotify' : 'Web Preview Mode')}
+          ${row('permissions', FF.Icons.shield, 'Android Permissions', isNative ? 'Shield, Usage & Overlay' : 'Web Preview Mode')}
         </div>
 
         <div class="glass-card settings-group-card">
@@ -630,7 +620,7 @@
       bodyHtml = `
         <div class="stack-md">
           <div class="glass-card card-pad stack-sm">
-            <strong>Complete JSON Backup (includes Wardrobe Photos)</strong>
+            <strong>Complete JSON Backup</strong>
             <div class="flex-center" style="flex-wrap:wrap;">
               <button type="button" class="btn btn-primary" id="set-export-json">Export JSON</button>
               <label class="btn btn-ghost" style="cursor:pointer;">Import JSON<input type="file" id="set-import-file" accept=".json,application/json" class="hidden"></label>
@@ -812,9 +802,9 @@
     root.querySelector('#set-export-json')?.addEventListener('click', async () => {
       const state = FF.Storage.getState();
       const media = await FF.Storage.exportAllMediaMap();
-      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), app: 'FocusFlow', version: state.appVersion, state, media }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), app: 'Nexora', version: state.appVersion, state, media }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = `focusflow-backup-${FF.Utils.todayStr()}.json`; a.click();
+      const a = document.createElement('a'); a.href = url; a.download = `nexora-backup-${FF.Utils.todayStr()}.json`; a.click();
       URL.revokeObjectURL(url);
     });
     root.querySelector('#set-import-file')?.addEventListener('change', (e) => {
@@ -842,7 +832,7 @@
     });
     root.querySelector('#set-wipe-btn')?.addEventListener('click', () => {
       FF.Utils.confirmDialog({
-        title: 'Delete All Data', message: 'Permanently erase all local FocusFlow data and wardrobe photos?',
+        title: 'Delete All Data', message: 'Permanently erase all local Nexora data?',
         confirmText: 'Delete Everything', danger: true,
         onConfirm: async () => { await FF.Storage.wipeAllData(); applyAccessibilityClasses(); FF.App.openSetupWizard(); }
       });
