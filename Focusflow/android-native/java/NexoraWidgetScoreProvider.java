@@ -1,4 +1,8 @@
-package com.focusflow.app;
-public class FocusFlowWidgetScoreProvider extends FocusFlowWidgetBase {
-    @Override protected int getWidgetType() { return FocusFlowWidgetHelper.TYPE_SCORE; }
+package com.nexora.app;
+
+public class NexoraWidgetScoreProvider extends NexoraWidgetBase {
+    @Override
+    protected int getWidgetType() {
+        return NexoraWidgetHelper.TYPE_SCORE;
+    }
 }
