@@ -1,4 +1,8 @@
-package com.focusflow.app;
-public class FocusFlowWidgetFitnessProvider extends FocusFlowWidgetBase {
-    @Override protected int getWidgetType() { return FocusFlowWidgetHelper.TYPE_FITNESS; }
+package com.nexora.app;
+
+public class NexoraWidgetFitnessProvider extends NexoraWidgetBase {
+    @Override
+    protected int getWidgetType() {
+        return NexoraWidgetHelper.TYPE_FITNESS;
+    }
 }
