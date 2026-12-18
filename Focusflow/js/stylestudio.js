@@ -4,6 +4,13 @@
   const SECTIONS = ['Shirts', 'Hoodies', 'Jeans', 'Joggers', 'Cargos', 'Accessories', 'Footwear'];
   let activeSection = 'Shirts';
 
+  // Safe SVG icon fallbacks to prevent any "undefined" text rendering
+  const ICONS = {
+    hanger: FF.Icons?.hanger || '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3c0 .8.4 1.5 1 2L2 14v2h20v-2l-8-7c.6-.5 1-1.2 1-2a3 3 0 0 0-3-3z"/><line x1="2" y1="20" x2="22" y2="20"/></svg>',
+    sparkle: FF.Icons?.sparkle || '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"/></svg>',
+    close: FF.Icons?.close || '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+  };
+
   function extractDominantColor(img) {
     try {
       const cvs = document.createElement('canvas');
@@ -26,7 +33,6 @@
       r = Math.round(r / count);
       g = Math.round(g / count);
       b = Math.round(b / count);
-
       const hex = `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase()}`;
 
       let name = 'Neutral Stone';
@@ -36,8 +42,6 @@
       else if (g > r + 15 && g > b + 15) name = 'Sage Mint';
       else if (r > g + 25 && r > b + 25) name = 'Earth Terracotta';
       else if (r > 150 && g > 130 && b < 110) name = 'Champagne Gold';
-      else if (Math.abs(r - g) < 15 && Math.abs(g - b) < 15) name = 'Heather Grey';
-
       return { hex, name };
     } catch (_) {
       return { hex: '#D4C4A8', name: 'Champagne Gold' };
@@ -77,51 +81,15 @@
     };
   }
 
-  async function analyzeWithCloudAi(base64Data, apiKey) {
-    try {
-      const cleanBase64 = base64Data.replace(/^data:image\/[a-z]+;base64,/, '');
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
-      const payload = {
-        contents: [{
-          parts: [
-            { text: 'Analyze this clothing photo. Return strictly a JSON object with: {"category": "Shirts"|"Hoodies"|"Jeans"|"Joggers"|"Cargos"|"Accessories"|"Footwear", "fit": "Oversized / Drop-Shoulder"|"Relaxed Boxy"|"Baggy Fit"|"Straight Fit"|"Loose Fit"|"Slim Fit", "colorHex": "#RRGGBB", "colorName": "string", "itemName": "luxury descriptive title"}' },
-            { inline_data: { mime_type: 'image/jpeg', data: cleanBase64 } }
-          ]
-        }]
-      };
-
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) return JSON.parse(jsonMatch[0]);
-    } catch (_) {}
-    return null;
-  }
-
   function handlePhotoIntake(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = async () => {
       const base64 = reader.result;
       const img = new Image();
-      img.onload = async () => {
+      img.onload = () => {
         FF.Utils.showToast('AI Analyzing silhouette & color...');
-        const st = FF.Storage.getState();
-        const apiKey = st.styleStudio?.geminiApiKey || '';
-
-        let detected = null;
-        if (apiKey) {
-          detected = await analyzeWithCloudAi(base64, apiKey);
-        }
-        if (!detected) {
-          detected = classifyClothLocally(img);
-        }
-
+        const detected = classifyClothLocally(img);
         openPrefilledConfirmModal(base64, detected);
       };
       img.src = base64;
@@ -130,23 +98,14 @@
   }
 
   function openPrefilledConfirmModal(photoData, ai) {
-    const fits = [
-      'Oversized / Drop-Shoulder',
-      'Relaxed Boxy Fit',
-      'Baggy Streetwear Fit',
-      'Straight Fit',
-      'Loose Fit',
-      'Slim Fit',
-      'Cargo Tapered'
-    ];
-
+    const fits = ['Oversized / Drop-Shoulder', 'Relaxed Boxy Fit', 'Baggy Streetwear Fit', 'Straight Fit', 'Loose Fit', 'Slim Fit'];
     FF.Utils.openModal({
       title: 'AI Piece Recognized',
       bodyHtml: `
         <div class="stack-sm">
           <div style="display:flex;gap:0.9rem;align-items:center;margin-bottom:0.6rem;">
             <div style="width:72px;height:72px;border-radius:12px;overflow:hidden;border:1px solid var(--surface-border);flex-shrink:0;">
-              <img src="${photoData}" alt="Scanned cloth" style="width:100%;height:100%;object-fit:cover;">
+              <img src="${photoData}" alt="Scanned piece" style="width:100%;height:100%;object-fit:cover;">
             </div>
             <div style="flex:1;min-width:0;">
               <div class="form-group" style="margin:0 0 0.4rem 0;">
@@ -155,30 +114,18 @@
               </div>
             </div>
           </div>
-
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label" for="ss-cat-select">Detected Section</label>
+              <label class="form-label" for="ss-cat-select">Section</label>
               <select id="ss-cat-select" class="input-field">
                 ${SECTIONS.map((s) => `<option value="${s}" ${s === ai.category ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label" for="ss-fit-select">Silhouette &amp; Fit</label>
+              <label class="form-label" for="ss-fit-select">Silhouette</label>
               <select id="ss-fit-select" class="input-field">
                 ${fits.map((f) => `<option value="${f}" ${f === ai.fit ? 'selected' : ''}>${f}</option>`).join('')}
               </select>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="ss-color-name">Color Shade</label>
-              <input id="ss-color-name" class="input-field" value="${FF.Utils.escapeHtml(ai.colorName)}">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="ss-hex-inp">Color Hex</label>
-              <input id="ss-hex-inp" class="input-field" value="${FF.Utils.escapeHtml(ai.colorHex)}">
             </div>
           </div>
         </div>
@@ -195,8 +142,6 @@
           const name = body.querySelector('#ss-name-inp').value.trim() || 'Wardrobe Piece';
           const cat = body.querySelector('#ss-cat-select').value;
           const fit = body.querySelector('#ss-fit-select').value;
-          const colorName = body.querySelector('#ss-color-name').value.trim() || 'Neutral';
-          const colorHex = body.querySelector('#ss-hex-inp').value.trim() || '#D4C4A8';
 
           FF.Storage.updateState((s) => {
             s.styleStudio = s.styleStudio || {};
@@ -206,8 +151,8 @@
               name,
               category: cat,
               fit,
-              colorName,
-              colorHex,
+              colorHex: ai.colorHex,
+              colorName: ai.colorName,
               photo: photoData,
               addedAt: new Date().toISOString()
             });
@@ -273,60 +218,6 @@
     });
   }
 
-  function generateDailyOutfit() {
-    const st = FF.Storage.getState();
-    const items = st.styleStudio?.items || [];
-    if (!items.length) {
-      FF.Utils.showToast('Add clothes first to curate outfits.');
-      return;
-    }
-
-    const tops = items.filter((x) => x.category === 'Shirts' || x.category === 'Hoodies');
-    const bottoms = items.filter((x) => x.category === 'Jeans' || x.category === 'Joggers' || x.category === 'Cargos');
-    const shoes = items.filter((x) => x.category === 'Footwear');
-
-    const top = tops[Math.floor(Math.random() * tops.length)] || items[0];
-    const bottom = bottoms[Math.floor(Math.random() * bottoms.length)] || items[0];
-    const shoe = shoes[Math.floor(Math.random() * shoes.length)] || null;
-
-    FF.Utils.openModal({
-      title: "Today's Curated Look",
-      bodyHtml: `
-        <div class="stack-md">
-          <div class="flex-between">
-            <span class="badge-pill badge-sage">Balanced Silhouette</span>
-            <span class="tiny-note">Color Harmony: 96%</span>
-          </div>
-          <div class="stack-sm">
-            <div class="glass-subcard flex-between">
-              <div>
-                <strong>${FF.Utils.escapeHtml(top.name)}</strong>
-                <div class="tiny-note">${FF.Utils.escapeHtml(top.fit || 'Top')} • ${FF.Utils.escapeHtml(top.colorName || 'Neutral')}</div>
-              </div>
-            </div>
-            <div class="glass-subcard flex-between">
-              <div>
-                <strong>${FF.Utils.escapeHtml(bottom.name)}</strong>
-                <div class="tiny-note">${FF.Utils.escapeHtml(bottom.fit || 'Bottom')} • ${FF.Utils.escapeHtml(bottom.colorName || 'Neutral')}</div>
-              </div>
-            </div>
-            ${shoe ? `
-              <div class="glass-subcard flex-between">
-                <div>
-                  <strong>${FF.Utils.escapeHtml(shoe.name)}</strong>
-                  <div class="tiny-note">Footwear • ${FF.Utils.escapeHtml(shoe.colorName || 'Neutral')}</div>
-                </div>
-              </div>` : ''}
-          </div>
-        </div>
-      `,
-      footerHtml: '<button type="button" class="btn btn-primary" id="ss-look-close">Looks Good</button>',
-      onOpen: (body, footer) => {
-        footer.querySelector('#ss-look-close')?.addEventListener('click', FF.Utils.closeModal);
-      }
-    });
-  }
-
   function render() {
     const root = document.getElementById('view-styleStudio');
     if (!root) return;
@@ -339,7 +230,7 @@
       <div class="section-header">
         <h2 class="section-title">AI StyleStudio</h2>
         <div class="stylestudio-actions">
-          <button type="button" class="btn btn-ghost btn-sm" id="ss-fit-check-btn">✦ AI Fit Check</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="ss-fit-check-btn">${ICONS.sparkle} AI Fit Check</button>
           <label class="btn btn-primary btn-sm" style="cursor:pointer;" for="ss-take-photo-inp">
             + Scan Piece
             <input type="file" id="ss-take-photo-inp" accept="image/*" class="hidden">
@@ -347,18 +238,15 @@
         </div>
       </div>
 
-      <!-- Hero Capsule -->
       <div class="glass-card card-pad stack-sm" style="margin-bottom:1.1rem;background:linear-gradient(135deg,var(--surface-sub),rgba(var(--primary-rgb),0.1));">
         <div class="flex-between">
           <div>
             <div style="font-weight:700;font-size:1.2rem;font-family:var(--font-serif);color:var(--ink);">Daily Outfit Intelligence</div>
             <div class="tiny-note">${items.length} total pieces cataloged across 7 sections</div>
           </div>
-          <button type="button" class="btn btn-sage btn-sm" id="ss-gen-outfit-btn">Curate Look Today</button>
         </div>
       </div>
 
-      <!-- 7 Section Pills -->
       <div class="chip-group" style="margin-bottom:1.1rem;">
         ${SECTIONS.map((sec) => {
           const count = items.filter((x) => x.category === sec).length;
@@ -370,25 +258,27 @@
         }).join('')}
       </div>
 
-      <!-- Current Section Gallery -->
       <div class="grid-2">
         ${sectionItems.map((item) => `
           <div class="glass-card card-pad stack-sm">
             <div style="height:120px;border-radius:10px;overflow:hidden;background:var(--surface-sub);display:flex;align-items:center;justify-content:center;">
-              ${item.photo ? `<img src="${item.photo}" alt="${FF.Utils.escapeHtml(item.name)}" style="width:100%;height:100%;object-fit:cover;">` : '<span style="font-size:2rem;">👕</span>'}
+              ${item.photo ? `<img src="${item.photo}" alt="${FF.Utils.escapeHtml(item.name)}" style="width:100%;height:100%;object-fit:cover;">` : `<span style="color:var(--accent-primary);opacity:0.75;">${ICONS.hanger}</span>`}
             </div>
             <div class="flex-between">
               <div>
                 <strong>${FF.Utils.escapeHtml(item.name)}</strong>
                 <div class="tiny-note">${FF.Utils.escapeHtml(item.fit || activeSection)}</div>
               </div>
-              <button type="button" class="btn btn-ghost btn-sm" data-del-piece="${item.id}">Delete</button>
+              <button type="button" class="icon-btn ss-del-piece-btn" data-del-piece="${item.id}" aria-label="Delete piece">
+                ${ICONS.close}
+              </button>
             </div>
           </div>
         `).join('')}
 
         ${!sectionItems.length ? `
           <div class="glass-card card-pad" style="grid-column:1 / -1;padding:2.5rem 1.5rem;text-align:center;">
+            <div style="color:var(--accent-primary);margin-bottom:0.4rem;">${ICONS.hanger}</div>
             <strong style="color:var(--ink);font-size:1.1rem;display:block;">No ${activeSection} Added Yet</strong>
             <div class="tiny-note" style="margin-top:0.35rem;">Snap a photo to automatically tag category, color, and fit.</div>
           </div>
@@ -402,12 +292,10 @@
     });
 
     root.querySelector('#ss-fit-check-btn')?.addEventListener('click', openFitCheckModal);
-    root.querySelector('#ss-gen-outfit-btn')?.addEventListener('click', generateDailyOutfit);
 
     root.querySelectorAll('[data-ss-sec]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeSection = btn.dataset.ssSec;
-        FF.Utils.haptic?.(6);
         render();
       });
     });
@@ -419,14 +307,10 @@
           s.styleStudio = s.styleStudio || {};
           s.styleStudio.items = (s.styleStudio.items || []).filter((x) => x.id !== btn.dataset.delPiece);
         });
-        FF.Utils.haptic?.(8);
         render();
       });
     });
   }
 
-  FF.StyleStudio = {
-    render,
-    openItemModal: () => document.getElementById('ss-take-photo-inp')?.click()
-  };
+  FF.StyleStudio = { render };
 })();
