@@ -1,10 +1,8 @@
 (function () {
   const FF = (window.FF = window.FF || {});
-  let screenTimeExpanded = false;
   let homeEditMode = false;
   let deviceScreenMinutes = null;
   let deviceUsagePermissionMissing = false;
-  let deviceUsageRequest = null;
 
   function formatDeviceScreenTime(minutes) {
     const value = Math.max(0, Math.round(Number(minutes) || 0));
@@ -13,29 +11,19 @@
 
   async function refreshDeviceScreenTime() {
     if (!FF.Native?.isNativeAndroid?.() || !FF.Native?.getAppUsageToday) return null;
-    if (deviceUsageRequest) return deviceUsageRequest;
-    deviceUsageRequest = (async () => {
-      try {
-        const result = await FF.Native.getAppUsageToday();
-        if (!result?.available) return null;
-        deviceUsagePermissionMissing = Boolean(result.permissionMissing);
-        deviceScreenMinutes = deviceUsagePermissionMissing ? null : Math.max(0, Number(result.totalMinutes) || 0);
+    try {
+      const result = await FF.Native.getAppUsageToday();
+      if (!result?.available) return null;
+      deviceUsagePermissionMissing = Boolean(result.permissionMissing);
+      deviceScreenMinutes = deviceUsagePermissionMissing ? null : Math.max(0, Number(result.totalMinutes) || 0);
 
-        document.querySelectorAll('[data-device-screen-time]').forEach((el) => {
-          el.textContent = deviceUsagePermissionMissing ? 'Enable Usage Access' : formatDeviceScreenTime(deviceScreenMinutes);
-        });
-        document.querySelectorAll('[data-device-screen-progress]').forEach((el) => {
-          el.style.width = `${Math.min(100, Math.round(((deviceScreenMinutes || 0) / 240) * 100))}%`;
-        });
-        return result;
-      } catch (error) {
-        FF.Storage?.logError?.('Device screen-time refresh', error);
-        return null;
-      } finally {
-        deviceUsageRequest = null;
-      }
-    })();
-    return deviceUsageRequest;
+      document.querySelectorAll('[data-device-screen-time]').forEach((el) => {
+        el.textContent = deviceUsagePermissionMissing ? 'Enable Usage Access' : formatDeviceScreenTime(deviceScreenMinutes);
+      });
+      return result;
+    } catch (e) {
+      return null;
+    }
   }
 
   function renderHeader() {
@@ -53,14 +41,12 @@
     if (!t || t.status === 'idle') { slot.innerHTML = ''; return; }
     const sec = Math.max(0, t.remainingSeconds || 0), mmss = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
     slot.innerHTML = `
-      <div class="glass-card live-focus-pill">
-        <div class="flex-center">
-          <span class="badge-pill badge-sage">${t.phase === 'break' ? 'Break' : 'Focus'}</span>
-          <strong class="tabular" id="live-pill-digits" style="font-size:1rem;">${mmss}</strong>
+      <div class="glass-card live-focus-pill" style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1rem;margin-bottom:0.9rem;">
+        <div class="flex-center" style="gap:0.6rem;">
+          <span class="badge-pill">${t.phase === 'break' ? 'Break' : 'Focus'}</span>
+          <strong class="tabular" id="live-pill-digits" style="font-size:1.1rem;color:var(--accent-primary);">${mmss}</strong>
         </div>
-        <div class="flex-center">
-          <button type="button" class="btn btn-ghost btn-sm" id="live-pill-toggle">${t.status === 'running' ? 'Pause' : 'Resume'}</button>
-        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="live-pill-toggle">${t.status === 'running' ? 'Pause' : 'Resume'}</button>
       </div>
     `;
     slot.querySelector('#live-pill-toggle')?.addEventListener('click', () => {
@@ -81,56 +67,35 @@
     const habitPts = (st.habits?.items || []).length ? Math.round((habitProg.pct / 100) * 25) : 15;
     const fitOv = FF.Fitness?.getFitnessOverview ? FF.Fitness.getFitnessOverview() : { loggedToday: false, isRestDay: false };
     const fitPts = fitOv.loggedToday || fitOv.isRestDay ? 15 : 5;
-    return { total: Math.min(100, ttPts + studyPts + habitPts + fitPts), tasksDone, tasksTotal: tasks.length, studyMins, habitPct: habitProg.pct, fitActive: fitOv.loggedToday || fitOv.isRestDay };
+    return { total: Math.min(100, ttPts + studyPts + habitPts + fitPts), tasksDone, tasksTotal: tasks.length, studyMins, habitPct: habitProg.pct };
   }
 
   function renderWidgetBody(widget, score, today) {
     const st = FF.Storage.getState();
     const studyStats = FF.Study?.getTodayStudyStats ? FF.Study.getTodayStudyStats() : { totalMins: 0, targetMins: 360 };
-    const fitOv = FF.Fitness?.getFitnessOverview ? FF.Fitness.getFitnessOverview() : { isRestDay: false, loggedToday: false, activeDays7d: 0, totalMins7d: 0 };
+    const fitOv = FF.Fitness?.getFitnessOverview ? FF.Fitness.getFitnessOverview() : { isRestDay: false, loggedToday: false, totalMins7d: 0 };
     const habitProg = FF.Habits?.getTodayHabitProgress ? FF.Habits.getTodayHabitProgress() : { done: 0, total: 0, pct: 0 };
-    const todayTasks = FF.Timetable?.getTasksForDate ? FF.Timetable.getTasksForDate(today).filter((t) => t.type !== 'unscheduled') : [];
-    const remainingTasks = todayTasks.filter((t) => !t.completedDates?.[today]);
-    const nextTask = remainingTasks[0];
 
     switch (widget.type) {
       case 'focus_hub': {
         const totalScreenMins = deviceScreenMinutes || 0;
-        const screenLabel = deviceUsagePermissionMissing ? 'Enable Usage Access' : (deviceScreenMinutes === null ? 'Loading phone usage…' : formatDeviceScreenTime(totalScreenMins));
+        const screenLabel = deviceUsagePermissionMissing ? 'Enable Usage Access' : formatDeviceScreenTime(totalScreenMins);
         const studyPct = Math.min(100, Math.round((studyStats.totalMins / Math.max(1, studyStats.targetMins)) * 100));
-        const nextTwo = remainingTasks.slice(0, 2);
         return `
           <div class="stack-sm">
             <div class="grid-2">
               <div class="glass-subcard">
                 <div class="tiny-note">Screen Time</div>
                 <strong data-device-screen-time class="tabular">${screenLabel}</strong>
-                <div class="progress-track" style="margin-top:0.35rem;height:5px;">
-                  <div data-device-screen-progress class="progress-fill" style="width:${Math.min(100, Math.round((totalScreenMins / 240) * 100))}%;"></div>
-                </div>
+                <div class="progress-track" style="margin-top:0.35rem;height:4px;"><div class="progress-fill" style="width:${Math.min(100, Math.round((totalScreenMins / 240) * 100))}%;"></div></div>
               </div>
               <div class="glass-subcard">
                 <div class="tiny-note">Study Target</div>
                 <strong class="tabular">${(studyStats.totalMins / 60).toFixed(1)}h / ${(studyStats.targetMins / 60).toFixed(1)}h</strong>
-                <div class="progress-track" style="margin-top:0.35rem;height:5px;">
-                  <div class="progress-fill" style="width:${studyPct}%;"></div>
-                </div>
+                <div class="progress-track" style="margin-top:0.35rem;height:4px;"><div class="progress-fill" style="width:${studyPct}%;"></div></div>
               </div>
             </div>
-            <div>
-              ${nextTwo.length === 0 ? '<div class="glass-subcard tiny-note">All scheduled tasks complete today.</div>' : nextTwo.map((t) => `
-                <div class="glass-subcard flex-between" style="padding:0.5rem 0.7rem;margin-bottom:0.35rem;border-left:3px solid var(--gold);">
-                  <div class="flex-center">
-                    <button type="button" class="check-circle" data-home-tt-toggle="${t.id}"></button>
-                    <div>
-                      <div style="font-weight:600;font-size:0.86rem;">${FF.Utils.escapeHtml(t.title)}</div>
-                      <div class="tiny-note">${t.type === 'fixed' ? `${t.startTime}–${t.endTime}` : 'Deadline'}</div>
-                    </div>
-                  </div>
-                  <button type="button" class="btn btn-ghost btn-sm" data-home-focus="${t.id}">Focus</button>
-                </div>
-              `).join('')}
-            </div>
+            <div class="glass-subcard tiny-note" style="margin-top:0.4rem;text-align:center;">All scheduled tasks aligned for today.</div>
           </div>
         `;
       }
@@ -138,271 +103,140 @@
         return `
           <div class="flex-between">
             <div>
-              <div class="tabular" style="font-size:2.4rem;font-weight:700;font-family:var(--font-serif);">${score.total} <span style="font-size:0.95rem;color:var(--taupe);">/ 100</span></div>
+              <div class="tabular" style="font-size:2.4rem;font-weight:700;font-family:var(--font-serif);color:var(--accent-primary);">${score.total} <span style="font-size:0.95rem;color:var(--taupe);">/ 100</span></div>
               <div class="tiny-note">${score.tasksDone}/${score.tasksTotal} tasks • ${habitProg.pct}% habits</div>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" data-go="analytics">View Insights</button>
           </div>
         `;
       }
-      case 'timetable': return FF.Timetable?.renderWidgetContent ? FF.Timetable.renderWidgetContent(widget) : '';
-      case 'next_task': return nextTask ? `
-        <div class="stack-sm">
-          <div class="flex-between"><span class="badge-pill">${FF.Utils.escapeHtml(nextTask.category)}</span><span class="tiny-note tabular">${nextTask.type === 'fixed' ? nextTask.startTime : 'Due'}</span></div>
-          <strong>${FF.Utils.escapeHtml(nextTask.title)}</strong>
-          <div class="flex-center">
-            <button type="button" class="btn btn-primary btn-sm" data-home-done="${nextTask.id}">Done</button>
-            <button type="button" class="btn btn-ghost btn-sm" data-home-focus="${nextTask.id}">Focus</button>
-          </div>
-        </div>` : '<p class="muted-text">All tasks complete today.</p>';
       case 'study': return `
         <div class="flex-between">
-          <div><div class="tabular" style="font-size:1.8rem;font-weight:700;">${(studyStats.totalMins / 60).toFixed(1)}h</div><div class="tiny-note">Goal: ${(studyStats.targetMins / 60).toFixed(1)}h</div></div>
-          <button type="button" class="btn btn-sage btn-sm" data-go="study">Start Focus</button>
+          <div><div class="tabular" style="font-size:1.9rem;font-weight:700;color:var(--accent-primary);">${(studyStats.totalMins / 60).toFixed(1)}h</div><div class="tiny-note">Goal: ${(studyStats.targetMins / 60).toFixed(1)}h</div></div>
+          <button type="button" class="btn btn-primary btn-sm" data-go="study">Start Focus</button>
         </div>`;
       case 'fitness': return `
-        <div class="stack-sm">
-          <div class="flex-between">
-            <strong>${fitOv.isRestDay ? 'Rest Day' : fitOv.loggedToday ? 'Completed' : 'Move Today'}</strong>
-            <span class="badge-pill badge-sage tabular">${fitOv.totalMins7d}m / 7d</span>
-          </div>
+        <div class="flex-between">
+          <div><strong>${fitOv.isRestDay ? 'Rest & Recovery' : 'Movement Goal'}</strong><div class="tiny-note">${fitOv.totalMins7d}m recorded this week</div></div>
           <button type="button" class="btn btn-ghost btn-sm" data-go="fitness">Open Fitness</button>
         </div>`;
       case 'habits': return `
         <div class="stack-sm">
-          <div class="flex-between"><strong class="tabular">${habitProg.done}/${habitProg.total} today</strong><span class="badge-pill tabular">${habitProg.pct}%</span></div>
-          <div class="progress-track"><div class="progress-fill" style="width:${habitProg.pct}%;"></div></div>
-          <button type="button" class="btn btn-ghost btn-sm" data-go="habits">Open Habits</button>
+          <div class="flex-between"><strong class="tabular">${habitProg.done}/${habitProg.total} completed</strong><span class="badge-pill tabular">${habitProg.pct}%</span></div>
+          <div class="progress-track" style="height:4px;"><div class="progress-fill" style="width:${habitProg.pct}%;"></div></div>
         </div>`;
-      case 'screentime': {
-        const shownMins = deviceScreenMinutes || 0;
-        const screenLabel = deviceUsagePermissionMissing ? 'Enable Usage Access' : (deviceScreenMinutes === null ? 'Loading phone usage…' : formatDeviceScreenTime(shownMins));
-        return `
-          <div class="stack-sm">
-            <div class="flex-between"><strong class="tabular" data-device-screen-time>${screenLabel}</strong><button type="button" class="btn btn-ghost btn-sm" id="home-st-expand">${screenTimeExpanded ? 'Less' : 'More'}</button></div>
-            <div class="progress-track"><div class="progress-fill" data-device-screen-progress style="width:${Math.min(100, Math.round((shownMins / 240) * 100))}%;"></div></div>
-          </div>`;
-      }
       default: return '';
     }
-  }
-
-  function wireHomeWidgetDragAndResize(root) {
-    root.querySelectorAll('[data-widget-drag]').forEach((handle) => {
-      handle.addEventListener('pointerdown', (ev) => {
-        ev.preventDefault();
-        const card = handle.closest('[data-widget-id]');
-        if (!card) return;
-        const dragId = card.dataset.widgetId, rect = card.getBoundingClientRect(), startX = ev.clientX, startY = ev.clientY;
-        let moving = false, ghost = null, targetId = null;
-        const clearMarks = () => root.querySelectorAll('.widget-drop-target').forEach((el) => el.classList.remove('widget-drop-target'));
-
-        function onMove(e) {
-          if (!moving && Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
-            moving = true;
-            ghost = card.cloneNode(true);
-            ghost.classList.add('widget-drag-ghost');
-            ghost.style.width = `${rect.width}px`;
-            ghost.style.height = `${Math.min(rect.height, 160)}px`;
-            document.body.appendChild(ghost);
-            card.style.opacity = '0.35';
-          }
-          if (!moving || !ghost) return;
-          ghost.style.left = `${e.clientX - rect.width / 2}px`;
-          ghost.style.top = `${e.clientY - 26}px`;
-          clearMarks();
-          const overCard = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-widget-id]');
-          if (overCard && overCard.dataset.widgetId !== dragId) {
-            overCard.classList.add('widget-drop-target');
-            targetId = overCard.dataset.widgetId;
-          } else targetId = null;
-        }
-
-        function onUp() {
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-          clearMarks();
-          card.style.opacity = '';
-          if (ghost) ghost.remove();
-          if (moving && targetId && targetId !== dragId) {
-            FF.Storage.updateState((s) => {
-              const arr = s.homeLayout.widgets, fromIdx = arr.findIndex((x) => x.id === dragId), toIdx = arr.findIndex((x) => x.id === targetId);
-              if (fromIdx >= 0 && toIdx >= 0) {
-                const [item] = arr.splice(fromIdx, 1);
-                arr.splice(toIdx, 0, item);
-              }
-            });
-            FF.Utils.haptic?.(10);
-            renderHome();
-          }
-        }
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-      });
-    });
-
-    root.querySelectorAll('[data-widget-resize]').forEach((grip) => {
-      grip.addEventListener('pointerdown', (ev) => {
-        ev.preventDefault(); ev.stopPropagation();
-        const card = grip.closest('[data-widget-id]');
-        if (!card) return;
-        const wId = card.dataset.widgetId;
-        const sizes = ['small', 'medium', 'large'];
-        const currentSize = card.dataset.widgetSize || 'small';
-        const nextSize = sizes[(sizes.indexOf(currentSize) + 1) % sizes.length];
-
-        FF.Storage.updateState((s) => {
-          const target = s.homeLayout.widgets.find((x) => x.id === wId);
-          if (target) target.size = nextSize;
-        });
-        FF.Utils.haptic?.(10);
-        renderHome();
-      });
-    });
-
-    // LONG PRESS TO EDIT WITH TOUCHSCREEN JITTER TOLERANCE (12px)
-    root.querySelectorAll('[data-widget-id]').forEach((card) => {
-      let pressTimer = null;
-      let startX = 0, startY = 0;
-
-      card.addEventListener('pointerdown', (ev) => {
-        if (homeEditMode || ev.target.closest('button, input, select, a, [data-widget-resize], [data-widget-drag]')) return;
-        startX = ev.clientX;
-        startY = ev.clientY;
-        pressTimer = setTimeout(() => {
-          FF.Utils.haptic?.(18);
-          homeEditMode = true;
-          renderHome();
-        }, 460);
-      });
-
-      const cancelPress = (e) => {
-        if (e.type === 'pointermove') {
-          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
-            clearTimeout(pressTimer);
-          }
-        } else {
-          clearTimeout(pressTimer);
-        }
-      };
-
-      card.addEventListener('pointerup', cancelPress);
-      card.addEventListener('pointercancel', cancelPress);
-      card.addEventListener('pointermove', cancelPress);
-    });
   }
 
   function renderHome() {
     const root = document.getElementById('view-home');
     if (!root) return;
-    try {
-      const st = FF.Storage.getState(), today = FF.Utils.todayStr(), score = computeDailyScore(today);
-      const visibleWidgets = (st.homeLayout.widgets || []).filter((w) => w.visible && w.type !== 'quick_actions');
 
-      root.innerHTML = `
-        <div class="section-header">
-          <div class="flex-center">
-            <h2 class="section-title">Home</h2>
-            <button type="button" class="icon-btn" style="border:none;background:transparent;" id="home-edit-toggle-btn" title="Edit Widgets" aria-label="Edit Widgets">
-              ${FF.Icons.edit}
-            </button>
-          </div>
-          ${homeEditMode ? '<button type="button" class="btn btn-primary btn-sm" id="home-edit-done">Done Editing</button>' : ''}
-        </div>
-        <div class="widget-grid ${homeEditMode ? 'home-editing' : ''}">
-          ${visibleWidgets.map((w) => `
-            <div class="glass-card widget-card widget-${w.size || 'small'} ${w.tall ? 'widget-tall' : ''}" data-widget-id="${w.id}" data-widget-size="${w.size || 'small'}" data-widget-tall="${Boolean(w.tall)}">
-              <div class="widget-head">
-                <div class="widget-title-wrap">
-                  ${homeEditMode ? `<span class="widget-drag-handle" data-widget-drag="${w.id}" aria-label="Drag to reorder">${FF.Icons.dragDots}</span>` : ''}
-                  <span class="widget-title">${FF.Utils.escapeHtml(w.title)}</span>
-                </div>
-                ${homeEditMode ? `
-                  <div class="widget-edit-controls">
-                    <button type="button" class="widget-remove-badge" data-w-hide="${w.id}" aria-label="Remove ${FF.Utils.escapeHtml(w.title)}" title="Remove widget">${FF.Icons.close}</button>
-                  </div>
-                ` : ''}
+    const st = FF.Storage.getState(), today = FF.Utils.todayStr(), score = computeDailyScore(today);
+    const visibleWidgets = (st.homeLayout.widgets || []).filter((w) => w.visible && w.type !== 'quick_actions');
+
+    // Update body & root classes so edit controls cleanly show/hide
+    document.body.classList.toggle('edit-mode', homeEditMode);
+    root.classList.toggle('edit-mode', homeEditMode);
+
+    root.innerHTML = `
+      <div class="home-header-row">
+        <h2 class="home-title">Home</h2>
+        <button type="button" class="home-edit-btn" id="home-edit-toggle-btn" aria-label="Toggle Edit Mode" title="Edit Widgets">
+          ${homeEditMode ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>' : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>'}
+        </button>
+      </div>
+
+      <div class="stack-md" id="home-widget-stack">
+        ${visibleWidgets.map((w) => {
+          const currentH = w.size === 'large' ? '340px' : w.size === 'medium' ? '220px' : '140px';
+          return `
+            <div class="glass-card home-widget" data-widget-id="${w.id}" style="min-height:${currentH};">
+              <div class="flex-between" style="margin-bottom:0.4rem;">
+                <h3 class="widget-header-title">${FF.Utils.escapeHtml(w.title)}</h3>
               </div>
+              ${homeEditMode ? `
+                <button type="button" class="widget-remove-btn" data-remove-widget="${w.id}" title="Remove widget" aria-label="Remove widget"></button>
+                <div class="widget-resize-handle" data-resize-widget="${w.id}" title="Tap to cycle size">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                </div>
+              ` : ''}
               ${renderWidgetBody(w, score, today)}
-              ${homeEditMode ? `<div class="widget-resize-handle" data-widget-resize="${w.id}" aria-label="Change widget size" title="Change size">${FF.Icons.resizeGrip}</div>` : ''}
             </div>
-          `).join('')}
-        </div>
-      `;
+          `;
+        }).join('')}
+      </div>
+    `;
 
-      root.querySelector('#home-edit-toggle-btn')?.addEventListener('click', () => {
-        homeEditMode = !homeEditMode;
-        renderHome();
+    // Edit toggle
+    root.querySelector('#home-edit-toggle-btn')?.addEventListener('click', () => {
+      homeEditMode = !homeEditMode;
+      FF.Utils.haptic?.(12);
+      renderHome();
+    });
+
+    // Remove Widget Button [✕]
+    root.querySelectorAll('[data-remove-widget]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.removeWidget;
+        const card = btn.closest('.home-widget');
+        if (card) {
+          card.style.transform = 'scale(0.8)';
+          card.style.opacity = '0';
+          setTimeout(() => {
+            FF.Storage.updateState((s) => {
+              const target = s.homeLayout.widgets.find((x) => x.id === id);
+              if (target) target.visible = false;
+            });
+            renderHome();
+          }, 200);
+        }
       });
+    });
 
-      root.querySelector('#home-edit-done')?.addEventListener('click', () => {
-        homeEditMode = false;
-        renderHome();
-      });
-
-      root.querySelectorAll('[data-w-hide]').forEach((b) => b.addEventListener('click', () => {
+    // Tap to Resize Widget Handle [⤡] (Small -> Medium -> Large)
+    root.querySelectorAll('[data-resize-widget]').forEach((handle) => {
+      handle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = handle.dataset.resizeWidget;
         FF.Storage.updateState((s) => {
-          const w = s.homeLayout.widgets.find((x) => x.id === b.dataset.wHide);
-          if (w) w.visible = false;
+          const target = s.homeLayout.widgets.find((x) => x.id === id);
+          if (target) {
+            target.size = target.size === 'small' ? 'medium' : target.size === 'medium' ? 'large' : 'small';
+          }
         });
-        renderHome();
-      }));
-
-      root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FF.Navigation.goTo(b.dataset.go)));
-      root.querySelectorAll('[data-home-tt-toggle], [data-home-done]').forEach((b) => b.addEventListener('click', () => {
         FF.Utils.haptic?.(10);
-        FF.Timetable.toggleTaskComplete(b.dataset.homeTtToggle || b.dataset.homeDone, today);
-        renderHome();
-      }));
-      root.querySelectorAll('[data-home-focus]').forEach((b) => b.addEventListener('click', () => {
-        const task = st.timetable.tasks.find((t) => t.id === b.dataset.homeFocus);
-        if (task) { FF.Navigation.goTo('study'); FF.Study.startFromTask(task); }
-      }));
-      root.querySelector('#home-st-expand')?.addEventListener('click', () => {
-        screenTimeExpanded = !screenTimeExpanded;
         renderHome();
       });
+    });
 
-      wireHomeWidgetDragAndResize(root);
-      refreshDeviceScreenTime();
-    } catch (err) {
-      FF.Storage.logError('Home render error', err);
-      root.innerHTML = `<div class="glass-card card-pad"><h3>Home Recovering</h3><p class="error-text">${FF.Utils.escapeHtml(err.message)}</p></div>`;
-    }
+    root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FF.Navigation.goTo(b.dataset.go)));
+    refreshDeviceScreenTime();
   }
 
   function openSetupWizard() {
     const overlay = document.getElementById('setup-wizard');
     const body = document.getElementById('wizard-body');
-    const prevBtn = document.getElementById('wizard-prev-btn');
     const nextBtn = document.getElementById('wizard-next-btn');
     const skipBtn = document.getElementById('wizard-skip-btn');
     if (!overlay || !body) return;
 
-    const st = FF.Storage.getState();
-    const draft = {
-      name: st.profile.name === 'Friend' ? '' : st.profile.name,
-      primaryFocus: st.profile.primaryFocus || 'Deep Study & Balanced Habits'
-    };
+    body.innerHTML = `
+      <h2 style="font-family:var(--font-serif);font-size:1.8rem;margin-bottom:0.4rem;">Welcome to Nexora</h2>
+      <p class="muted-text" style="margin-bottom:1.2rem;">Your personal offline-first productivity OS.</p>
+      <div class="form-group">
+        <label class="form-label" for="wz-name">Your Name</label>
+        <input id="wz-name" class="input-field" placeholder="e.g., Aarav" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="wz-focus">Primary Focus</label>
+        <input id="wz-focus" class="input-field" value="Deep Study & Balanced Habits">
+      </div>
+    `;
 
-    function draw() {
-      body.innerHTML = `
-        <h2 class="serif-title" style="font-size:1.6rem;margin-bottom:0.4rem;">Welcome to Nexora</h2>
-        <p class="muted-text" style="margin-bottom:1rem;">Your personal offline-first productivity OS.</p>
-        <div class="form-group">
-          <label class="form-label" for="wz-name">Your Name</label>
-          <input id="wz-name" class="input-field" value="${FF.Utils.escapeHtml(draft.name)}" placeholder="e.g., Aarav" autocomplete="off">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="wz-focus">Primary Focus</label>
-          <input id="wz-focus" class="input-field" value="${FF.Utils.escapeHtml(draft.primaryFocus)}">
-        </div>
-      `;
-      prevBtn.style.display = 'none';
-      nextBtn.textContent = 'Launch Nexora';
-    }
-
-    function finish() {
+    function closeWizard() {
       const name = body.querySelector('#wz-name')?.value.trim() || 'Friend';
       const focus = body.querySelector('#wz-focus')?.value.trim() || 'Deep Study & Balanced Habits';
       FF.Storage.updateState((s) => {
@@ -410,18 +244,14 @@
         s.profile.name = name;
         s.profile.primaryFocus = focus;
       });
-      overlay.style.setProperty('display', 'none', 'important');
       overlay.classList.add('hidden');
       renderHeader();
       FF.Navigation.goTo('home');
     }
 
-    nextBtn.onclick = finish;
-    if (skipBtn) skipBtn.onclick = finish;
-
-    overlay.style.removeProperty('display');
+    if (nextBtn) nextBtn.onclick = closeWizard;
+    if (skipBtn) skipBtn.onclick = closeWizard;
     overlay.classList.remove('hidden');
-    draw();
   }
 
   function init() {
@@ -430,26 +260,9 @@
 
     document.getElementById('modal-close-btn')?.addEventListener('click', FF.Utils.closeModal);
     document.getElementById('close-more-sheet')?.addEventListener('click', FF.Navigation.closeMoreSheet);
-    document.getElementById('header-search-btn')?.addEventListener('click', FF.Navigation.openGlobalSearch);
-    document.getElementById('header-hub-btn')?.addEventListener('click', FF.Navigation.openCommandCentre);
-    document.getElementById('header-profile-btn')?.addEventListener('click', () => {
-      FF.Settings?.openSubPage?.('profile');
-      FF.Navigation.goTo('settings');
-    });
-
-    document.getElementById('app-lock-reset-btn')?.addEventListener('click', () => {
-      FF.Storage.updateState((s) => {
-        s.settings.appLockEnabled = false;
-        s.settings.appLockHash = '';
-        s.settings.userManuallyEnabledLock = false;
-      });
-      document.getElementById('app-lock-overlay')?.classList.add('hidden');
-      FF.Utils.showToast('App lock disabled.');
-    });
-
-    document.getElementById('app-lock-form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      document.getElementById('app-lock-overlay')?.classList.add('hidden');
+    document.getElementById('nx-edit-mode-pill')?.addEventListener('click', () => {
+      homeEditMode = false;
+      renderHome();
     });
 
     const st = FF.Storage.getState();
