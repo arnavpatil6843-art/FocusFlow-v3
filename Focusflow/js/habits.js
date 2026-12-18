@@ -5,7 +5,6 @@
     let currentStreak = 0;
     let checkDate = today;
 
-    // Check if completed today or started yesterday
     if (!habit.completedDates?.[checkDate]) {
       checkDate = FF.Utils.addDays(today, -1);
     }
@@ -29,7 +28,9 @@
 
   function toggleHabit(habitId, dateStr) {
     FF.Storage.updateState((s) => {
-      const h = (s.habits.items || []).find((x) => x.id === habitId);
+      s.habits = s.habits || {};
+      s.habits.items = s.habits.items || [];
+      const h = s.habits.items.find((x) => x.id === habitId);
       if (!h) return;
       h.completedDates = h.completedDates || {};
       if (h.completedDates[dateStr]) {
@@ -52,7 +53,7 @@
         <div class="stack-sm">
           <div class="form-group">
             <label class="form-label" for="hab-name">Habit Name *</label>
-            <input id="hab-name" class="input-field" value="${FF.Utils.escapeHtml(habitToEdit?.name || '')}" placeholder="e.g., Read 20 pages" required autocomplete="off">
+            <input id="hab-name" class="input-field" value="${FF.Utils.escapeHtml(habitToEdit?.name || '')}" placeholder="e.g., Hydrate on waking" required autocomplete="off">
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -72,7 +73,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="hab-time">Target Time (Optional)</label>
-            <input id="hab-time" class="input-field" value="${FF.Utils.escapeHtml(habitToEdit?.reminderTime || '08:00')}" placeholder="08:00">
+            <input id="hab-time" class="input-field" value="${FF.Utils.escapeHtml(habitToEdit?.reminderTime || '07:30')}" placeholder="07:30">
           </div>
         </div>
       `,
@@ -88,6 +89,7 @@
           if (!name) { FF.Utils.showToast('Please enter a habit name.'); return; }
 
           FF.Storage.updateState((s) => {
+            s.habits = s.habits || {};
             s.habits.items = s.habits.items || [];
             if (isEdit) {
               const h = s.habits.items.find((x) => x.id === habitToEdit.id);
@@ -116,6 +118,7 @@
 
         footer.querySelector('#hab-del-btn')?.addEventListener('click', () => {
           FF.Storage.updateState((s) => {
+            s.habits = s.habits || {};
             s.habits.items = (s.habits.items || []).filter((x) => x.id !== habitToEdit.id);
           });
           FF.Utils.closeModal();
@@ -129,26 +132,17 @@
   function render() {
     const root = document.getElementById('view-habits');
     if (!root) return;
+
     const st = FF.Storage.getState(), today = FF.Utils.todayStr(), prog = getTodayHabitProgress();
     const items = st.habits?.items || [];
     const groups = ['Morning', 'Focus & Study', 'Health', 'Evening'];
 
-    // Group items
     const grouped = {};
     groups.forEach((g) => { grouped[g] = []; });
     items.forEach((h) => {
       const g = h.group || 'Morning';
       if (!grouped[g]) grouped[g] = [];
       grouped[g].push(h);
-    });
-
-    // 7-day past date tracker
-    const weekDays = Array.from({ length: 7 }, (_, i) => {
-      const d = FF.Utils.addDays(today, i - 6);
-      return {
-        dateStr: d,
-        label: new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'narrow' })
-      };
     });
 
     root.innerHTML = `
@@ -158,30 +152,30 @@
       </div>
 
       <!-- Overview Metric Card -->
-      <div class="glass-card card-pad stack-sm" style="margin-bottom:0.95rem;">
+      <div class="glass-card card-pad stack-sm" style="margin-bottom:1.1rem;">
         <div class="flex-between">
           <div>
             <span class="badge-pill badge-sage">Daily Rituals</span>
-            <div class="tabular" style="font-size:1.6rem;font-weight:700;font-family:var(--font-serif);margin-top:0.2rem;">
+            <div class="tabular" style="font-size:1.75rem;font-weight:700;font-family:var(--font-serif);margin-top:0.25rem;">
               ${prog.done} of ${prog.total} Completed
             </div>
           </div>
-          <span class="badge-pill tabular" style="font-size:0.9rem;padding:0.35rem 0.8rem;">${prog.pct}%</span>
+          <span class="badge-pill tabular" style="font-size:0.95rem;padding:0.4rem 0.85rem;">${prog.pct}%</span>
         </div>
-        <div class="progress-track" style="height:6px;">
+        <div class="progress-track" style="height:6px;margin-top:0.35rem;">
           <div class="progress-fill" style="width:${prog.pct}%;"></div>
         </div>
       </div>
 
-      <!-- Groups & Habits List -->
+      <!-- Clean Groups & Habit Cards -->
       <div class="stack-md">
         ${groups.map((grpName) => {
           const list = grouped[grpName] || [];
           if (!list.length) return '';
           return `
             <div class="stack-sm">
-              <div class="flex-between" style="padding:0 0.2rem;">
-                <span class="tiny-note" style="font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--gold);">${grpName}</span>
+              <div class="flex-between" style="padding:0 0.2rem;margin-top:0.4rem;">
+                <span style="font-weight:700;font-size:0.82rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent-primary);">${grpName}</span>
                 <span class="tiny-note tabular">${list.filter((x) => x.completedDates?.[today]).length}/${list.length}</span>
               </div>
 
@@ -190,36 +184,24 @@
                 const streak = calculateStreak(h, today);
                 return `
                   <div class="glass-card habit-item-card ${isDone ? 'habit-completed' : ''}" data-habit-row="${h.id}">
-                    <div class="flex-center" style="gap:0.8rem;flex:1;min-width:0;">
+                    <div class="flex-center" style="gap:0.9rem;flex:1;min-width:0;">
                       <button type="button" class="check-circle ${isDone ? 'checked' : ''}" data-hab-check="${h.id}" aria-label="Toggle habit">
-                        ${isDone ? FF.Icons.check : ''}
+                        ${isDone ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#0A0A0C" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
                       </button>
-                      <div style="min-width:0;flex:1;">
-                        <div class="habit-title-text" style="font-weight:600;font-size:0.95rem;color:var(--ink);">${FF.Utils.escapeHtml(h.name)}</div>
-                        <div class="flex-center" style="gap:0.4rem;margin-top:0.15rem;">
-                          <span class="tiny-note tabular">${h.reminderTime ? h.reminderTime + ' • ' : ''}</span>
-                          <span class="habit-streak-pill tabular ${streak > 0 ? 'active' : ''}">
-                            ${FF.Icons.sparkle} ${streak}d streak
-                          </span>
-                        </div>
+                      <div class="habit-info-col">
+                        <div class="habit-title-text">${FF.Utils.escapeHtml(h.name)}</div>
+                        ${h.reminderTime ? `<div class="habit-time-sub">${h.reminderTime}</div>` : ''}
                       </div>
                     </div>
 
-                    <!-- 7-Day Mini Dots Track -->
-                    <div class="habit-week-track">
-                      ${weekDays.map((wd) => {
-                        const doneOnDay = Boolean(h.completedDates?.[wd.dateStr]);
-                        return `
-                          <div class="habit-mini-dot ${doneOnDay ? 'done' : ''} ${wd.dateStr === today ? 'today' : ''}" title="${wd.dateStr}">
-                            <span>${wd.label}</span>
-                          </div>
-                        `;
-                      }).join('')}
+                    <div class="flex-center" style="gap:0.5rem;flex-shrink:0;">
+                      <span class="habit-streak-pill tabular ${streak > 0 ? 'active' : ''}">
+                        ✦ ${streak}d streak
+                      </span>
+                      <button type="button" class="icon-btn" style="border:none;background:transparent;min-width:32px;height:32px;" data-hab-edit="${h.id}" aria-label="Edit habit">
+                        <svg viewBox="0 0 24 24" width="18" height="18"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                      </button>
                     </div>
-
-                    <button type="button" class="icon-btn" style="border:none;background:transparent;min-width:32px;height:32px;padding:0;" data-hab-edit="${h.id}" aria-label="Edit habit">
-                      ${FF.Icons.chevronRight}
-                    </button>
                   </div>
                 `;
               }).join('')}
@@ -227,7 +209,7 @@
           `;
         }).join('')}
 
-        ${!items.length ? '<p class="muted-text" style="padding:2rem 0;text-align:center;">No habits created yet. Tap "+ New Habit" to build your daily rituals.</p>' : ''}
+        ${!items.length ? '<p class="muted-text" style="padding:2.5rem 0;text-align:center;">No habits created yet. Tap "+ New Habit" to begin.</p>' : ''}
       </div>
     `;
 
