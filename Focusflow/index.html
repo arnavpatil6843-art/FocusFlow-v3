@@ -40,7 +40,7 @@
 </head>
 <body class="theme-dark">
 
-  <!-- Ambient Light Engine: Luminous mesh that dynamically matches the active palette -->
+  <!-- Ambient Light Engine -->
   <div class="ambient-lighting-engine" aria-hidden="true">
     <div class="ambient-orb ambient-orb-1"></div>
     <div class="ambient-orb ambient-orb-2"></div>
@@ -146,8 +146,12 @@
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <h3>More Dashboards</h3>
+        <!-- High-Contrast Visible Close Button -->
         <button type="button" id="close-more-sheet" class="icon-btn" aria-label="Close menu">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
         </button>
       </div>
       <div id="more-sheet-grid" class="more-sheet-grid"></div>
@@ -173,7 +177,7 @@
   <!-- Master Orchestrator: More Sheet & Universal Habits Enforcer -->
   <script>
     (function initMasterNexoraEngine() {
-      // 1. FAIL-SAFE: Wire the "More" button to reliably open the bottom sheet
+      // 1. More Sheet Controller: Ensures opening, closing, and [✕] button are always interactive
       function openMoreSheetExplicitly() {
         const backdrop = document.getElementById('more-sheet-backdrop');
         if (!backdrop) return;
@@ -182,7 +186,6 @@
         backdrop.setAttribute('aria-hidden', 'false');
         backdrop.style.display = 'flex';
 
-        // Populate items in More Sheet if empty
         const grid = document.getElementById('more-sheet-grid');
         if (grid && (!grid.children || grid.children.length === 0)) {
           const items = [
@@ -222,10 +225,10 @@
       }
 
       document.addEventListener('click', function(e) {
-        // Detect click on More Tab in Bottom Nav
         const moreTrigger = e.target.closest('[data-nav="more"], [data-tab="more"], .mobile-nav-btn:last-child, #close-more-sheet');
         if (moreTrigger) {
-          if (moreTrigger.id === 'close-more-sheet') {
+          if (moreTrigger.id === 'close-more-sheet' || moreTrigger.closest('#close-more-sheet')) {
+            e.preventDefault();
             closeMoreSheetExplicitly();
             return;
           }
@@ -240,16 +243,20 @@
         }
       });
 
-      // 2. HABITS ENFORCER: Keeps day dots horizontal and prevents vertical text fallbacks
-      function enforceHabitsHorizontal() {
-        document.querySelectorAll('#view-habits .habit-week-track, #view-habits [class*="habit-week"]').forEach(track => {
-          track.style.display = 'flex';
-          track.style.flexDirection = 'row';
-          track.style.alignItems = 'center';
-          track.style.gap = '6px';
+      // 2. HABITS ENFORCER: Moves streak pills to right and hides weekday dots
+      function reformatHabitRows() {
+        document.querySelectorAll('#view-habits .habit-item-card, #view-habits [data-habit-id]').forEach(card => {
+          // Remove weekday dots
+          card.querySelectorAll('.habit-week-track, .habit-mini-dot, .habit-chevron').forEach(el => el.remove());
+
+          // Move streak pill to right corner
+          const streak = card.querySelector('.habit-streak-pill, [class*="streak"]');
+          if (streak && card.lastElementChild !== streak) {
+            card.appendChild(streak);
+          }
         });
       }
-      setInterval(enforceHabitsHorizontal, 600);
+      setInterval(reformatHabitRows, 500);
     })();
   </script>
 
@@ -268,4 +275,4 @@
   <script defer src="./js/settings.js"></script>
   <script defer src="./js/app.js"></script>
 </body>
-      </html>
+</html>
