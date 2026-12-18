@@ -104,7 +104,7 @@
       <!-- Recovery & Training Status Hero Card -->
       <div class="fitness-status-hero glass-card">
         <div class="fitness-status-info">
-          <div class="flex-center" style="margin-bottom:0.35rem;gap:0.5rem;">
+          <div class="flex-center" style="margin-bottom:0.35rem;gap:0.6rem;">
             <span class="badge-pill ${ov.isRestDay ? '' : 'badge-sage'}">${ov.isRestDay ? 'Scheduled Recovery' : 'Active Training Day'}</span>
             <span class="tiny-note tabular">${ov.activeDays7d}/7 days moved</span>
           </div>
