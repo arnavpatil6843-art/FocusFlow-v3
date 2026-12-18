@@ -177,7 +177,7 @@
       title: 'Emergency Exit',
       bodyHtml: `
         <div class="stack-md">
-          <p class="muted-text">Pausing Focus Shield early requires a brief reflection.</p>
+          <p class="muted-text">Pausing Focus Shield early requires reflection.</p>
           ${strict ? '<div class="glass-subcard"><strong>Strict Mode:</strong> Wait <span id="ee-wait-sec" class="tabular">10</span>s and type <code>exit focus</code>.</div>' : ''}
           <div class="form-group"><label class="form-label" for="exit-reason-input">Reason *</label><textarea id="exit-reason-input" class="input-field" placeholder="Why are you pausing early?"></textarea></div>
           ${strict ? '<input type="text" id="ee-phrase-inp" class="input-field" placeholder="Type: exit focus">' : ''}
@@ -267,11 +267,7 @@
             { name: 'Reddit', package: 'com.reddit.frontpage' },
             { name: 'Chrome', package: 'com.android.chrome' },
             { name: 'TikTok', package: 'com.zhiliaoapp.musically' },
-            { name: 'Twitter / X', package: 'com.twitter.android' },
-            { name: 'Facebook', package: 'com.facebook.katana' },
-            { name: 'Snapchat', package: 'com.snapchat.android' },
-            { name: 'Netflix', package: 'com.netflix.mediaclient' },
-            { name: 'Twitch', package: 'tv.twitch.android.app' }
+            { name: 'Twitter / X', package: 'com.twitter.android' }
           ];
         }
 
@@ -370,18 +366,6 @@
       `);
     }
 
-    if (!p.usageStats) {
-      missing.push(`
-        <div class="glass-subcard flex-between" style="padding:0.65rem 0.85rem;border-left:3px solid var(--accent-primary);">
-          <div>
-            <strong>3. Usage Access</strong>
-            <div class="tiny-note">Detects active distraction launches</div>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="perm-usg-grant">Allow</button>
-        </div>
-      `);
-    }
-
     if (missing.length > 0) {
       container.innerHTML = `
         <div class="glass-subcard stack-sm" style="background:rgba(var(--primary-rgb),0.08);border:1px dashed var(--accent-primary);margin-bottom:0.75rem;">
@@ -394,7 +378,6 @@
       `;
       container.querySelector('#perm-acc-grant')?.addEventListener('click', () => FF.Native.openAccessibilitySettings());
       container.querySelector('#perm-ov-grant')?.addEventListener('click', () => FF.Native.openOverlaySettings());
-      container.querySelector('#perm-usg-grant')?.addEventListener('click', () => FF.Native.openUsageStatsSettings());
     } else {
       container.innerHTML = `
         <div class="flex-between glass-subcard" style="padding:0.6rem 0.85rem;margin-bottom:0.75rem;border-color:var(--accent-secondary);">
