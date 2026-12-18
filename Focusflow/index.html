@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
 
-  <!-- Immediate Palette Bootloader: Prevents Flash of Unstyled Color -->
+  <!-- Immediate Palette Bootloader -->
   <script>
     (function initPaletteEarly() {
       try {
@@ -25,21 +25,14 @@
     })();
   </script>
 
-  <!-- Critical Base CSS -->
   <style>
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background-color: #0A0A0C;
-      color: #F4F4F6;
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background-color: #0A0A0C; color: #F4F4F6;
       font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Segoe UI', Roboto, sans-serif;
       overflow-x: hidden;
     }
-    .hidden, [hidden] {
-      display: none !important;
-    }
+    .hidden, [hidden] { display: none !important; }
   </style>
 
   <link id="ff-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -54,13 +47,13 @@
     <div class="ambient-orb ambient-orb-3"></div>
   </div>
 
-  <!-- Floating Done Editing Button: Visible only when widgets are long-pressed -->
+  <!-- Floating Done Editing Button -->
   <button type="button" id="nx-edit-mode-pill" aria-label="Finish editing dashboard">
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
     <span>Done Editing</span>
   </button>
 
-  <!-- Setup Wizard Modal -->
+  <!-- Setup Wizard Modal (Strictly Overlay) -->
   <div id="setup-wizard" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
     <div class="wizard-container glass-card">
       <div class="wizard-header">
@@ -75,7 +68,7 @@
     </div>
   </div>
 
-  <!-- App Lock Modal -->
+  <!-- App Lock Modal (Strictly Overlay) -->
   <div id="app-lock-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lock-title">
     <div class="lock-card glass-card">
       <div class="lock-icon" aria-hidden="true">
@@ -131,6 +124,7 @@
 
       <div id="live-focus-pill-slot"></div>
 
+      <!-- Isolated Dashboard Sections: Only the ACTIVE view is displayed -->
       <main id="main-content" class="main-content">
         <section id="view-home" class="dashboard-view active" aria-label="Home Dashboard"></section>
         <section id="view-timetable" class="dashboard-view" aria-label="Timetable Dashboard"></section>
@@ -160,50 +154,12 @@
     </div>
   </div>
 
-  <!-- General Modal Backdrop -->
-  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div id="modal-dialog" class="modal-dialog glass-card">
-      <div class="modal-header">
-        <h3 id="modal-title">Modal</h3>
-        <button type="button" id="modal-close-btn" class="icon-btn" aria-label="Close modal">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div id="modal-body" class="modal-body"></div>
-      <div id="modal-footer" class="modal-footer hidden"></div>
-    </div>
-  </div>
-
-  <!-- Interactive Time Picker Modal -->
-  <div id="timepicker-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="timepicker-title">
-    <div id="timepicker-dialog" class="timepicker-dialog glass-card">
-      <div class="modal-header">
-        <h3 id="timepicker-title">Select Time</h3>
-        <button type="button" id="timepicker-close-btn" class="icon-btn" aria-label="Close">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="timepicker-readout" id="timepicker-readout">09:00</div>
-      <div class="timepicker-presets" id="timepicker-presets"></div>
-      <div class="timepicker-selector-wrap">
-        <div class="timepicker-section-label">Hour</div>
-        <div id="timepicker-hours-grid" class="timepicker-pills-grid"></div>
-        <div class="timepicker-section-label" style="margin-top:0.6rem;">Minute</div>
-        <div id="timepicker-mins-grid" class="timepicker-pills-grid"></div>
-      </div>
-      <div class="modal-footer" style="margin-top:0.8rem;">
-        <button type="button" id="timepicker-cancel-btn" class="btn btn-ghost">Cancel</button>
-        <button type="button" id="timepicker-confirm-btn" class="btn btn-primary">Set Time</button>
-      </div>
-    </div>
-  </div>
-
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Unified Palette Engine & Edit Mode Controller -->
+  <!-- Master Orchestrator: Palettes, Edit Mode [✕], & Interactive Resizing Engine [⤡] -->
   <script>
-    (function initNexoraColorAndEditEngine() {
-      // 1. PALETTE MAP: Unified definitions for consistent colors across all views
+    (function initMasterNexoraEngine() {
+      // 1. PALETTE MAP: Unified definitions
       const PALETTES = {
         'obsidian-mint': { primary: '#D4C4A8', secondary: '#55A88B', tertiary: '#8CE0C1', pRgb: '212, 196, 168', sRgb: '85, 168, 139', tRgb: '140, 224, 193' },
         'champagne-gold': { primary: '#E5C992', secondary: '#BFA063', tertiary: '#F3E3BC', pRgb: '229, 201, 146', sRgb: '191, 160, 99', tRgb: '243, 227, 188' },
@@ -238,14 +194,13 @@
         const metaTheme = document.getElementById('nx-meta-theme-color');
         if (metaTheme) metaTheme.setAttribute('content', '#0A0A0C');
 
-        // Mark active swatch in settings UI if available
-        document.querySelectorAll('.palette-swatch-card').forEach(card => {
-          const match = card.getAttribute('data-theme') === key || card.getAttribute('data-palette') === key;
-          card.classList.toggle('active', !!match);
+        document.querySelectorAll('.more-sheet-grid button, .more-sheet-grid .nav-item-btn').forEach(btn => {
+          btn.style.color = pal.primary;
+          const svg = btn.querySelector('svg');
+          if (svg) svg.style.stroke = pal.primary;
         });
       };
 
-      // Watch for palette selections anywhere in the app
       document.addEventListener('click', function(e) {
         const swatch = e.target.closest('.palette-swatch-card, [data-set-theme], [data-palette-id]');
         if (swatch) {
@@ -254,84 +209,157 @@
         }
       });
 
-      // Initialize saved palette
       const initialTheme = localStorage.getItem('nexora_theme') || 
                            localStorage.getItem('nexora_palette') || 
                            localStorage.getItem('ff_theme') || 
                            'obsidian-mint';
       window.setNexoraPalette(initialTheme);
 
-      // 2. WIDGET EDIT MODE: Strictly hidden by default, accessible via long-press
-      document.body.classList.remove('edit-mode');
-      const homeView = document.getElementById('view-home');
-      if (homeView) homeView.classList.remove('edit-mode');
+      // 2. WIDGET CONTROLS: Injects [✕] and Interactive [⤡] Resize Handles
+      function setupWidgetControls() {
+        const homeView = document.getElementById('view-home');
+        if (!homeView) return;
 
-      let pressTimer = null;
-      let startX = 0, startY = 0;
+        const widgets = homeView.querySelectorAll('.glass-card, .home-widget, .widget-card, [data-widget]');
+        widgets.forEach((w, index) => {
+          const widgetId = w.id || `widget-${index}`;
+
+          // Inject [✕] Remove Button
+          if (!w.querySelector('.widget-remove-btn')) {
+            const btn = document.createElement('button');
+            btn.className = 'widget-remove-btn';
+            btn.type = 'button';
+            btn.title = 'Remove widget';
+            btn.setAttribute('aria-label', 'Remove widget');
+            btn.addEventListener('click', function(evt) {
+              evt.stopPropagation();
+              w.style.transition = 'transform 0.25s ease, opacity 0.25s ease';
+              w.style.transform = 'scale(0.75)';
+              w.style.opacity = '0';
+              setTimeout(() => { w.remove(); }, 250);
+            });
+            w.appendChild(btn);
+          }
+
+          // Inject Interactive [⤡] Resize Handle
+          if (!w.querySelector('.widget-resize-handle')) {
+            const handle = document.createElement('div');
+            handle.className = 'widget-resize-handle';
+            handle.title = 'Drag or tap to resize widget';
+            handle.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>`;
+
+            // TAP RESIZE: Cycles between Compact (Small), Regular (Medium), Expanded (Large)
+            handle.addEventListener('click', function(evt) {
+              evt.stopPropagation();
+              const currentH = w.offsetHeight;
+              if (currentH < 170) {
+                w.style.minHeight = '230px'; // Regular
+              } else if (currentH < 290) {
+                w.style.minHeight = '350px'; // Expanded
+              } else {
+                w.style.minHeight = '130px'; // Compact
+              }
+            });
+
+            // DRAG RESIZE: Real-time touch/mouse height dragging
+            let isDragging = false, startY = 0, initialH = 0;
+
+            function onDragStart(e) {
+              e.stopPropagation();
+              isDragging = true;
+              startY = e.touches ? e.touches[0].clientY : e.clientY;
+              initialH = w.offsetHeight;
+              document.body.style.userSelect = 'none';
+            }
+
+            function onDragMove(e) {
+              if (!isDragging) return;
+              const currentY = e.touches ? e.touches[0].clientY : e.clientY;
+              const delta = currentY - startY;
+              const newHeight = Math.max(120, Math.min(520, initialH + delta));
+              w.style.minHeight = newHeight + 'px';
+            }
+
+            function onDragEnd() {
+              if (!isDragging) return;
+              isDragging = false;
+              document.body.style.userSelect = '';
+            }
+
+            handle.addEventListener('touchstart', onDragStart, { passive: false });
+            window.addEventListener('touchmove', onDragMove, { passive: false });
+            window.addEventListener('touchend', onDragEnd);
+            handle.addEventListener('mousedown', onDragStart);
+            window.addEventListener('mousemove', onDragMove);
+            window.addEventListener('mouseup', onDragEnd);
+
+            w.appendChild(handle);
+          }
+        });
+      }
 
       function enableEditMode() {
+        setupWidgetControls();
         document.body.classList.add('edit-mode');
+        const homeView = document.getElementById('view-home');
         if (homeView) homeView.classList.add('edit-mode');
-        if (navigator.vibrate) {
-          try { navigator.vibrate(35); } catch (e) {}
-        }
+        if (navigator.vibrate) try { navigator.vibrate(35); } catch (e) {}
       }
 
       function disableEditMode() {
         document.body.classList.remove('edit-mode');
+        const homeView = document.getElementById('view-home');
         if (homeView) homeView.classList.remove('edit-mode');
-        document.querySelectorAll('.is-editing').forEach(el => el.classList.remove('is-editing'));
       }
 
-      function handleTouchStart(e) {
-        const target = e.target.closest('.glass-card, .glass-subcard, .home-widget, .widget-card, #view-home');
-        if (!target) return;
-        if (e.target.closest('.widget-remove-btn, .widget-resize-handle, #nx-edit-mode-pill, button, a')) return;
+      function toggleEditMode() {
+        if (document.body.classList.contains('edit-mode')) disableEditMode();
+        else enableEditMode();
+      }
 
-        startX = e.touches ? e.touches[0].clientX : e.clientX;
-        startY = e.touches ? e.touches[0].clientY : e.clientY;
+      // Tap pencil icon in Home header
+      document.addEventListener('click', function(e) {
+        const editTrigger = e.target.closest('#home-edit-btn, .home-edit-btn, [data-action="edit-dashboard"]');
+        if (editTrigger) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleEditMode();
+        }
+      });
 
+      // Long press detection on widgets (500ms)
+      let pressTimer = null, startX = 0, startY = 0;
+
+      window.addEventListener('touchstart', (e) => {
+        const target = e.target.closest('#view-home .glass-card, #view-home .home-widget');
+        if (!target || e.target.closest('.widget-remove-btn, .widget-resize-handle, #nx-edit-mode-pill, button, a')) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
         clearTimeout(pressTimer);
         pressTimer = setTimeout(enableEditMode, 500);
-      }
+      }, { passive: true });
 
-      function handleTouchMove(e) {
+      window.addEventListener('touchmove', (e) => {
         if (!pressTimer) return;
-        const currentX = e.touches ? e.touches[0].clientX : e.clientX;
-        const currentY = e.touches ? e.touches[0].clientY : e.clientY;
-        if (Math.abs(currentX - startX) > 10 || Math.abs(currentY - startY) > 10) {
+        if (Math.abs(e.touches[0].clientX - startX) > 10 || Math.abs(e.touches[0].clientY - startY) > 10) {
           clearTimeout(pressTimer);
           pressTimer = null;
         }
-      }
+      }, { passive: true });
 
-      function handleTouchEnd() {
-        clearTimeout(pressTimer);
-        pressTimer = null;
-      }
-
-      window.addEventListener('touchstart', handleTouchStart, { passive: true });
-      window.addEventListener('touchmove', handleTouchMove, { passive: true });
-      window.addEventListener('touchend', handleTouchEnd);
-      window.addEventListener('mousedown', handleTouchStart);
-      window.addEventListener('mousemove', handleTouchMove);
-      window.addEventListener('mouseup', handleTouchEnd);
+      window.addEventListener('touchend', () => { clearTimeout(pressTimer); pressTimer = null; });
 
       const doneBtn = document.getElementById('nx-edit-mode-pill');
-      if (doneBtn) {
-        doneBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          disableEditMode();
+      if (doneBtn) doneBtn.addEventListener('click', (e) => { e.stopPropagation(); disableEditMode(); });
+
+      // Ensure Setup Wizard doesn't block viewport if already finished
+      const skipBtn = document.getElementById('wizard-skip-btn');
+      if (skipBtn) {
+        skipBtn.addEventListener('click', () => {
+          const wizard = document.getElementById('setup-wizard');
+          if (wizard) wizard.classList.add('hidden');
         });
       }
-
-      window.addEventListener('click', (e) => {
-        if (!document.body.classList.contains('edit-mode')) return;
-        if (e.target.closest('#nx-edit-mode-pill, .widget-remove-btn, .widget-resize-handle')) return;
-        if (!e.target.closest('.glass-card, .home-widget, .widget-card')) {
-          disableEditMode();
-        }
-      });
     })();
   </script>
 
