@@ -10,17 +10,15 @@
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
 
-  <!-- Immediate Palette Bootloader -->
+  <!-- Immediate Theme Bootloader -->
   <script>
-    (function initPaletteEarly() {
+    (function initThemeEarly() {
       try {
         const savedTheme = localStorage.getItem('nexora_theme') || 
                            localStorage.getItem('ff_theme') || 
                            localStorage.getItem('nexora_palette') || 
-                           localStorage.getItem('focusflow_palette');
-        if (savedTheme) {
-          document.documentElement.setAttribute('data-theme', savedTheme);
-        }
+                           'obsidian-champagne';
+        document.documentElement.setAttribute('data-ui', savedTheme);
       } catch (e) {}
     })();
   </script>
@@ -39,6 +37,19 @@
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body class="theme-dark">
+
+  <!-- Dynamic Ambient Mesh Backdrop -->
+  <div class="ambient-lighting-engine" aria-hidden="true">
+    <div class="ambient-orb ambient-orb-1"></div>
+    <div class="ambient-orb ambient-orb-2"></div>
+    <div class="ambient-orb ambient-orb-3"></div>
+  </div>
+
+  <!-- Floating Done Editing Button -->
+  <button type="button" id="nx-edit-mode-pill" aria-label="Finish editing dashboard">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    <span>Done Editing</span>
+  </button>
 
   <!-- Setup Wizard Modal (Centered Fixed Overlay) -->
   <div id="setup-wizard" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
@@ -85,7 +96,7 @@
     <div class="main-column">
       <div id="ptr-banner" class="ptr-banner hidden">Syncing...</div>
 
-      <!-- Top Header Bar with Visible SVG Icons -->
+      <!-- Top Header Bar with High-Contrast SVG Icons -->
       <header id="app-header" class="app-header glass-card">
         <div class="header-left">
           <button type="button" id="header-profile-btn" class="profile-chip" aria-label="Open profile settings">
@@ -165,7 +176,7 @@
           <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
-      <div class="timepicker-readout" id="timepicker-readout" style="text-align:center;font-size:3rem;font-weight:700;font-family:var(--font-serif);color:var(--accent-primary);margin:0.5rem 0;">09:00</div>
+      <div class="timepicker-readout" id="timepicker-readout" style="text-align:center;font-size:3.2rem;font-weight:700;font-family:var(--font-serif);color:var(--accent-primary);margin:0.5rem 0;">09:00</div>
       <div class="chip-group" id="timepicker-presets" style="justify-content:center;margin-bottom:0.75rem;"></div>
       <div class="timepicker-selector-wrap">
         <div class="form-label">Hour</div>
@@ -182,30 +193,6 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- More Sheet & Modal Fail-Safe Handler -->
-  <script>
-    (function initUIHelpers() {
-      // Open More Sheet explicitly on tap
-      document.addEventListener('click', function(e) {
-        const moreBtn = e.target.closest('[data-nav="more"], .mobile-nav-btn:last-child');
-        if (moreBtn && !moreBtn.closest('#more-sheet')) {
-          e.preventDefault();
-          const sheet = document.getElementById('more-sheet-backdrop');
-          if (sheet) {
-            sheet.classList.remove('hidden');
-            sheet.style.display = 'flex';
-          }
-        } else if (e.target.closest('#close-more-sheet') || e.target.id === 'more-sheet-backdrop') {
-          const sheet = document.getElementById('more-sheet-backdrop');
-          if (sheet) {
-            sheet.classList.add('hidden');
-            sheet.style.display = 'none';
-          }
-        }
-      });
-    })();
-  </script>
-
   <!-- Core App Scripts -->
   <script defer src="./js/storage.js"></script>
   <script defer src="./js/nativeBridge.js"></script>
@@ -221,4 +208,4 @@
   <script defer src="./js/settings.js"></script>
   <script defer src="./js/app.js"></script>
 </body>
-                                     </html>
+</html>
