@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NEXORA — UNIFIED DYNAMIC PALETTE & GLASS SYSTEM (V3.4 MASTER STYLES)
+   NEXORA — UNIFIED DYNAMIC PALETTE & GLASS SYSTEM (V3.5 MASTER DESIGN)
    ========================================================================== */
 
 :root {
@@ -119,159 +119,143 @@ button { cursor: pointer; transition: transform 0.14s ease, background 0.14s eas
   border-radius: var(--radius-sm); padding: 0.9rem 1.05rem; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
-/* Home Layout & Widgets Spacing */
-#view-home.active { display: flex !important; flex-direction: column !important; gap: 1.5rem !important; padding-bottom: 5.5rem !important; }
-.home-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.2rem; }
-.home-title { font-family: var(--font-serif); font-size: 2.2rem; font-weight: 700; margin: 0; color: var(--ink); }
-.home-edit-btn {
-  display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px;
-  border-radius: 50%; background: var(--surface-sub); border: 1px solid var(--surface-border); color: var(--accent-primary);
-}
-body.edit-mode .home-edit-btn { background: var(--accent-primary) !important; color: #0A0A0C !important; }
-
-.home-widget {
-  position: relative !important; margin: 0 0 1.5rem 0 !important; padding: 1.45rem 1.35rem !important;
-  display: flex !important; flex-direction: column !important; gap: 1rem !important;
-  border-radius: var(--radius-md) !important; border: 1px solid var(--glass-border) !important;
-}
-
-.widget-remove-btn, .widget-resize-handle { display: none !important; }
-body.edit-mode .widget-remove-btn, #view-home.edit-mode .widget-remove-btn {
-  display: flex !important; position: absolute !important; top: 10px !important; right: 10px !important;
-  width: 34px !important; height: 34px !important; border-radius: 50% !important; background: rgba(16, 18, 24, 0.96) !important;
-  border: 1.8px solid var(--accent-primary) !important; color: var(--accent-primary) !important; cursor: pointer !important;
-  z-index: 200 !important; align-items: center !important; justify-content: center !important;
-}
-body.edit-mode .widget-remove-btn::after {
-  content: '' !important; width: 12px !important; height: 12px !important; background: var(--accent-primary) !important;
-  clip-path: polygon(18% 0%, 0% 18%, 32% 50%, 0% 82%, 18% 100%, 50% 68%, 82% 100%, 100% 82%, 68% 50%, 100% 18%, 82% 0%, 50% 32%) !important;
-}
-body.edit-mode .widget-resize-handle, #view-home.edit-mode .widget-resize-handle {
-  display: flex !important; position: absolute !important; bottom: 8px !important; right: 8px !important;
-  width: 32px !important; height: 32px !important; border-radius: 9px !important; background: rgba(20, 22, 30, 0.95) !important;
-  border: 1.5px solid var(--accent-primary) !important; color: var(--accent-primary) !important; cursor: nwse-resize !important;
-  z-index: 200 !important; align-items: center !important; justify-content: center !important;
-}
-body.edit-mode .widget-resize-handle svg { width: 16px !important; height: 16px !important; stroke: var(--accent-primary) !important; }
-
 /* ==========================================================================
-   HABITS DASHBOARD (FIXES VERTICAL STACKING BUG)
+   HABITS DASHBOARD (REMOVED WEEKDAYS + STREAKS MOVED TO RIGHT)
    ========================================================================== */
-#view-habits { display: flex; flex-direction: column; gap: 1.15rem; padding-bottom: 5.5rem; }
+#view-habits { display: flex; flex-direction: column; gap: 1.2rem; padding-bottom: 5.5rem; }
+
+.habit-category-title, [class*="habit-category"], #view-habits h3 {
+  font-size: 0.82rem !important; font-weight: 700 !important; letter-spacing: 0.08em !important;
+  text-transform: uppercase !important; color: var(--accent-primary) !important; margin: 1.2rem 0 0.5rem 0 !important;
+}
+
 .habit-item-card, .habit-card, [data-habit-id] {
   display: flex !important; flex-direction: row !important; align-items: center !important;
-  justify-content: space-between !important; gap: 0.85rem !important; padding: 1.05rem 1.15rem !important;
+  justify-content: space-between !important; gap: 0.85rem !important; padding: 1rem 1.25rem !important;
   border-radius: var(--radius-sm) !important; background: var(--surface-sub) !important;
   border: 1px solid var(--surface-border) !important; margin-bottom: 0.75rem !important;
-  width: 100% !important; box-sizing: border-box !important;
+  width: 100% !important; box-sizing: border-box !important; position: relative !important;
 }
 
-/* Enforce Strict Horizontal Flex on the 7-day tracker */
-.habit-week-track, .habit-days-row, .habit-week-strip, [class*="habit-week"], [class*="habit-track"] {
+.habit-info-col {
+  display: flex !important; flex-direction: column !important; gap: 0.2rem !important;
+  min-width: 0 !important; flex: 1 !important;
+}
+
+.habit-title-text, .habit-title {
+  font-size: 1rem !important; font-weight: 700 !important; color: var(--ink) !important;
+  white-space: normal !important; word-break: normal !important; line-height: 1.3 !important;
+}
+
+.habit-time-sub {
+  font-size: 0.78rem !important; color: var(--ink-muted) !important; font-weight: 600 !important;
+}
+
+/* 1. Strictly Hide Weekday Letter Trackers (S S M T W T F) from all habits */
+.habit-week-track, .habit-days-row, .habit-week-strip, [class*="habit-week"], [class*="habit-track"],
+.habit-item-card .habit-chevron, [data-habit-id] svg.chevron, .habit-mini-dot {
+  display: none !important;
+}
+
+/* 2. Position Streak Badge to the Far Right Corner */
+.habit-streak-pill, [class*="streak-pill"], .habit-streak-badge {
+  display: inline-flex !important; align-items: center !important; gap: 0.3rem !important;
+  padding: 0.28rem 0.75rem !important; border-radius: var(--radius-pill) !important;
+  font-size: 0.78rem !important; font-weight: 700 !important; background: rgba(var(--primary-rgb), 0.16) !important;
+  color: var(--accent-primary) !important; border: 1px solid rgba(var(--primary-rgb), 0.32) !important;
+  margin-left: auto !important; flex-shrink: 0 !important; white-space: nowrap !important;
+}
+
+/* ==========================================================================
+   SETTINGS DASHBOARD (FULL-WIDTH TILES — NO WEIRD BLOCKS)
+   ========================================================================== */
+#view-settings { display: flex; flex-direction: column; gap: 1.2rem; padding-bottom: 5.5rem; }
+
+.settings-group-card {
+  display: flex !important; flex-direction: column !important; width: 100% !important;
+  margin-bottom: 1.1rem !important; padding: 0 !important; border-radius: var(--radius-md) !important;
+  overflow: hidden !important; background: var(--glass-bg) !important; border: 1px solid var(--glass-border) !important;
+}
+
+#view-settings button.settings-row-btn, .settings-group-card > button, .settings-row-btn {
   display: flex !important; flex-direction: row !important; align-items: center !important;
-  gap: 6px !important; flex-shrink: 0 !important; flex-wrap: nowrap !important;
+  justify-content: space-between !important; width: 100% !important; min-height: 60px !important;
+  padding: 1.1rem 1.35rem !important; margin: 0 !important; border: none !important;
+  border-bottom: 1px solid var(--surface-border) !important; background: transparent !important;
+  color: var(--ink) !important; box-sizing: border-box !important; text-align: left !important;
 }
-.habit-mini-dot, .habit-day-dot, .habit-week-track > span, .habit-week-track > div {
-  width: 24px !important; height: 24px !important; min-width: 24px !important; min-height: 24px !important;
-  border-radius: 50% !important; background: rgba(var(--taupe-rgb), 0.18) !important;
-  color: var(--ink-muted) !important; font-size: 0.65rem !important; font-weight: 700 !important;
+#view-settings button.settings-row-btn:last-child { border-bottom: none !important; }
+#view-settings button.settings-row-btn:active { background: var(--surface-sub-hover) !important; }
+
+.settings-row-left {
+  display: flex !important; flex-direction: row !important; align-items: center !important;
+  gap: 1.1rem !important; flex: 1 !important; min-width: 0 !important;
+}
+.settings-icon-badge {
+  width: 40px !important; height: 40px !important; border-radius: 12px !important;
+  background: rgba(var(--primary-rgb), 0.18) !important; color: var(--accent-primary) !important;
+  border: 1px solid rgba(var(--primary-rgb), 0.35) !important; display: flex !important;
+  align-items: center !important; justify-content: center !important; flex-shrink: 0 !important;
+}
+.settings-icon-badge svg { width: 20px !important; height: 20px !important; stroke: var(--accent-primary) !important; fill: none !important; }
+
+/* ==========================================================================
+   STYLESTUDIO HEADER & BUTTONS (BALANCED LUXURY FINISH)
+   ========================================================================== */
+#view-styleStudio { display: flex; flex-direction: column; gap: 1.25rem; padding-bottom: 5.5rem; }
+
+#view-styleStudio .section-header {
+  display: flex !important; flex-direction: row !important; align-items: center !important;
+  justify-content: space-between !important; gap: 0.75rem !important; flex-wrap: nowrap !important;
+}
+#view-styleStudio .section-title {
+  white-space: nowrap !important; font-size: 1.75rem !important; line-height: 1 !important; margin: 0 !important;
+}
+
+/* Aesthetic Header Actions */
+.stylestudio-actions, #view-styleStudio .section-header > div:last-child {
+  display: flex !important; align-items: center !important; gap: 0.6rem !important; flex-shrink: 0 !important;
+}
+#view-styleStudio .btn, #view-styleStudio button[id*="scan"], #view-styleStudio button[id*="fit"] {
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  gap: 0.4rem !important; padding: 0.55rem 1.05rem !important; min-height: 38px !important;
+  border-radius: var(--radius-pill) !important; font-size: 0.82rem !important; font-weight: 700 !important;
+  white-space: nowrap !important; line-height: 1 !important;
 }
-.habit-mini-dot.done { background: var(--accent-primary) !important; color: #0A0A0C !important; }
 
 /* ==========================================================================
-   STUDY & FITNESS DASHBOARD STYLES
+   FITNESS DASHBOARD (SLEEK PILL BADGE)
    ========================================================================== */
-#view-study, #view-fitness { display: flex; flex-direction: column; gap: 1.25rem; padding-bottom: 5.5rem; }
+#view-fitness { display: flex; flex-direction: column; gap: 1.25rem; padding-bottom: 5.5rem; }
 
-.study-bento-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.95rem; }
-.study-bento-card {
-  display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem;
-  min-height: 125px; padding: 1.15rem; border-radius: var(--radius-md); border: 1px solid var(--surface-border);
-  background: var(--surface-sub);
+/* Transform distorted green circle into sleek horizontal status pill */
+.fitness-status-info .badge-pill, [class*="active-training-day"], #fit-status-pill {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  height: 28px !important; min-height: 28px !important; max-height: 28px !important;
+  padding: 0 0.85rem !important; border-radius: var(--radius-pill) !important;
+  font-size: 0.74rem !important; font-weight: 700 !important; white-space: nowrap !important;
+  line-height: 1 !important; flex-shrink: 0 !important;
+  background: rgba(var(--secondary-rgb), 0.25) !important; color: var(--accent-tertiary) !important;
+  border: 1px solid rgba(var(--secondary-rgb), 0.45) !important;
 }
-.study-bento-head { display: flex; align-items: center; justify-content: space-between; }
-.study-bento-title { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); }
-.study-bento-icon {
-  width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-  background: rgba(var(--primary-rgb), 0.18); color: var(--accent-primary);
-}
-.study-bento-val { font-size: 1.85rem; font-weight: 700; font-family: var(--font-serif); line-height: 1.1; color: var(--accent-primary); }
-.study-bento-sub { font-size: 0.75rem; color: var(--ink-muted); }
-
-.study-timer-card {
-  display: flex !important; flex-direction: column !important; align-items: center !important;
-  justify-content: center !important; text-align: center !important; padding: 1.8rem 1.25rem !important; gap: 1.1rem !important;
-}
-.study-session-pill {
-  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.25rem 0.85rem; border-radius: var(--radius-pill);
-  font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
-  background: rgba(var(--primary-rgb), 0.16); color: var(--accent-primary); border: 1px solid rgba(var(--primary-rgb), 0.32);
-}
-.study-timer-display {
-  font-family: var(--font-serif) !important; font-size: 4.5rem !important; font-weight: 700 !important;
-  line-height: 1 !important; color: var(--ink) !important; font-variant-numeric: tabular-nums !important;
-  text-shadow: 0 4px 28px rgba(var(--primary-rgb), 0.35) !important; margin: 0.2rem 0 !important;
-}
-.study-preset-row { display: flex !important; align-items: center !important; justify-content: center !important; gap: 0.55rem !important; }
-.study-preset-btn {
-  padding: 0.45rem 1rem !important; border-radius: var(--radius-pill) !important; background: var(--surface-sub) !important;
-  border: 1px solid var(--surface-border) !important; color: var(--ink-soft) !important; font-size: 0.84rem !important; font-weight: 600 !important;
-}
-.study-preset-btn.active {
-  background: var(--accent-primary) !important; color: #0A0A0C !important; font-weight: 700 !important;
-}
-.study-action-row { display: flex !important; align-items: center !important; justify-content: center !important; gap: 0.75rem !important; }
-
-/* Fitness Status Hero */
-.fitness-status-hero {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: 1.35rem 1.45rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border);
-  background: linear-gradient(135deg, var(--surface-sub), rgba(var(--primary-rgb), 0.12)); margin-bottom: 1rem;
-}
-.fitness-status-info { min-width: 0; flex: 1; }
-.fitness-status-title { font-size: 1.35rem; font-weight: 700; font-family: var(--font-serif); color: var(--ink); margin-bottom: 0.2rem; }
-.fitness-status-desc { font-size: 0.84rem; color: var(--ink-muted); }
-
-/* Fitness 7-day row */
-.fitness-schedule-row {
-  display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
-  gap: 0.45rem !important; margin: 0.85rem 0 !important; padding: 0 !important; list-style: none !important;
-}
-.fitness-day-card {
-  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
-  padding: 0.85rem 0.25rem !important; border-radius: var(--radius-sm) !important; background: var(--surface-sub) !important;
-  border: 1px solid var(--surface-border) !important; color: var(--ink) !important; text-align: center !important; gap: 0.35rem !important;
-}
-.fitness-day-label { font-size: 0.74rem; font-weight: 700; color: var(--taupe); }
-.fitness-day-badge { font-size: 0.65rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 999px; }
-.rest-day .fitness-day-badge { background: rgba(var(--primary-rgb), 0.28); color: var(--accent-primary); }
-.workout-day .fitness-day-badge { background: rgba(var(--secondary-rgb), 0.28); color: var(--accent-tertiary); }
 
 /* ==========================================================================
-   NAVIGATION & "MORE DASHBOARDS" BOTTOM SHEET
+   ANALYTICS DASHBOARD (CLEAN BALANCED SPACING)
    ========================================================================== */
-.mobile-nav {
-  display: none; position: fixed; left: 0.8rem; right: 0.8rem;
-  bottom: max(0.75rem, env(safe-area-inset-bottom));
-  z-index: 700; padding: 0.45rem 0.55rem; border-radius: var(--radius-lg);
-  justify-content: space-around; align-items: center; background: var(--glass-bg-strong);
-  -webkit-backdrop-filter: blur(28px) saturate(180%) !important; backdrop-filter: blur(28px) saturate(180%) !important;
-  border: 1px solid var(--glass-border); box-shadow: 0 12px 38px rgba(0, 0, 0, 0.55), var(--glass-highlight);
-}
-.mobile-nav-btn {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 0.2rem; padding: 0.42rem 0.75rem; border: 1px solid transparent; border-radius: var(--radius-sm);
-  background: transparent; color: var(--ink-muted); font-size: 0.72rem; font-weight: 600; cursor: pointer;
-}
-.mobile-nav-btn.active {
-  color: var(--accent-primary) !important;
-  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.24), rgba(var(--secondary-rgb), 0.18)) !important;
-  border: 1px solid rgba(var(--primary-rgb), 0.42) !important; transform: translateY(-2px);
-}
-.mobile-nav-btn.active svg { stroke: var(--accent-primary) !important; }
+#view-analytics { display: flex; flex-direction: column; gap: 1.35rem; padding-bottom: 5.5rem; }
 
-/* The More Dashboards Bottom Sheet */
+#view-analytics .glass-card {
+  padding: 1.45rem 1.35rem !important; margin-bottom: 0.5rem !important;
+}
+
+#view-analytics .glass-subcard {
+  margin-bottom: 0.75rem !important; padding: 0.95rem 1.15rem !important;
+}
+#view-analytics .glass-subcard:last-child { margin-bottom: 0 !important; }
+
+/* ==========================================================================
+   MORE DASHBOARDS BOTTOM SHEET & VISIBLE [✕] BUTTON
+   ========================================================================== */
 .sheet-backdrop {
   position: fixed; inset: 0; z-index: 8500 !important;
   background: rgba(8, 9, 12, 0.75); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
@@ -291,6 +275,17 @@ body.edit-mode .widget-resize-handle svg { width: 16px !important; height: 16px 
 .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.15rem; }
 .sheet-header h3 { color: var(--ink); font-family: var(--font-serif); font-size: 1.5rem; margin: 0; }
 
+/* Visible, High-Contrast [✕] Close Button */
+#close-more-sheet {
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important;
+  border-radius: 50% !important; background: var(--surface-sub) !important;
+  border: 1px solid var(--glass-border) !important; color: var(--accent-primary) !important;
+}
+#close-more-sheet svg {
+  width: 18px !important; height: 18px !important; stroke: var(--accent-primary) !important; stroke-width: 2.2 !important;
+}
+
 .more-sheet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
 .more-sheet-grid button, .more-sheet-grid .nav-item-btn {
   display: flex !important; align-items: center !important; gap: 0.85rem !important;
@@ -303,6 +298,27 @@ body.edit-mode .widget-resize-handle svg { width: 16px !important; height: 16px 
 .more-sheet-grid button svg, .more-sheet-grid .nav-item-btn svg {
   width: 20px !important; height: 20px !important; stroke: var(--accent-primary) !important; fill: none !important; stroke-width: 1.8 !important;
 }
+
+/* Navigation & Controls */
+.mobile-nav {
+  display: none; position: fixed; left: 0.8rem; right: 0.8rem;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 700; padding: 0.45rem 0.55rem; border-radius: var(--radius-lg);
+  justify-content: space-around; align-items: center; background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important; backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1px solid var(--glass-border); box-shadow: 0 12px 38px rgba(0, 0, 0, 0.55), var(--glass-highlight);
+}
+.mobile-nav-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.2rem; padding: 0.42rem 0.75rem; border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink-muted); font-size: 0.72rem; font-weight: 600; cursor: pointer;
+}
+.mobile-nav-btn.active {
+  color: var(--accent-primary) !important;
+  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.24), rgba(var(--secondary-rgb), 0.18)) !important;
+  border: 1px solid rgba(var(--primary-rgb), 0.42) !important; transform: translateY(-2px);
+}
+.mobile-nav-btn.active svg { stroke: var(--accent-primary) !important; }
 
 .btn-primary {
   background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 150%) !important;
