@@ -19,7 +19,7 @@
           <div class="progress-fill" style="width:${score.total}%;"></div>
         </div>
 
-        <!-- 2x2 Balanced Bento Grid on Mobile -->
+        <!-- Balanced 2x2 Bento Grid -->
         <div class="grid-2" style="margin-top:0.4rem;">
           <div class="glass-subcard">
             <div class="tiny-note">Tasks Done</div>
