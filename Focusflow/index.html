@@ -40,20 +40,7 @@
 </head>
 <body class="theme-dark">
 
-  <!-- Ambient Light Engine -->
-  <div class="ambient-lighting-engine" aria-hidden="true">
-    <div class="ambient-orb ambient-orb-1"></div>
-    <div class="ambient-orb ambient-orb-2"></div>
-    <div class="ambient-orb ambient-orb-3"></div>
-  </div>
-
-  <!-- Floating Done Editing Button -->
-  <button type="button" id="nx-edit-mode-pill" aria-label="Finish editing dashboard">
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-    <span>Done Editing</span>
-  </button>
-
-  <!-- Setup Wizard Modal -->
+  <!-- Setup Wizard Modal (Centered Fixed Overlay) -->
   <div id="setup-wizard" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
     <div class="wizard-container glass-card">
       <div class="wizard-header">
@@ -68,21 +55,18 @@
     </div>
   </div>
 
-  <!-- App Lock Modal -->
+  <!-- App Lock Modal (Centered Fixed Overlay) -->
   <div id="app-lock-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lock-title">
-    <div class="lock-card glass-card">
-      <div class="lock-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <div class="lock-card glass-card" style="margin:auto;max-width:380px;padding:2rem;text-align:center;">
+      <div class="lock-icon" aria-hidden="true" style="margin-bottom:0.75rem;">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
       </div>
-      <h2 id="lock-title">Nexora Locked</h2>
-      <p class="muted-text">Enter your PIN to unlock.</p>
+      <h2 id="lock-title" style="font-family:var(--font-serif);font-size:1.6rem;margin-bottom:0.4rem;">Nexora Locked</h2>
+      <p class="muted-text" style="margin-bottom:1rem;">Enter PIN to unlock.</p>
       <form id="app-lock-form" class="stack-sm">
-        <label class="sr-only" for="app-lock-input">PIN</label>
-        <input type="password" id="app-lock-input" class="input-field" placeholder="Enter PIN" autocomplete="current-password" required>
-        <p id="app-lock-error" class="error-text hidden"></p>
-        <button type="submit" class="btn btn-primary btn-block">Unlock</button>
+        <input type="password" id="app-lock-input" class="input-field" placeholder="Enter PIN" required>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top:0.4rem;">Unlock</button>
       </form>
-      <button type="button" id="app-lock-reset-btn" class="btn btn-ghost btn-sm btn-block" style="margin-top:0.65rem;">Forgot PIN? Reset Lock</button>
     </div>
   </div>
 
@@ -92,16 +76,16 @@
       <nav id="desktop-nav-links" class="desktop-nav-links"></nav>
       <div class="desktop-nav-footer">
         <div id="sync-pill-sidebar" class="status-chip" title="Sync status">
-          <span class="status-dot"></span>
+          <span class="status-dot" style="width:8px;height:8px;border-radius:50%;background:var(--accent-secondary);"></span>
           <span id="sidebar-offline-label">Offline Ready</span>
         </div>
       </div>
     </aside>
 
     <div class="main-column">
-      <div id="ptr-banner" class="ptr-banner hidden">Syncing &amp; refreshing...</div>
+      <div id="ptr-banner" class="ptr-banner hidden">Syncing...</div>
 
-      <!-- Top Header Bar -->
+      <!-- Top Header Bar with Visible SVG Icons -->
       <header id="app-header" class="app-header glass-card">
         <div class="header-left">
           <button type="button" id="header-profile-btn" class="profile-chip" aria-label="Open profile settings">
@@ -117,7 +101,11 @@
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           </button>
           <button type="button" id="header-hub-btn" class="icon-btn" title="Tools & Quick Actions" aria-label="Open tools menu">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg>
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="5" r="1.5" />
+              <circle cx="12" cy="12" r="1.5" />
+              <circle cx="12" cy="19" r="1.5" />
+            </svg>
           </button>
         </div>
       </header>
@@ -146,19 +134,15 @@
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <h3>More Dashboards</h3>
-        <!-- High-Contrast Visible Close Button -->
         <button type="button" id="close-more-sheet" class="icon-btn" aria-label="Close menu">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
       <div id="more-sheet-grid" class="more-sheet-grid"></div>
     </div>
   </div>
 
-  <!-- General Modal Backdrop -->
+  <!-- General Modal Backdrop (TRUE CENTERED FLOATING OVERLAY) -->
   <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div id="modal-dialog" class="modal-dialog glass-card">
       <div class="modal-header">
@@ -172,91 +156,53 @@
     </div>
   </div>
 
+  <!-- Time Picker Modal (TRUE CENTERED FLOATING OVERLAY) -->
+  <div id="timepicker-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="timepicker-title">
+    <div id="timepicker-dialog" class="timepicker-dialog glass-card">
+      <div class="modal-header">
+        <h3 id="timepicker-title">Select Time</h3>
+        <button type="button" id="timepicker-close-btn" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="timepicker-readout" id="timepicker-readout" style="text-align:center;font-size:3rem;font-weight:700;font-family:var(--font-serif);color:var(--accent-primary);margin:0.5rem 0;">09:00</div>
+      <div class="chip-group" id="timepicker-presets" style="justify-content:center;margin-bottom:0.75rem;"></div>
+      <div class="timepicker-selector-wrap">
+        <div class="form-label">Hour</div>
+        <div id="timepicker-hours-grid" class="chip-group" style="max-height:100px;overflow-y:auto;margin-bottom:0.6rem;"></div>
+        <div class="form-label">Minute</div>
+        <div id="timepicker-mins-grid" class="chip-group"></div>
+      </div>
+      <div class="modal-footer" style="margin-top:1rem;">
+        <button type="button" id="timepicker-cancel-btn" class="btn btn-ghost">Cancel</button>
+        <button type="button" id="timepicker-confirm-btn" class="btn btn-primary">Set Time</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Master Orchestrator: More Sheet & Universal Habits Enforcer -->
+  <!-- More Sheet & Modal Fail-Safe Handler -->
   <script>
-    (function initMasterNexoraEngine() {
-      // 1. More Sheet Controller: Ensures opening, closing, and [✕] button are always interactive
-      function openMoreSheetExplicitly() {
-        const backdrop = document.getElementById('more-sheet-backdrop');
-        if (!backdrop) return;
-
-        backdrop.classList.remove('hidden');
-        backdrop.setAttribute('aria-hidden', 'false');
-        backdrop.style.display = 'flex';
-
-        const grid = document.getElementById('more-sheet-grid');
-        if (grid && (!grid.children || grid.children.length === 0)) {
-          const items = [
-            { id: 'home', label: 'Home', icon: '<svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>' },
-            { id: 'timetable', label: 'Timetable', icon: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>' },
-            { id: 'study', label: 'Study', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>' },
-            { id: 'fitness', label: 'Fitness', icon: '<svg viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M2 9h4M18 9h4M2 15h4M18 15h4M6 12h12"></path></svg>' },
-            { id: 'habits', label: 'Habits', icon: '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>' },
-            { id: 'styleStudio', label: 'StyleStudio', icon: '<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>' },
-            { id: 'analytics', label: 'Analytics', icon: '<svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>' },
-            { id: 'settings', label: 'Settings', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>' }
-          ];
-
-          grid.innerHTML = items.map(it => `
-            <button type="button" class="more-sheet-btn" data-go="${it.id}">
-              ${it.icon}
-              <span>${it.label}</span>
-            </button>
-          `).join('');
-
-          grid.querySelectorAll('[data-go]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              if (window.FF?.Navigation?.goTo) window.FF.Navigation.goTo(btn.dataset.go);
-              backdrop.classList.add('hidden');
-              backdrop.style.display = 'none';
-            });
-          });
-        }
-      }
-
-      function closeMoreSheetExplicitly() {
-        const backdrop = document.getElementById('more-sheet-backdrop');
-        if (backdrop) {
-          backdrop.classList.add('hidden');
-          backdrop.style.display = 'none';
-        }
-      }
-
+    (function initUIHelpers() {
+      // Open More Sheet explicitly on tap
       document.addEventListener('click', function(e) {
-        const moreTrigger = e.target.closest('[data-nav="more"], [data-tab="more"], .mobile-nav-btn:last-child, #close-more-sheet');
-        if (moreTrigger) {
-          if (moreTrigger.id === 'close-more-sheet' || moreTrigger.closest('#close-more-sheet')) {
-            e.preventDefault();
-            closeMoreSheetExplicitly();
-            return;
+        const moreBtn = e.target.closest('[data-nav="more"], .mobile-nav-btn:last-child');
+        if (moreBtn && !moreBtn.closest('#more-sheet')) {
+          e.preventDefault();
+          const sheet = document.getElementById('more-sheet-backdrop');
+          if (sheet) {
+            sheet.classList.remove('hidden');
+            sheet.style.display = 'flex';
           }
-          const txt = (moreTrigger.textContent || '').trim().toLowerCase();
-          if (txt.includes('more') || moreTrigger.dataset.nav === 'more') {
-            e.preventDefault();
-            e.stopPropagation();
-            openMoreSheetExplicitly();
+        } else if (e.target.closest('#close-more-sheet') || e.target.id === 'more-sheet-backdrop') {
+          const sheet = document.getElementById('more-sheet-backdrop');
+          if (sheet) {
+            sheet.classList.add('hidden');
+            sheet.style.display = 'none';
           }
-        } else if (e.target.id === 'more-sheet-backdrop') {
-          closeMoreSheetExplicitly();
         }
       });
-
-      // 2. HABITS ENFORCER: Moves streak pills to right and hides weekday dots
-      function reformatHabitRows() {
-        document.querySelectorAll('#view-habits .habit-item-card, #view-habits [data-habit-id]').forEach(card => {
-          // Remove weekday dots
-          card.querySelectorAll('.habit-week-track, .habit-mini-dot, .habit-chevron').forEach(el => el.remove());
-
-          // Move streak pill to right corner
-          const streak = card.querySelector('.habit-streak-pill, [class*="streak"]');
-          if (streak && card.lastElementChild !== streak) {
-            card.appendChild(streak);
-          }
-        });
-      }
-      setInterval(reformatHabitRows, 500);
     })();
   </script>
 
@@ -275,4 +221,4 @@
   <script defer src="./js/settings.js"></script>
   <script defer src="./js/app.js"></script>
 </body>
-</html>
+                                     </html>
