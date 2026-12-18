@@ -3,22 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#090A0E">
+  <meta name="theme-color" content="#0A0A0C" id="nx-meta-theme-color">
   <meta name="description" content="Nexora — Personal productivity, deep focus, fitness, habits, and lifestyle platform.">
   <title>Nexora</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
 
-  <!-- Critical Inline Base Style -->
+  <!-- Immediate Palette Bootloader: Prevents Flash of Unstyled Color -->
+  <script>
+    (function initPaletteEarly() {
+      try {
+        const savedTheme = localStorage.getItem('nexora_theme') || 
+                           localStorage.getItem('ff_theme') || 
+                           localStorage.getItem('nexora_palette') || 
+                           localStorage.getItem('focusflow_palette');
+        if (savedTheme) {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Critical Base CSS -->
   <style>
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      background-color: #090A0E;
-      color: #F5F5F7;
+      background-color: #0A0A0C;
+      color: #F4F4F6;
       font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Segoe UI', Roboto, sans-serif;
       overflow-x: hidden;
     }
@@ -31,7 +46,19 @@
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body class="theme-dark">
-  <canvas id="ff-ambient-canvas"></canvas>
+
+  <!-- Ambient Light Engine: Luminous mesh that dynamically matches the active palette -->
+  <div class="ambient-lighting-engine" aria-hidden="true">
+    <div class="ambient-orb ambient-orb-1"></div>
+    <div class="ambient-orb ambient-orb-2"></div>
+    <div class="ambient-orb ambient-orb-3"></div>
+  </div>
+
+  <!-- Floating Done Editing Button: Visible only when widgets are long-pressed -->
+  <button type="button" id="nx-edit-mode-pill" aria-label="Finish editing dashboard">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    <span>Done Editing</span>
+  </button>
 
   <!-- Setup Wizard Modal -->
   <div id="setup-wizard" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
@@ -52,7 +79,7 @@
   <div id="app-lock-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lock-title">
     <div class="lock-card glass-card">
       <div class="lock-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
       </div>
       <h2 id="lock-title">Nexora Locked</h2>
       <p class="muted-text">Enter your PIN to unlock.</p>
@@ -104,7 +131,6 @@
 
       <div id="live-focus-pill-slot"></div>
 
-      <!-- Main Dashboard Views -->
       <main id="main-content" class="main-content">
         <section id="view-home" class="dashboard-view active" aria-label="Home Dashboard"></section>
         <section id="view-timetable" class="dashboard-view" aria-label="Timetable Dashboard"></section>
@@ -174,7 +200,142 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Core Scripts -->
+  <!-- Unified Palette Engine & Edit Mode Controller -->
+  <script>
+    (function initNexoraColorAndEditEngine() {
+      // 1. PALETTE MAP: Unified definitions for consistent colors across all views
+      const PALETTES = {
+        'obsidian-mint': { primary: '#D4C4A8', secondary: '#55A88B', tertiary: '#8CE0C1', pRgb: '212, 196, 168', sRgb: '85, 168, 139', tRgb: '140, 224, 193' },
+        'champagne-gold': { primary: '#E5C992', secondary: '#BFA063', tertiary: '#F3E3BC', pRgb: '229, 201, 146', sRgb: '191, 160, 99', tRgb: '243, 227, 188' },
+        'amethyst': { primary: '#C084FC', secondary: '#818CF8', tertiary: '#E879F9', pRgb: '192, 132, 252', sRgb: '129, 140, 248', tRgb: '232, 121, 249' },
+        'cyber-neon': { primary: '#38BDF8', secondary: '#2DD4BF', tertiary: '#A5F3FC', pRgb: '56, 189, 248', sRgb: '45, 212, 191', tRgb: '165, 243, 252' },
+        'crimson-noir': { primary: '#FB7185', secondary: '#F43F5E', tertiary: '#FDA4AF', pRgb: '251, 113, 133', sRgb: '244, 63, 94', tRgb: '253, 164, 175' },
+        'emerald-sanctuary': { primary: '#34D399', secondary: '#059669', tertiary: '#6EE7B7', pRgb: '52, 211, 153', sRgb: '5, 150, 105', tRgb: '110, 231, 183' },
+        'sapphire-abyss': { primary: '#60A5FA', secondary: '#2563EB', tertiary: '#93C5FD', pRgb: '96, 165, 250', sRgb: '37, 99, 235', tRgb: '147, 197, 253' },
+        'sunset-copper': { primary: '#FB923C', secondary: '#EA580C', tertiary: '#FDBA74', pRgb: '251, 146, 60', sRgb: '234, 88, 12', tRgb: '253, 186, 116' },
+        'titanium-monochrome': { primary: '#E4E4E7', secondary: '#A1A1AA', tertiary: '#FFFFFF', pRgb: '228, 228, 231', sRgb: '161, 161, 170', tRgb: '255, 255, 255' }
+      };
+
+      window.setNexoraPalette = function(paletteKey) {
+        if (!paletteKey) return;
+        const key = paletteKey.toLowerCase().trim().replace('theme-', '');
+        const pal = PALETTES[key] || PALETTES['obsidian-mint'];
+
+        document.documentElement.setAttribute('data-theme', key);
+        document.documentElement.style.setProperty('--accent-primary', pal.primary);
+        document.documentElement.style.setProperty('--accent-secondary', pal.secondary);
+        document.documentElement.style.setProperty('--accent-tertiary', pal.tertiary);
+        document.documentElement.style.setProperty('--primary-rgb', pal.pRgb);
+        document.documentElement.style.setProperty('--secondary-rgb', pal.sRgb);
+        document.documentElement.style.setProperty('--tertiary-rgb', pal.tRgb);
+
+        try {
+          localStorage.setItem('nexora_theme', key);
+          localStorage.setItem('nexora_palette', key);
+          localStorage.setItem('ff_theme', key);
+        } catch (e) {}
+
+        const metaTheme = document.getElementById('nx-meta-theme-color');
+        if (metaTheme) metaTheme.setAttribute('content', '#0A0A0C');
+
+        // Mark active swatch in settings UI if available
+        document.querySelectorAll('.palette-swatch-card').forEach(card => {
+          const match = card.getAttribute('data-theme') === key || card.getAttribute('data-palette') === key;
+          card.classList.toggle('active', !!match);
+        });
+      };
+
+      // Watch for palette selections anywhere in the app
+      document.addEventListener('click', function(e) {
+        const swatch = e.target.closest('.palette-swatch-card, [data-set-theme], [data-palette-id]');
+        if (swatch) {
+          const id = swatch.getAttribute('data-theme') || swatch.getAttribute('data-set-theme') || swatch.getAttribute('data-palette-id') || swatch.id;
+          if (id) window.setNexoraPalette(id);
+        }
+      });
+
+      // Initialize saved palette
+      const initialTheme = localStorage.getItem('nexora_theme') || 
+                           localStorage.getItem('nexora_palette') || 
+                           localStorage.getItem('ff_theme') || 
+                           'obsidian-mint';
+      window.setNexoraPalette(initialTheme);
+
+      // 2. WIDGET EDIT MODE: Strictly hidden by default, accessible via long-press
+      document.body.classList.remove('edit-mode');
+      const homeView = document.getElementById('view-home');
+      if (homeView) homeView.classList.remove('edit-mode');
+
+      let pressTimer = null;
+      let startX = 0, startY = 0;
+
+      function enableEditMode() {
+        document.body.classList.add('edit-mode');
+        if (homeView) homeView.classList.add('edit-mode');
+        if (navigator.vibrate) {
+          try { navigator.vibrate(35); } catch (e) {}
+        }
+      }
+
+      function disableEditMode() {
+        document.body.classList.remove('edit-mode');
+        if (homeView) homeView.classList.remove('edit-mode');
+        document.querySelectorAll('.is-editing').forEach(el => el.classList.remove('is-editing'));
+      }
+
+      function handleTouchStart(e) {
+        const target = e.target.closest('.glass-card, .glass-subcard, .home-widget, .widget-card, #view-home');
+        if (!target) return;
+        if (e.target.closest('.widget-remove-btn, .widget-resize-handle, #nx-edit-mode-pill, button, a')) return;
+
+        startX = e.touches ? e.touches[0].clientX : e.clientX;
+        startY = e.touches ? e.touches[0].clientY : e.clientY;
+
+        clearTimeout(pressTimer);
+        pressTimer = setTimeout(enableEditMode, 500);
+      }
+
+      function handleTouchMove(e) {
+        if (!pressTimer) return;
+        const currentX = e.touches ? e.touches[0].clientX : e.clientX;
+        const currentY = e.touches ? e.touches[0].clientY : e.clientY;
+        if (Math.abs(currentX - startX) > 10 || Math.abs(currentY - startY) > 10) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+      }
+
+      function handleTouchEnd() {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+
+      window.addEventListener('touchstart', handleTouchStart, { passive: true });
+      window.addEventListener('touchmove', handleTouchMove, { passive: true });
+      window.addEventListener('touchend', handleTouchEnd);
+      window.addEventListener('mousedown', handleTouchStart);
+      window.addEventListener('mousemove', handleTouchMove);
+      window.addEventListener('mouseup', handleTouchEnd);
+
+      const doneBtn = document.getElementById('nx-edit-mode-pill');
+      if (doneBtn) {
+        doneBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          disableEditMode();
+        });
+      }
+
+      window.addEventListener('click', (e) => {
+        if (!document.body.classList.contains('edit-mode')) return;
+        if (e.target.closest('#nx-edit-mode-pill, .widget-remove-btn, .widget-resize-handle')) return;
+        if (!e.target.closest('.glass-card, .home-widget, .widget-card')) {
+          disableEditMode();
+        }
+      });
+    })();
+  </script>
+
+  <!-- Core App Scripts -->
   <script defer src="./js/storage.js"></script>
   <script defer src="./js/nativeBridge.js"></script>
   <script defer src="./js/sync.js"></script>
@@ -189,4 +350,4 @@
   <script defer src="./js/settings.js"></script>
   <script defer src="./js/app.js"></script>
 </body>
-    </html>
+</html>
