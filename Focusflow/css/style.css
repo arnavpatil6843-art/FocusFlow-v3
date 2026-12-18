@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NEXORA — UNIFIED DYNAMIC PALETTE & GLASS SYSTEM (V3.2 HIGH-FINISH)
+   NEXORA — UNIFIED DYNAMIC PALETTE & GLASS SYSTEM (V3.3 MASTER OS)
    ========================================================================== */
 
 :root {
@@ -33,19 +33,19 @@
 
   /* True Liquid Frosted Glass Formula */
   --glass-blur: 24px;
-  --glass-bg: rgba(16, 18, 24, 0.58);
-  --glass-bg-sub: rgba(22, 24, 32, 0.52);
-  --glass-bg-strong: rgba(12, 14, 18, 0.88);
+  --glass-bg: rgba(16, 18, 24, 0.65);
+  --glass-bg-sub: rgba(22, 24, 32, 0.58);
+  --glass-bg-strong: rgba(12, 14, 18, 0.92);
   --glass-border: rgba(var(--primary-rgb), 0.22);
-  --glass-shadow: 0 18px 45px -10px rgba(0, 0, 0, 0.75);
+  --glass-shadow: 0 18px 45px -10px rgba(0, 0, 0, 0.85);
   --glass-highlight: inset 0 1px 1px 0 rgba(255, 255, 255, 0.20), inset 0 0 0 1px rgba(var(--primary-rgb), 0.12);
 
-  --surface-sub: rgba(24, 26, 34, 0.65);
-  --surface-sub-hover: rgba(38, 41, 54, 0.82);
-  --surface-input: rgba(16, 18, 24, 0.85);
-  --surface-border: rgba(var(--primary-rgb), 0.18);
-  --surface-active: rgba(var(--primary-rgb), 0.24);
-  --surface-muted: rgba(32, 34, 42, 0.50);
+  --surface-sub: rgba(24, 26, 34, 0.72);
+  --surface-sub-hover: rgba(38, 41, 54, 0.88);
+  --surface-input: rgba(16, 18, 24, 0.90);
+  --surface-border: rgba(var(--primary-rgb), 0.20);
+  --surface-active: rgba(var(--primary-rgb), 0.26);
+  --surface-muted: rgba(32, 34, 42, 0.55);
 
   --danger: #E07B70;
   --warning: #E5B45E;
@@ -99,7 +99,7 @@
 }
 
 /* ==========================================================================
-   GLOBAL RESET & HARDWARE GLASS FOUNDATION
+   GLOBAL RESET & CUSTOM BUTTON STYLING (NO ANDROID / WHITE BUTTONS)
    ========================================================================== */
 
 *, *::before, *::after {
@@ -126,9 +126,26 @@ body {
   touch-action: pan-y;
   -webkit-font-smoothing: antialiased;
   position: relative;
-  transition: color 0.25s ease;
 }
 
+/* Eradicate Any Default White Android Buttons in the Whole App */
+button, input, select, textarea {
+  font-family: inherit;
+  color: var(--ink);
+  background-color: var(--surface-sub);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  outline: none;
+}
+
+button {
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+/* Ambient Backing Mesh (Dynamic Palette Follower) */
 .ambient-lighting-engine {
   position: fixed;
   inset: 0;
@@ -147,7 +164,6 @@ body {
   opacity: 0.72;
   will-change: transform;
   pointer-events: none;
-  transition: background 0.35s ease;
 }
 
 .ambient-orb-1 {
@@ -170,11 +186,41 @@ body {
 @keyframes orbFloat2 { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-8%, 6%) scale(0.94); } 100% { transform: translate(4%, -5%) scale(1.06); } }
 @keyframes orbFloat3 { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-6%, -6%) scale(1.05); } 100% { transform: translate(6%, 5%) scale(0.95); } }
 
-:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
-.tabular { font-variant-numeric: tabular-nums; }
+/* ==========================================================================
+   STRICT DASHBOARD ISOLATION (FIXES CONTINUOUS ALL-IN-ONE SCROLL)
+   ========================================================================== */
 
-.hidden, [hidden],
+/* Every dashboard view is strictly hidden unless it has .active */
+.dashboard-view {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+
+.dashboard-view.active {
+  display: flex !important;
+  flex-direction: column !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  height: auto !important;
+  min-height: calc(100vh - 120px) !important;
+  overflow: visible !important;
+  animation: dashboardFadeIn 0.25s var(--spring-easing) forwards;
+}
+
+@keyframes dashboardFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   MODALS, OVERLAYS & SETUP WIZARD (STRICTLY POPPED OVER VIEWPORT)
+   ========================================================================== */
+
+.hidden,
+[hidden],
 #setup-wizard.hidden,
 #app-lock-overlay.hidden,
 .overlay-screen.hidden,
@@ -186,59 +232,66 @@ body {
   pointer-events: none !important;
 }
 
-/* ==========================================================================
-   GLASS COMPONENT ARCHITECTURE
-   ========================================================================== */
+.overlay-screen:not(.hidden),
+#setup-wizard:not(.hidden),
+#app-lock-overlay:not(.hidden) {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 99999 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1.25rem !important;
+  background: rgba(8, 9, 12, 0.88) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  backdrop-filter: blur(24px) !important;
+  box-sizing: border-box !important;
+  overflow-y: auto !important;
+}
 
-.glass-card {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(20, 22, 28, 0.55) 100%), var(--glass-bg) !important;
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%) !important;
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%) !important;
+.wizard-container {
+  width: 100%;
+  max-width: 480px;
+  max-height: 86vh;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  background: var(--glass-bg-strong) !important;
   border: 1px solid var(--glass-border) !important;
-  border-radius: var(--radius-md);
-  box-shadow: var(--glass-shadow), var(--glass-highlight) !important;
-  position: relative;
-  overflow: hidden;
-  transform: translate3d(0, 0, 0);
-  -webkit-transform: translate3d(0, 0, 0);
-  isolation: isolate;
-  transition: transform 0.22s var(--spring-easing), border-color 0.25s ease, box-shadow 0.25s ease;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow), var(--glass-highlight);
 }
+.wizard-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--surface-border); flex-shrink: 0; }
+.wizard-body { overflow-y: auto; padding: 1.1rem 0; flex: 1; }
+.wizard-footer { display: flex; justify-content: space-between; gap: 0.5rem; padding-top: 0.9rem; border-top: 1px solid var(--surface-border); flex-shrink: 0; }
 
-.glass-subcard {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(20, 22, 28, 0.45) 100%), var(--surface-sub) !important;
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(160%) !important;
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(160%) !important;
-  border: 1px solid var(--surface-border) !important;
-  border-radius: var(--radius-sm);
-  padding: 0.9rem 1rem;
-  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transform: translate3d(0, 0, 0);
-  -webkit-transform: translate3d(0, 0, 0);
-  transition: background 0.2s ease, border-color 0.25s ease;
-}
+.lock-card { width: 100%; max-width: 380px; padding: 2rem; text-align: center; }
 
 /* ==========================================================================
-   ORGANIZED HOME DASHBOARD & PROMINENT WIDGET [✕] FEATURE
+   ORGANIZED HOME DASHBOARD (DE-CROWDED & SPACED WIDGETS)
    ========================================================================== */
 
-#view-home {
+#view-home.active {
   display: flex !important;
   flex-direction: column !important;
-  gap: 1.25rem !important;
-  padding-bottom: 2rem !important;
+  gap: 1.6rem !important;
+  padding-bottom: 5.5rem !important;
 }
 
 .home-header-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.2rem;
 }
 
 .home-title {
   font-family: var(--font-serif);
-  font-size: 2.1rem;
+  font-size: 2.2rem;
   font-weight: 700;
   margin: 0;
   color: var(--ink);
@@ -248,40 +301,41 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: var(--surface-sub);
   border: 1px solid var(--surface-border);
   color: var(--accent-primary);
   cursor: pointer;
-  transition: all 0.2s var(--spring-easing);
 }
 .home-edit-btn:active { transform: scale(0.9); }
 body.edit-mode .home-edit-btn {
-  background: var(--accent-primary);
-  color: #0A0A0C;
-  box-shadow: 0 0 16px rgba(var(--primary-rgb), 0.4);
+  background: var(--accent-primary) !important;
+  color: #0A0A0C !important;
+  box-shadow: 0 0 16px rgba(var(--primary-rgb), 0.5);
 }
 
-/* Organized Widget Stacking (No Overlapping Text Headers) */
+/* De-crowded Widget Cards with Clear Breathing Room */
 .home-widget,
 .widget-card,
-[data-widget] {
+[data-widget],
+#view-home .glass-card {
   position: relative !important;
-  margin: 0 !important;
-  padding: 1.25rem !important;
+  margin: 0 0 1.5rem 0 !important;
+  padding: 1.45rem 1.35rem !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 0.85rem !important;
+  gap: 1rem !important;
   border-radius: var(--radius-md) !important;
   border: 1px solid var(--glass-border) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(20, 22, 28, 0.65) 100%), var(--glass-bg) !important;
   box-shadow: var(--glass-shadow), var(--glass-highlight) !important;
-  transition: transform 0.2s var(--spring-easing), border-color 0.25s ease;
+  transition: transform 0.2s var(--spring-easing), border-color 0.25s ease, height 0.25s ease;
 }
 
 .widget-header-title {
-  font-size: 0.82rem !important;
+  font-size: 0.84rem !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.08em !important;
@@ -292,29 +346,37 @@ body.edit-mode .home-edit-btn {
   justify-content: space-between !important;
 }
 
-/* Widget Edit Mode [✕] Button: Sleek, High-Contrast Floating Badge */
+/* Internal Subcard Separation (Daily Focus Hub screen time, study target, etc.) */
+.home-widget .glass-subcard,
+.widget-card .glass-subcard,
+[data-widget] .glass-subcard {
+  margin-bottom: 0.9rem !important;
+  padding: 1rem 1.15rem !important;
+  background: var(--surface-sub) !important;
+  border: 1px solid var(--surface-border) !important;
+  border-radius: var(--radius-sm) !important;
+}
+.home-widget .glass-subcard:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* ==========================================================================
+   WIDGET EDIT MODE: PROMINENT [✕] REMOVE & INTERACTIVE RESIZE HANDLE [⤡]
+   ========================================================================== */
+
+/* 1. Strict Hide in Normal Mode */
 .widget-remove-btn,
-.widget-delete-btn,
-.widget-close,
-.widget-remove,
-.remove-widget,
-.btn-remove-widget,
-[data-action="remove-widget"] {
+.widget-resize-handle {
   display: none !important;
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
 }
 
+/* 2. Show Only When in Edit Mode */
 body.edit-mode .widget-remove-btn,
 #view-home.edit-mode .widget-remove-btn,
-.edit-mode .widget-remove-btn,
-.edit-mode .widget-delete-btn,
-.edit-mode .widget-close,
-.edit-mode .widget-remove,
-.edit-mode .remove-widget,
-.edit-mode .btn-remove-widget,
-.edit-mode [data-action="remove-widget"] {
+.edit-mode .widget-remove-btn {
   display: flex !important;
   opacity: 1 !important;
   visibility: visible !important;
@@ -323,10 +385,10 @@ body.edit-mode .widget-remove-btn,
   position: absolute !important;
   top: 10px !important;
   right: 10px !important;
-  width: 32px !important;
-  height: 32px !important;
+  width: 34px !important;
+  height: 34px !important;
   border-radius: 50% !important;
-  background: rgba(16, 18, 24, 0.95) !important;
+  background: rgba(16, 18, 24, 0.96) !important;
   border: 1.8px solid var(--accent-primary) !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85), 0 0 14px rgba(var(--primary-rgb), 0.5) !important;
   color: var(--accent-primary) !important;
@@ -335,23 +397,51 @@ body.edit-mode .widget-remove-btn,
   align-items: center !important;
   justify-content: center !important;
   font-size: 0 !important;
-  line-height: 0 !important;
   transition: transform 0.16s var(--spring-easing), background 0.16s ease !important;
 }
 
-body.edit-mode .widget-remove-btn::after,
-#view-home.edit-mode .widget-remove-btn::after,
-.edit-mode .widget-remove-btn::after {
+body.edit-mode .widget-remove-btn::after {
   content: '' !important;
   width: 12px !important;
   height: 12px !important;
   background: var(--accent-primary) !important;
   clip-path: polygon(18% 0%, 0% 18%, 32% 50%, 0% 82%, 18% 100%, 50% 68%, 82% 100%, 100% 82%, 68% 50%, 100% 18%, 82% 0%, 50% 32%) !important;
 }
-
 body.edit-mode .widget-remove-btn:active {
   transform: scale(0.85) !important;
-  background: rgba(var(--primary-rgb), 0.3) !important;
+  background: rgba(var(--primary-rgb), 0.35) !important;
+}
+
+/* 3. Fully Interactive Obsidian Gold Resize Handle */
+body.edit-mode .widget-resize-handle,
+#view-home.edit-mode .widget-resize-handle,
+.edit-mode .widget-resize-handle {
+  display: flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+
+  position: absolute !important;
+  bottom: 8px !important;
+  right: 8px !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 9px !important;
+  background: rgba(20, 22, 30, 0.95) !important;
+  border: 1.5px solid var(--accent-primary) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7), 0 0 10px rgba(var(--primary-rgb), 0.35) !important;
+  color: var(--accent-primary) !important;
+  cursor: nwse-resize !important;
+  z-index: 200 !important;
+  touch-action: none !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+body.edit-mode .widget-resize-handle svg {
+  width: 16px !important;
+  height: 16px !important;
+  stroke: var(--accent-primary) !important;
 }
 
 body.edit-mode .home-widget,
@@ -364,8 +454,8 @@ body.edit-mode .widget-card,
 }
 
 @keyframes nexoraJiggle {
-  0% { transform: rotate(-0.4deg) scale(0.995); }
-  100% { transform: rotate(0.4deg) scale(1.005); }
+  0% { transform: rotate(-0.35deg) scale(0.996); }
+  100% { transform: rotate(0.35deg) scale(1.004); }
 }
 
 #nx-edit-mode-pill {
@@ -392,21 +482,65 @@ body.edit-mode .widget-card,
   transition: transform 0.35s var(--spring-easing), opacity 0.25s ease;
 }
 
-body.edit-mode #nx-edit-mode-pill,
-#view-home.edit-mode #nx-edit-mode-pill {
+body.edit-mode #nx-edit-mode-pill {
   transform: translateX(-50%) translateY(0);
   opacity: 1;
   pointer-events: auto;
 }
 
 /* ==========================================================================
-   ORGANIZED STUDY DASHBOARD & BALANCED TIMER CENTERPIECE
+   SETTINGS VIEW: OBSIDIAN GLASS ROWS (NO UGLY WHITE TILES)
+   ========================================================================== */
+
+#view-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  padding-bottom: 5.5rem;
+}
+
+#view-settings button,
+#view-settings .settings-btn,
+#view-settings .settings-row-btn,
+#view-settings .settings-group-card > *,
+.settings-group-card button {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  min-height: 58px !important;
+  padding: 1.1rem 1.3rem !important;
+  margin-bottom: 0.75rem !important;
+  border-radius: var(--radius-sm) !important;
+  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.08) 0%, rgba(22, 24, 32, 0.75) 100%) !important;
+  border: 1px solid rgba(var(--primary-rgb), 0.22) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4) !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+  text-align: left !important;
+}
+
+#view-settings button:active,
+#view-settings .settings-row-btn:active {
+  transform: scale(0.98) !important;
+  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.20) 0%, rgba(28, 30, 40, 0.9) 100%) !important;
+  border-color: var(--accent-primary) !important;
+}
+
+#view-settings button * {
+  color: inherit !important;
+}
+
+/* ==========================================================================
+   STUDY & FITNESS DASHBOARD REFINEMENTS
    ========================================================================== */
 
 #view-study {
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 1.25rem;
 }
 
 .study-bento-grid {
@@ -414,85 +548,6 @@ body.edit-mode #nx-edit-mode-pill,
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.95rem;
   margin-bottom: 0.4rem;
-}
-
-.study-bento-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 120px;
-  padding: 1.15rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--surface-border);
-  background: var(--surface-sub);
-  position: relative;
-  overflow: hidden;
-}
-
-.study-bento-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.study-bento-title {
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-muted);
-}
-.study-bento-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(var(--primary-rgb), 0.18);
-  color: var(--accent-primary);
-}
-
-.study-bento-val {
-  font-size: 1.85rem;
-  font-weight: 700;
-  font-family: var(--font-serif);
-  line-height: 1.1;
-  color: var(--accent-primary);
-  margin: 0.2rem 0;
-}
-.study-bento-sub {
-  font-size: 0.75rem;
-  color: var(--ink-muted);
-}
-
-/* Clean, Centered Timer Hero Layout */
-.study-timer-card,
-.study-hero-timer,
-[data-section="timer"] {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  text-align: center !important;
-  padding: 1.6rem 1.25rem !important;
-  gap: 1.1rem !important;
-  border-radius: var(--radius-md) !important;
-}
-
-.study-session-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.25rem 0.85rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  background: rgba(var(--primary-rgb), 0.16);
-  color: var(--accent-primary);
-  border: 1px solid rgba(var(--primary-rgb), 0.32);
 }
 
 .study-timer-display,
@@ -504,66 +559,15 @@ body.edit-mode #nx-edit-mode-pill,
   color: var(--ink) !important;
   font-variant-numeric: tabular-nums !important;
   text-shadow: 0 4px 28px rgba(var(--primary-rgb), 0.35) !important;
-  margin: 0.2rem 0 !important;
+  margin: 0.4rem 0 !important;
 }
-
-.study-preset-row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 0.55rem !important;
-  flex-wrap: wrap !important;
-}
-
-.study-preset-btn {
-  padding: 0.45rem 1rem !important;
-  border-radius: var(--radius-pill) !important;
-  background: var(--surface-sub) !important;
-  border: 1px solid var(--surface-border) !important;
-  color: var(--ink-soft) !important;
-  font-size: 0.84rem !important;
-  font-weight: 600 !important;
-  cursor: pointer !important;
-  transition: all 0.2s ease !important;
-}
-.study-preset-btn.active {
-  background: var(--accent-primary) !important;
-  color: #0A0A0C !important;
-  border-color: var(--accent-primary) !important;
-  font-weight: 700 !important;
-  box-shadow: 0 3px 12px rgba(var(--primary-rgb), 0.35) !important;
-}
-
-.study-action-row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 0.75rem !important;
-  width: 100% !important;
-  max-width: 340px !important;
-}
-
-/* ==========================================================================
-   ORGANIZED FITNESS DASHBOARD & 7-DAY CALENDAR GRID
-   ========================================================================== */
 
 #view-fitness {
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 1.25rem;
 }
 
-.fitness-hero-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  padding: 1.25rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--surface-border);
-  background: linear-gradient(135deg, var(--surface-sub), rgba(var(--primary-rgb), 0.08));
-}
-
-/* Organizes "Weekly Rhythm" into a clean 7-column horizontal calendar grid */
 .fitness-schedule-row,
 .fitness-schedule-list,
 .weekly-rhythm-list,
@@ -590,131 +594,10 @@ body.edit-mode #nx-edit-mode-pill,
   color: var(--ink) !important;
   text-align: center !important;
   gap: 0.35rem !important;
-  cursor: pointer !important;
-  transition: transform 0.15s ease, border-color 0.2s ease !important;
-}
-
-.fitness-day-card:active { transform: scale(0.92); }
-
-.fitness-day-name {
-  font-size: 0.74rem !important;
-  font-weight: 700 !important;
-  color: var(--taupe) !important;
-}
-
-.fitness-day-badge {
-  font-size: 0.65rem !important;
-  font-weight: 700 !important;
-  padding: 0.15rem 0.5rem !important;
-  border-radius: 999px !important;
-}
-
-.is-train .fitness-day-badge,
-.workout-day .fitness-day-badge {
-  background: rgba(var(--secondary-rgb), 0.28) !important;
-  color: var(--accent-tertiary) !important;
-}
-
-.is-rest .fitness-day-badge,
-.rest-day .fitness-day-badge {
-  background: rgba(var(--primary-rgb), 0.24) !important;
-  color: var(--accent-primary) !important;
 }
 
 /* ==========================================================================
-   "MORE DASHBOARDS" SHEET (FULL COLOR PALETTE HARMONY)
-   ========================================================================== */
-
-.sheet-backdrop {
-  position: fixed; inset: 0; z-index: 850;
-  background: rgba(10, 10, 12, 0.72);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  display: flex; align-items: flex-end !important; justify-content: center;
-  padding: 0 !important; touch-action: pan-y;
-}
-
-.more-sheet {
-  width: 100%; max-width: 600px; margin: 0 auto;
-  border-radius: 28px 28px 0 0;
-  padding: 1rem 1.25rem calc(5.2rem + env(safe-area-inset-bottom)) !important;
-  background: var(--glass-bg-strong);
-  border: 1px solid var(--glass-border); border-bottom: none;
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.65), var(--glass-highlight);
-  animation: sheetSlideUp 0.32s var(--spring-easing) forwards;
-}
-
-@keyframes sheetSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-
-.sheet-handle {
-  width: 44px; height: 5px; border-radius: 99px;
-  background: rgba(var(--taupe-rgb), 0.35); margin: 0 auto 0.9rem;
-}
-
-.sheet-header {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.15rem;
-}
-.sheet-header h3 {
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 1.45rem;
-  margin: 0;
-}
-
-.more-sheet-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-/* Dynamic Palette Styling for Words and Icons inside More Sheet */
-.more-sheet-grid button,
-.more-sheet-grid .nav-item-btn,
-.more-sheet-card {
-  display: flex !important;
-  align-items: center !important;
-  gap: 0.85rem !important;
-  padding: 0.85rem 1.05rem !important;
-  border-radius: var(--radius-sm) !important;
-  border: 1px solid rgba(var(--primary-rgb), 0.28) !important;
-  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.10) 0%, rgba(20, 22, 28, 0.75) 100%) !important;
-  color: var(--accent-primary) !important;
-  font-family: inherit !important;
-  font-size: 0.92rem !important;
-  font-weight: 700 !important;
-  text-decoration: none !important;
-  cursor: pointer !important;
-  transition: all 0.22s var(--spring-easing) !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
-}
-
-.more-sheet-grid button svg,
-.more-sheet-grid .nav-item-btn svg {
-  width: 20px !important;
-  height: 20px !important;
-  stroke: var(--accent-primary) !important;
-  fill: none !important;
-  stroke-width: 1.8 !important;
-  flex-shrink: 0 !important;
-  transition: stroke 0.2s ease !important;
-}
-
-.more-sheet-grid button:hover,
-.more-sheet-grid button.active,
-.more-sheet-grid .nav-item-btn.active {
-  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.32), rgba(var(--secondary-rgb), 0.25)) !important;
-  border-color: var(--accent-primary) !important;
-  color: #FFFFFF !important;
-  transform: translateY(-2px) !important;
-  box-shadow: 0 6px 20px rgba(var(--primary-rgb), 0.4) !important;
-}
-
-.more-sheet-grid button:hover svg,
-.more-sheet-grid button.active svg {
-  stroke: #FFFFFF !important;
-}
-
-/* ==========================================================================
-   NAVIGATION, BUTTONS, TIME PICKER & STRUCTURE
+   NAVIGATION & MORE DASHBOARDS (COLOR PALETTE HARMONIZED)
    ========================================================================== */
 
 .mobile-nav {
@@ -727,7 +610,6 @@ body.edit-mode #nx-edit-mode-pill,
   backdrop-filter: blur(28px) saturate(180%) !important;
   border: 1px solid var(--glass-border);
   box-shadow: 0 12px 38px rgba(0, 0, 0, 0.55), var(--glass-highlight);
-  transform: translate3d(0, 0, 0);
 }
 
 .mobile-nav-btn {
@@ -743,41 +625,32 @@ body.edit-mode #nx-edit-mode-pill,
   background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.24), rgba(var(--secondary-rgb), 0.18)) !important;
   border: 1px solid rgba(var(--primary-rgb), 0.42) !important;
   transform: translateY(-2px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }
 .mobile-nav-btn.active svg { stroke: var(--accent-primary) !important; }
 
-.btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  gap: 0.42rem; padding: 0.65rem 1.25rem; min-height: 42px; border-radius: var(--radius-pill);
-  border: 1px solid transparent; font-family: inherit; font-size: 0.88rem; font-weight: 600;
-  cursor: pointer; transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.2s ease;
-  text-decoration: none; white-space: nowrap;
+.more-sheet-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem;
 }
-.btn:active { transform: scale(0.96); opacity: 0.90; }
+
+.more-sheet-grid button,
+.more-sheet-grid .nav-item-btn {
+  display: flex !important; align-items: center !important; gap: 0.85rem !important;
+  padding: 0.85rem 1.05rem !important; border-radius: var(--radius-sm) !important;
+  border: 1px solid rgba(var(--primary-rgb), 0.28) !important;
+  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.10) 0%, rgba(20, 22, 28, 0.75) 100%) !important;
+  color: var(--accent-primary) !important; font-size: 0.92rem !important; font-weight: 700 !important;
+}
+
+.more-sheet-grid button svg,
+.more-sheet-grid .nav-item-btn svg {
+  width: 20px !important; height: 20px !important;
+  stroke: var(--accent-primary) !important; fill: none !important; stroke-width: 1.8 !important;
+}
 
 .btn-primary {
   background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 150%) !important;
   color: #0A0A0C !important; font-weight: 700; box-shadow: 0 4px 18px rgba(var(--primary-rgb), 0.35);
 }
-.btn-sage {
-  background: linear-gradient(135deg, var(--accent-secondary) 0%, var(--accent-tertiary) 160%) !important;
-  color: #0A0A0C !important; font-weight: 700; box-shadow: 0 4px 18px rgba(var(--secondary-rgb), 0.35);
-}
-.btn-ghost { background: var(--surface-sub); color: var(--ink); border-color: var(--surface-border); }
-.btn-ghost:active { background: var(--surface-sub-hover) !important; }
-.btn-sm { padding: 0.4rem 0.82rem; min-height: 36px; font-size: 0.82rem; }
-.btn-block { width: 100%; }
-
-.icon-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
-  min-width: 42px; height: 42px; padding: 0 0.65rem; border-radius: var(--radius-pill);
-  border: 1px solid var(--surface-border); background: var(--surface-sub); color: var(--ink);
-  font-family: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; flex-shrink: 0;
-  transition: transform 0.14s ease, background 0.18s ease;
-}
-.icon-btn:active { transform: scale(0.92); background: var(--surface-sub-hover) !important; }
-.icon-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 .app-shell { display: flex; min-height: 100vh; max-width: 1480px; margin: 0 auto; padding: 0.85rem; gap: 0.95rem; position: relative; z-index: 1; }
 .desktop-nav { width: 240px; flex-shrink: 0; padding: 1.1rem; display: flex; flex-direction: column; gap: 0.9rem; position: sticky; top: 0.85rem; height: calc(100vh - 1.7rem); }
@@ -792,17 +665,8 @@ body.edit-mode #nx-edit-mode-pill,
 .header-greeting { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
 .header-date { font-size: 0.74rem; color: var(--taupe); font-weight: 600; }
 
-.dashboard-view { display: none; }
-.dashboard-view.active { display: block; }
-
-.input-field { width: 100%; padding: 0.65rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid var(--surface-border); background: var(--surface-input); color: var(--ink); font-family: inherit; font-size: 0.92rem; }
-.input-field:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.25); outline: none; }
-
-.form-group { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.85rem; }
-.form-label { font-size: 0.84rem; font-weight: 600; color: var(--ink-soft); }
-
 @media (max-width: 820px) {
   .desktop-nav { display: none; }
   .mobile-nav { display: flex; }
   .app-shell { padding: 0.65rem; padding-bottom: 5.5rem; }
-   }
+                                                                                                                            }
