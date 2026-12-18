@@ -15,11 +15,8 @@
       const task = s.timetable.tasks.find((t) => t.id === taskId);
       if (!task) return;
       task.completedDates = task.completedDates || {};
-      if (task.completedDates[dateStr]) {
-        delete task.completedDates[dateStr];
-      } else {
-        task.completedDates[dateStr] = true;
-      }
+      if (task.completedDates[dateStr]) delete task.completedDates[dateStr];
+      else task.completedDates[dateStr] = true;
     });
   }
 
@@ -39,18 +36,17 @@
 
     function updateReadout() {
       readout.textContent = `${curH}:${curM}`;
-      hoursGrid?.querySelectorAll('.time-pill-btn').forEach((b) => b.classList.toggle('active', b.dataset.val === curH));
-      minsGrid?.querySelectorAll('.time-pill-btn').forEach((b) => b.classList.toggle('active', b.dataset.val === curM));
+      hoursGrid?.querySelectorAll('.chip-btn').forEach((b) => b.classList.toggle('active', b.dataset.val === curH));
+      minsGrid?.querySelectorAll('.chip-btn').forEach((b) => b.classList.toggle('active', b.dataset.val === curM));
     }
 
     if (presetsBox) {
-      const presets = ['08:00', '09:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '21:00'];
-      presetsBox.innerHTML = presets.map((p) => `<button type="button" class="time-pill-btn" data-time-preset="${p}">${p}</button>`).join('');
+      const presets = ['08:00', '09:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'];
+      presetsBox.innerHTML = presets.map((p) => `<button type="button" class="chip-btn" data-time-preset="${p}">${p}</button>`).join('');
       presetsBox.querySelectorAll('[data-time-preset]').forEach((b) => {
         b.addEventListener('click', () => {
           const [h, m] = b.dataset.timePreset.split(':');
-          curH = h;
-          curM = m;
+          curH = h; curM = m;
           updateReadout();
         });
       });
@@ -58,8 +54,8 @@
 
     if (hoursGrid) {
       const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-      hoursGrid.innerHTML = hours.map((h) => `<button type="button" class="time-pill-btn ${h === curH ? 'active' : ''}" data-val="${h}">${h}</button>`).join('');
-      hoursGrid.querySelectorAll('.time-pill-btn').forEach((b) => {
+      hoursGrid.innerHTML = hours.map((h) => `<button type="button" class="chip-btn ${h === curH ? 'active' : ''}" data-val="${h}">${h}</button>`).join('');
+      hoursGrid.querySelectorAll('[data-val]').forEach((b) => {
         b.addEventListener('click', () => {
           curH = b.dataset.val;
           updateReadout();
@@ -69,8 +65,8 @@
 
     if (minsGrid) {
       const mins = ['00', '15', '30', '45'];
-      minsGrid.innerHTML = mins.map((m) => `<button type="button" class="time-pill-btn ${m === curM ? 'active' : ''}" data-val="${m}">:${m}</button>`).join('');
-      minsGrid.querySelectorAll('.time-pill-btn').forEach((b) => {
+      minsGrid.innerHTML = mins.map((m) => `<button type="button" class="chip-btn ${m === curM ? 'active' : ''}" data-val="${m}">:${m}</button>`).join('');
+      minsGrid.querySelectorAll('[data-val]').forEach((b) => {
         b.addEventListener('click', () => {
           curM = b.dataset.val;
           updateReadout();
@@ -80,11 +76,9 @@
 
     updateReadout();
     backdrop.classList.remove('hidden');
-    backdrop.style.display = 'flex';
 
     function closePicker() {
       backdrop.classList.add('hidden');
-      backdrop.style.display = 'none';
     }
 
     if (cancelBtn) cancelBtn.onclick = closePicker;
@@ -156,16 +150,11 @@
               <input type="date" id="tt-date" class="input-field" value="${taskToEdit?.date || defaultDate}">
             </div>
           </div>
-
-          <div class="form-group">
-            <label class="form-label" for="tt-notes">Notes (Optional)</label>
-            <input id="tt-notes" class="input-field" value="${FF.Utils.escapeHtml(taskToEdit?.notes || '')}" placeholder="Objectives or focus materials">
-          </div>
         </div>
       `,
       footerHtml: `
         <div class="flex-between" style="width:100%;">
-          ${isEdit ? '<button type="button" class="btn btn-danger btn-sm" id="tt-del-btn">Delete</button>' : '<span></span>'}
+          ${isEdit ? '<button type="button" class="btn btn-ghost btn-sm" id="tt-del-btn">Delete</button>' : '<span></span>'}
           <button type="button" class="btn btn-primary btn-sm" id="tt-save-btn">${isEdit ? 'Save Changes' : 'Create Task'}</button>
         </div>
       `,
@@ -207,7 +196,6 @@
                 t.priority = body.querySelector('#tt-prio').value;
                 t.type = body.querySelector('#tt-type').value;
                 t.date = chosenDate;
-                t.notes = body.querySelector('#tt-notes').value.trim();
               }
             } else {
               s.timetable.tasks.unshift({
@@ -219,17 +207,15 @@
                 priority: body.querySelector('#tt-prio').value,
                 type: body.querySelector('#tt-type').value,
                 date: chosenDate,
-                notes: body.querySelector('#tt-notes').value.trim(),
                 completedDates: {}
               });
             }
-
             s.timetable.selectedDate = chosenDate;
           });
 
           FF.Utils.closeModal();
           FF.Utils.haptic?.(10);
-          FF.Utils.showToast(isEdit ? 'Task updated' : 'Task added to timetable');
+          FF.Utils.showToast(isEdit ? 'Task updated' : 'Task added');
           render();
         });
 
@@ -239,7 +225,6 @@
             s.timetable.tasks = (s.timetable.tasks || []).filter((x) => x.id !== taskToEdit.id);
           });
           FF.Utils.closeModal();
-          FF.Utils.haptic?.(12);
           render();
         });
       }
@@ -296,23 +281,18 @@
             <div class="tt-node">
               <div class="task-item ${isDone ? 'completed' : ''}" style="border-left-color:${prioColor};">
                 <button type="button" class="check-circle ${isDone ? 'checked' : ''}" data-tt-check="${t.id}" aria-label="Toggle task">
-                  ${isDone ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#0A0A0C" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+                  ${isDone ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#0A0A0C" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
                 </button>
                 <div style="flex:1;min-width:0;">
                   <div class="task-title-text" style="font-weight:600;font-size:0.95rem;color:var(--ink);">${FF.Utils.escapeHtml(t.title)}</div>
-                  <div class="flex-center" style="gap:0.45rem;margin-top:0.2rem;flex-wrap:wrap;">
+                  <div class="flex-center" style="gap:0.45rem;margin-top:0.2rem;">
                     <span class="tiny-note tabular">${t.startTime} – ${t.endTime}</span>
                     <span class="badge-pill" style="font-size:0.68rem;padding:0.15rem 0.5rem;">${FF.Utils.escapeHtml(t.category || 'Task')}</span>
-                    ${t.priority === 'high' ? '<span class="badge-pill" style="background:rgba(224,123,112,0.2);color:var(--danger);border-color:rgba(224,123,112,0.4);font-size:0.65rem;">High</span>' : ''}
                   </div>
-                  ${t.notes ? `<div class="tiny-note" style="margin-top:0.3rem;">${FF.Utils.escapeHtml(t.notes)}</div>` : ''}
                 </div>
-                <div class="flex-center" style="gap:0.35rem;flex-shrink:0;">
-                  <button type="button" class="btn btn-ghost btn-sm" style="min-height:32px;padding:0.25rem 0.75rem;" data-tt-focus="${t.id}">Focus</button>
-                  <button type="button" class="icon-btn" style="border:none;background:transparent;min-width:32px;height:32px;" data-tt-edit="${t.id}" aria-label="Edit task">
-                    <svg viewBox="0 0 24 24" width="16" height="16"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                  </button>
-                </div>
+                <button type="button" class="icon-btn" style="border:none;background:transparent;min-width:32px;height:32px;" data-tt-edit="${t.id}" aria-label="Edit task">
+                  <svg viewBox="0 0 24 24" width="16" height="16"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
               </div>
             </div>
           `;
@@ -363,17 +343,6 @@
         ev.stopPropagation();
         const task = tasks.find((x) => x.id === btn.dataset.ttEdit);
         if (task) openTaskModal(task, activeDate);
-      });
-    });
-
-    root.querySelectorAll('[data-tt-focus]').forEach((btn) => {
-      btn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        const task = tasks.find((x) => x.id === btn.dataset.ttFocus);
-        if (task) {
-          FF.Navigation?.goTo('study');
-          FF.Study?.startFromTask(task);
-        }
       });
     });
   }
