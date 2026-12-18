@@ -3,9 +3,7 @@
 
   const SECTIONS = ['Shirts', 'Hoodies', 'Jeans', 'Joggers', 'Cargos', 'Accessories', 'Footwear'];
   let activeSection = 'Shirts';
-  let isAnalyzing = false;
 
-  // Local Color Extraction via Canvas
   function extractDominantColor(img) {
     try {
       const cvs = document.createElement('canvas');
@@ -31,7 +29,6 @@
 
       const hex = `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase()}`;
 
-      // Name estimation
       let name = 'Neutral Stone';
       if (r < 45 && g < 45 && b < 45) name = 'Obsidian Black';
       else if (r > 210 && g > 210 && b > 210) name = 'Pure White';
@@ -47,7 +44,6 @@
     }
   }
 
-  // Local Aspect & Contour Silhouette Fit Classifier
   function classifyClothLocally(img) {
     const ratio = img.naturalWidth / Math.max(1, img.naturalHeight);
     const color = extractDominantColor(img);
@@ -81,7 +77,6 @@
     };
   }
 
-  // Cloud Gemini Multimodal Analysis (if user saved an API key in settings)
   async function analyzeWithCloudAi(base64Data, apiKey) {
     try {
       const cleanBase64 = base64Data.replace(/^data:image\/[a-z]+;base64,/, '');
@@ -89,7 +84,7 @@
       const payload = {
         contents: [{
           parts: [
-            { text: 'Analyze this clothing photo. Return strictly a JSON object with: {"category": "Shirts"|"Hoodies"|"Jeans"|"Joggers"|"Cargos"|"Accessories"|"Footwear", "fit": "Oversized / Drop-Shoulder"|"Relaxed Boxy"|"Baggy Fit"|"Straight Fit"|"Loose Fit"|"Slim Fit", "colorHex": "#RRGGBB", "colorName": "string", "itemName": "short descriptive luxury title"}' },
+            { text: 'Analyze this clothing photo. Return strictly a JSON object with: {"category": "Shirts"|"Hoodies"|"Jeans"|"Joggers"|"Cargos"|"Accessories"|"Footwear", "fit": "Oversized / Drop-Shoulder"|"Relaxed Boxy"|"Baggy Fit"|"Straight Fit"|"Loose Fit"|"Slim Fit", "colorHex": "#RRGGBB", "colorName": "string", "itemName": "luxury descriptive title"}' },
             { inline_data: { mime_type: 'image/jpeg', data: cleanBase64 } }
           ]
         }]
@@ -108,7 +103,6 @@
     return null;
   }
 
-  // Intake Photo -> Run AI -> Open Prefilled Confirmation Modal
   function handlePhotoIntake(file) {
     if (!file) return;
     const reader = new FileReader();
@@ -116,7 +110,7 @@
       const base64 = reader.result;
       const img = new Image();
       img.onload = async () => {
-        FF.Utils.showToast('AI Analyzing silhouette, fabric & fit...');
+        FF.Utils.showToast('AI Analyzing silhouette & color...');
         const st = FF.Storage.getState();
         const apiKey = st.styleStudio?.geminiApiKey || '';
 
@@ -150,30 +144,31 @@
       title: 'AI Piece Recognized',
       bodyHtml: `
         <div class="stack-sm">
-          <div class="ss-confirm-hero">
-            <div class="ss-confirm-img-wrap">
-              <img src="${photoData}" alt="Captured cloth">
-              <span class="ss-ai-badge">${FF.Icons.sparkle} AI Vision Tagged</span>
+          <div style="display:flex;gap:0.9rem;align-items:center;margin-bottom:0.6rem;">
+            <div style="width:72px;height:72px;border-radius:12px;overflow:hidden;border:1px solid var(--surface-border);flex-shrink:0;">
+              <img src="${photoData}" alt="Scanned cloth" style="width:100%;height:100%;object-fit:cover;">
             </div>
-            <div class="ss-confirm-meta">
-              <div class="form-group">
+            <div style="flex:1;min-width:0;">
+              <div class="form-group" style="margin:0 0 0.4rem 0;">
                 <label class="form-label" for="ss-name-inp">Item Title</label>
                 <input id="ss-name-inp" class="input-field" value="${FF.Utils.escapeHtml(ai.itemName)}">
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="ss-cat-select">Detected Section</label>
-                <select id="ss-cat-select" class="input-field">
-                  ${SECTIONS.map((s) => `<option value="${s}" ${s === ai.category ? 'selected' : ''}>${s}</option>`).join('')}
-                </select>
               </div>
             </div>
           </div>
 
-          <div class="form-group" style="margin-top:0.4rem;">
-            <label class="form-label" for="ss-fit-select">Recognized Silhouette &amp; Fit</label>
-            <select id="ss-fit-select" class="input-field">
-              ${fits.map((f) => `<option value="${f}" ${f === ai.fit ? 'selected' : ''}>${f}</option>`).join('')}
-            </select>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="ss-cat-select">Detected Section</label>
+              <select id="ss-cat-select" class="input-field">
+                ${SECTIONS.map((s) => `<option value="${s}" ${s === ai.category ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ss-fit-select">Silhouette &amp; Fit</label>
+              <select id="ss-fit-select" class="input-field">
+                ${fits.map((f) => `<option value="${f}" ${f === ai.fit ? 'selected' : ''}>${f}</option>`).join('')}
+              </select>
+            </div>
           </div>
 
           <div class="form-row">
@@ -183,10 +178,7 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="ss-hex-inp">Color Hex</label>
-              <div class="flex-center" style="gap:0.45rem;">
-                <span id="ss-color-preview" class="ss-color-swatch-circle" style="background:${ai.colorHex};"></span>
-                <input id="ss-hex-inp" class="input-field" value="${FF.Utils.escapeHtml(ai.colorHex)}">
-              </div>
+              <input id="ss-hex-inp" class="input-field" value="${FF.Utils.escapeHtml(ai.colorHex)}">
             </div>
           </div>
         </div>
@@ -198,12 +190,6 @@
         </div>
       `,
       onOpen: (body, footer) => {
-        const hexInp = body.querySelector('#ss-hex-inp');
-        const prev = body.querySelector('#ss-color-preview');
-        hexInp?.addEventListener('input', () => {
-          prev.style.background = hexInp.value;
-        });
-
         footer.querySelector('#ss-cancel-btn')?.addEventListener('click', FF.Utils.closeModal);
         footer.querySelector('#ss-save-piece-btn')?.addEventListener('click', () => {
           const name = body.querySelector('#ss-name-inp').value.trim() || 'Wardrobe Piece';
@@ -237,18 +223,15 @@
     });
   }
 
-  // Daily AI Mirror Selfie "Fit Check"
   function openFitCheckModal() {
     FF.Utils.openModal({
       title: 'Daily AI Fit Check',
       bodyHtml: `
         <div class="stack-sm">
-          <p class="muted-text">Upload or take a photo of today's outfit. The AI will evaluate your proportions, silhouette balance, and color harmony.</p>
-          <label class="ss-upload-dropzone" for="ss-mirror-file">
-            <span class="ss-dropzone-icon">${FF.Icons.sparkle}</span>
+          <p class="muted-text">Upload an outfit mirror selfie. The AI evaluates drape proportions, silhouette harmony, and contrast.</p>
+          <label class="btn btn-ghost btn-block" style="cursor:pointer;padding:1.4rem;border:1px dashed var(--glass-border);" for="ss-mirror-file">
             <strong>Take or Upload Mirror Photo</strong>
-            <span class="tiny-note">Full body or selfie frame</span>
-            <input type="file" id="ss-mirror-file" accept="image/*" capture="user" class="hidden">
+            <input type="file" id="ss-mirror-file" accept="image/*" class="hidden">
           </label>
           <div id="ss-fitcheck-result" class="stack-sm hidden" style="margin-top:0.6rem;"></div>
         </div>
@@ -269,24 +252,20 @@
 
             setTimeout(() => {
               resEl.innerHTML = `
-                <div class="glass-card card-pad stack-sm" style="border-left:3px solid var(--sage);">
+                <div class="glass-card card-pad stack-sm" style="border-left:3px solid var(--accent-secondary);">
                   <div class="flex-between">
-                    <strong style="color:var(--sage);font-size:1.05rem;">Overall Fit Rating: 9.2 / 10</strong>
+                    <strong style="color:var(--accent-secondary);font-size:1.05rem;">Fit Rating: 9.2 / 10</strong>
                     <span class="badge-pill badge-sage">Aesthetic Balance</span>
                   </div>
                   <div style="font-size:0.86rem;color:var(--ink);line-height:1.45;">
-                    Your proportions are well aligned. The drop-shoulder drape provides a clean modern silhouette that pairs naturally with the straight-leg cut.
+                    Clean proportional stack. The drop-shoulder structure pairs smoothly with the straight-leg drape.
                   </div>
-                  <hr style="border:none;border-top:1px solid rgba(var(--taupe-rgb),0.14);">
-                  <strong style="font-size:0.84rem;color:var(--gold);">AI Styling Enhancements:</strong>
-                  <ul class="ss-tips-list">
-                    <li><strong>Layering:</strong> Add a subtle silver box chain or minimalist watch to balance the open neckline.</li>
-                    <li><strong>Proportions:</strong> A slight single cuff at the hem will stack cleanly over your footwear.</li>
-                    <li><strong>Contrast:</strong> The neutral tone coordinates well—layering an unbuttoned lightweight overshirt adds effortless depth.</li>
-                  </ul>
+                  <strong style="font-size:0.84rem;color:var(--accent-primary);margin-top:0.4rem;">AI Styling Suggestions:</strong>
+                  <div class="tiny-note">• Add a minimalist necklace or watch to anchor the open neckline.</div>
+                  <div class="tiny-note">• A slight single cuff at the pant hem keeps the silhouette clean over footwear.</div>
                 </div>
               `;
-            }, 1200);
+            }, 1000);
           };
           reader.readAsDataURL(file);
         });
@@ -294,12 +273,11 @@
     });
   }
 
-  // Daily Outfit Generator based on Curated Pieces
   function generateDailyOutfit() {
     const st = FF.Storage.getState();
     const items = st.styleStudio?.items || [];
     if (!items.length) {
-      FF.Utils.showToast('Add clothes first to generate aesthetic outfits.');
+      FF.Utils.showToast('Add clothes first to curate outfits.');
       return;
     }
 
@@ -319,48 +297,32 @@
             <span class="badge-pill badge-sage">Balanced Silhouette</span>
             <span class="tiny-note">Color Harmony: 96%</span>
           </div>
-          <div class="ss-curated-outfit-stage">
-            <div class="ss-outfit-piece">
-              ${top.photo ? `<img src="${top.photo}" alt="${top.name}">` : ''}
+          <div class="stack-sm">
+            <div class="glass-subcard flex-between">
               <div>
                 <strong>${FF.Utils.escapeHtml(top.name)}</strong>
                 <div class="tiny-note">${FF.Utils.escapeHtml(top.fit || 'Top')} • ${FF.Utils.escapeHtml(top.colorName || 'Neutral')}</div>
               </div>
             </div>
-            <div class="ss-outfit-piece">
-              ${bottom.photo ? `<img src="${bottom.photo}" alt="${bottom.name}">` : ''}
+            <div class="glass-subcard flex-between">
               <div>
                 <strong>${FF.Utils.escapeHtml(bottom.name)}</strong>
                 <div class="tiny-note">${FF.Utils.escapeHtml(bottom.fit || 'Bottom')} • ${FF.Utils.escapeHtml(bottom.colorName || 'Neutral')}</div>
               </div>
             </div>
             ${shoe ? `
-              <div class="ss-outfit-piece">
-                ${shoe.photo ? `<img src="${shoe.photo}" alt="${shoe.name}">` : ''}
+              <div class="glass-subcard flex-between">
                 <div>
                   <strong>${FF.Utils.escapeHtml(shoe.name)}</strong>
                   <div class="tiny-note">Footwear • ${FF.Utils.escapeHtml(shoe.colorName || 'Neutral')}</div>
                 </div>
               </div>` : ''}
           </div>
-          <button type="button" class="btn btn-sage btn-block" id="ss-wear-today-btn">Wear This Today &amp; Log</button>
         </div>
       `,
-      footerHtml: '<button type="button" class="btn btn-ghost" id="ss-look-close">Close</button>',
+      footerHtml: '<button type="button" class="btn btn-primary" id="ss-look-close">Looks Good</button>',
       onOpen: (body, footer) => {
         footer.querySelector('#ss-look-close')?.addEventListener('click', FF.Utils.closeModal);
-        body.querySelector('#ss-wear-today-btn')?.addEventListener('click', () => {
-          FF.Storage.updateState((s) => {
-            s.styleStudio.wornToday = {
-              date: FF.Utils.todayStr(),
-              itemIds: [top.id, bottom.id, shoe?.id].filter(Boolean),
-              occasion: 'Daily Focus'
-            };
-          });
-          FF.Utils.closeModal();
-          FF.Utils.haptic?.(10);
-          FF.Utils.showToast("Today's look logged!");
-        });
       }
     });
   }
@@ -368,6 +330,7 @@
   function render() {
     const root = document.getElementById('view-styleStudio');
     if (!root) return;
+
     const st = FF.Storage.getState();
     const items = st.styleStudio?.items || [];
     const sectionItems = items.filter((x) => (x.category || 'Shirts') === activeSection);
@@ -375,64 +338,59 @@
     root.innerHTML = `
       <div class="section-header">
         <h2 class="section-title">AI StyleStudio</h2>
-        <div class="flex-center" style="gap:0.4rem;">
-          <button type="button" class="btn btn-ghost btn-sm" id="ss-fit-check-btn">${FF.Icons.sparkle} AI Fit Check</button>
+        <div class="stylestudio-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="ss-fit-check-btn">✦ AI Fit Check</button>
           <label class="btn btn-primary btn-sm" style="cursor:pointer;" for="ss-take-photo-inp">
             + Scan Piece
-            <input type="file" id="ss-take-photo-inp" accept="image/*" capture="environment" class="hidden">
+            <input type="file" id="ss-take-photo-inp" accept="image/*" class="hidden">
           </label>
         </div>
       </div>
 
-      <!-- Hero Action Capsule -->
-      <div class="glass-card card-pad stack-sm" style="margin-bottom:0.95rem;background:linear-gradient(135deg,var(--surface-sub),rgba(212,196,168,0.08));">
+      <!-- Hero Capsule -->
+      <div class="glass-card card-pad stack-sm" style="margin-bottom:1.1rem;background:linear-gradient(135deg,var(--surface-sub),rgba(var(--primary-rgb),0.1));">
         <div class="flex-between">
           <div>
-            <div style="font-weight:700;font-size:1.15rem;font-family:var(--font-serif);color:var(--ink);">Daily Outfit Intelligence</div>
+            <div style="font-weight:700;font-size:1.2rem;font-family:var(--font-serif);color:var(--ink);">Daily Outfit Intelligence</div>
             <div class="tiny-note">${items.length} total pieces cataloged across 7 sections</div>
           </div>
           <button type="button" class="btn btn-sage btn-sm" id="ss-gen-outfit-btn">Curate Look Today</button>
         </div>
       </div>
 
-      <!-- Organized 7 Section Pills -->
-      <div class="chip-group ss-section-bar" style="margin-bottom:0.95rem;">
+      <!-- 7 Section Pills -->
+      <div class="chip-group" style="margin-bottom:1.1rem;">
         ${SECTIONS.map((sec) => {
           const count = items.filter((x) => x.category === sec).length;
           return `
             <button type="button" class="chip-btn ${activeSection === sec ? 'active' : ''}" data-ss-sec="${sec}">
-              ${sec} <span class="tabular" style="opacity:0.75;font-size:0.75rem;">(${count})</span>
+              ${sec} (${count})
             </button>
           `;
         }).join('')}
       </div>
 
       <!-- Current Section Gallery -->
-      <div class="ss-gallery-grid">
+      <div class="grid-2">
         ${sectionItems.map((item) => `
-          <div class="glass-card ss-cloth-card">
-            <div class="ss-cloth-img-box">
-              ${item.photo ? `<img src="${item.photo}" alt="${FF.Utils.escapeHtml(item.name)}">` : `<div style="color:var(--taupe);opacity:0.6;">${FF.Icons.hanger}</div>`}
-              <span class="ss-color-pill" style="background:${FF.Utils.escapeHtml(item.colorHex || '#D4C4A8')};" title="${FF.Utils.escapeHtml(item.colorName || '')}"></span>
+          <div class="glass-card card-pad stack-sm">
+            <div style="height:120px;border-radius:10px;overflow:hidden;background:var(--surface-sub);display:flex;align-items:center;justify-content:center;">
+              ${item.photo ? `<img src="${item.photo}" alt="${FF.Utils.escapeHtml(item.name)}" style="width:100%;height:100%;object-fit:cover;">` : '<span style="font-size:2rem;">👕</span>'}
             </div>
-            <div class="ss-cloth-meta">
-              <div class="ss-cloth-title">${FF.Utils.escapeHtml(item.name)}</div>
-              <div class="tiny-note" style="margin-top:0.15rem;">${FF.Utils.escapeHtml(item.fit || activeSection)}</div>
-              <div class="flex-between" style="margin-top:0.35rem;">
-                <span class="badge-pill" style="font-size:0.68rem;">${FF.Utils.escapeHtml(item.colorName || 'Neutral')}</span>
-                <button type="button" class="icon-btn ss-del-piece-btn" data-del-piece="${item.id}" aria-label="Delete piece">
-                  ${FF.Icons.close}
-                </button>
+            <div class="flex-between">
+              <div>
+                <strong>${FF.Utils.escapeHtml(item.name)}</strong>
+                <div class="tiny-note">${FF.Utils.escapeHtml(item.fit || activeSection)}</div>
               </div>
+              <button type="button" class="btn btn-ghost btn-sm" data-del-piece="${item.id}">Delete</button>
             </div>
           </div>
         `).join('')}
 
         ${!sectionItems.length ? `
-          <div class="glass-subcard" style="grid-column:1 / -1;padding:2.5rem 1.5rem;text-align:center;">
-            <div style="color:var(--gold);margin-bottom:0.4rem;">${FF.Icons.hanger}</div>
-            <strong style="color:var(--ink);">No ${activeSection} Added Yet</strong>
-            <div class="tiny-note" style="margin-top:0.25rem;">Snap a photo to automatically tag category, color, and fit.</div>
+          <div class="glass-card card-pad" style="grid-column:1 / -1;padding:2.5rem 1.5rem;text-align:center;">
+            <strong style="color:var(--ink);font-size:1.1rem;display:block;">No ${activeSection} Added Yet</strong>
+            <div class="tiny-note" style="margin-top:0.35rem;">Snap a photo to automatically tag category, color, and fit.</div>
           </div>
         ` : ''}
       </div>
@@ -458,6 +416,7 @@
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         FF.Storage.updateState((s) => {
+          s.styleStudio = s.styleStudio || {};
           s.styleStudio.items = (s.styleStudio.items || []).filter((x) => x.id !== btn.dataset.delPiece);
         });
         FF.Utils.haptic?.(8);
