@@ -3,14 +3,14 @@
   let activeSubPage = null;
 
   const ALL_TABS = [
-    { id: 'home', label: 'Home', icon: FF.Icons.home },
-    { id: 'timetable', label: 'Timetable', icon: FF.Icons.timetable },
-    { id: 'study', label: 'Study', icon: FF.Icons.study },
-    { id: 'fitness', label: 'Fitness', icon: FF.Icons.fitness },
-    { id: 'habits', label: 'Habits', icon: FF.Icons.habits },
-    { id: 'styleStudio', label: 'StyleStudio', icon: FF.Icons.styleStudio },
-    { id: 'analytics', label: 'Analytics', icon: FF.Icons.analytics },
-    { id: 'settings', label: 'Settings', icon: FF.Icons.settings }
+    { id: 'home', label: 'Home', icon: '<svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>' },
+    { id: 'timetable', label: 'Timetable', icon: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line></svg>' },
+    { id: 'study', label: 'Study', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>' },
+    { id: 'fitness', label: 'Fitness', icon: '<svg viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M2 9h4M18 9h4M2 15h4M18 15h4M6 12h12"></path></svg>' },
+    { id: 'habits', label: 'Habits', icon: '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>' },
+    { id: 'styleStudio', label: 'StyleStudio', icon: '<svg viewBox="0 0 24 24"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"></path></svg>' },
+    { id: 'analytics', label: 'Analytics', icon: '<svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>' },
+    { id: 'settings', label: 'Settings', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>' }
   ];
 
   const COLOR_PALETTES = [
@@ -22,30 +22,6 @@
     { id: 'crimson-noir', mode: 'dark', name: '6. Crimson Noir', primary: '#FB7185', secondary: '#F43F5E', tertiary: '#FDA4AF', pRgb: '251, 113, 133', sRgb: '244, 63, 94', tRgb: '253, 164, 175', cream: '#140A0D', ink: '#FFF1F2', inkSoft: '#FECDD3' },
     { id: 'sapphire-dusk', mode: 'dark', name: '7. Sapphire Abyss', primary: '#60A5FA', secondary: '#2563EB', tertiary: '#93C5FD', pRgb: '96, 165, 250', sRgb: '37, 99, 235', tRgb: '147, 197, 253', cream: '#09101A', ink: '#EEF2FA', inkSoft: '#C0CCE0' },
     { id: 'sunset-copper', mode: 'dark', name: '8. Sunset Copper', primary: '#FB923C', secondary: '#EA580C', tertiary: '#FDBA74', pRgb: '251, 146, 60', sRgb: '234, 88, 12', tRgb: '253, 186, 116', cream: '#170E0C', ink: '#F7EDE9', inkSoft: '#D1BEB7' }
-  ];
-
-  const GLASS_STYLES = [
-    { id: 'frosted', name: 'Frosted Glass', desc: 'Balanced signature frosted glass blur' },
-    { id: 'crystal', name: 'Crystal Clear', desc: 'High transparency for luminous backdrops' },
-    { id: 'velvet', name: 'Velvet Matte', desc: 'Deeper opacity with soft luxury sheen' }
-  ];
-
-  const CORNER_STYLES = [
-    { id: 'editorial', name: 'Editorial Rounded', desc: 'Balanced organic curves' },
-    { id: 'pill', name: 'Soft Pill', desc: 'Continuous flowing curves' },
-    { id: 'studio', name: 'Crisp Studio', desc: 'Architectural modern lines' }
-  ];
-
-  const FONT_PRESETS = {
-    editorial: { name: 'Editorial Pearl', sample: 'Luxury serif structure', serif: "'Cormorant Garamond', Georgia, serif", sans: "'Plus Jakarta Sans', -apple-system, sans-serif" },
-    minimal: { name: 'Modern Minimal', sample: 'Crisp geometric clarity', serif: "'Plus Jakarta Sans', -apple-system, sans-serif", sans: "'Plus Jakarta Sans', -apple-system, sans-serif" },
-    literary: { name: 'Warm Literary', sample: 'Soft bookish elegance', serif: "'Playfair Display', Georgia, serif", sans: "'Lora', Georgia, serif" },
-    mono: { name: 'Monospace Discipline', sample: 'Structured focus rhythm', serif: "'JetBrains Mono', monospace", sans: "'Plus Jakarta Sans', sans-serif" }
-  };
-
-  const SIGNATURE_ANIMATIONS = [
-    { id: 'all', name: 'All Signature Effects', desc: 'Genie warp + SF bounce + liquid mint aura' },
-    { id: 'none', name: 'Calm Stillness', desc: 'Static interface with zero extra animations' }
   ];
 
   function applyPalettePreset() {
@@ -73,7 +49,6 @@
     root.style.setProperty('--ink', pal.ink);
     root.style.setProperty('--ink-soft', pal.inkSoft);
 
-    // Synchronize words and icons in More Dashboards sheet
     document.querySelectorAll('.more-sheet-grid button, .more-sheet-grid .nav-item-btn').forEach(btn => {
       btn.style.color = pal.primary;
       const svg = btn.querySelector('svg');
@@ -84,53 +59,23 @@
     if (meta) meta.setAttribute('content', pal.cream);
   }
 
-  function applyGlassAndCornerStyle() {
-    const st = FF.Storage.getState();
-    const g = st.settings.glassStyle || 'frosted';
-    const c = st.settings.cornerStyle || 'editorial';
-    const root = document.documentElement;
-
-    let blur = g === 'crystal' ? '12px' : g === 'velvet' ? '30px' : '24px';
-    let rSm = c === 'pill' ? '18px' : c === 'studio' ? '6px' : '14px';
-    let rMd = c === 'pill' ? '28px' : c === 'studio' ? '10px' : '20px';
-    let rLg = c === 'pill' ? '38px' : c === 'studio' ? '14px' : '28px';
-
-    root.style.setProperty('--glass-blur', blur);
-    root.style.setProperty('--radius-sm', rSm);
-    root.style.setProperty('--radius-md', rMd);
-    root.style.setProperty('--radius-lg', rLg);
-  }
-
-  function applyFontPreset() {
-    const st = FF.Storage.getState();
-    const key = st.settings.fontPreset || 'editorial';
-    const preset = FONT_PRESETS[key] || FONT_PRESETS.editorial;
-    document.documentElement.style.setProperty('--font-serif', preset.serif);
-    document.documentElement.style.setProperty('--font-sans', preset.sans);
-  }
-
-  function applyAccessibilityClasses() {
-    applyPalettePreset();
-    applyGlassAndCornerStyle();
-    applyFontPreset();
-  }
-
   function renderMainMenu(root, st) {
     const pal = COLOR_PALETTES.find((p) => p.id === (st.settings.palettePreset || 'obsidian-champagne')) || COLOR_PALETTES[0];
-    const font = FONT_PRESETS[st.settings.fontPreset || 'editorial'] || FONT_PRESETS.editorial;
     const isNative = FF.Native?.isNativeAndroid();
-    const navCount = (st.navigation.mobileShortcuts || []).length;
+    const navCount = (st.navigation?.mobileShortcuts || []).length;
 
-    const row = (id, icon, title, sub) => `
+    const chevronSvg = '<svg viewBox="0 0 24 24" width="18" height="18"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+
+    const row = (id, iconSvg, title, sub) => `
       <button type="button" class="settings-row-btn" data-open-sub="${id}">
         <span class="settings-row-left">
-          <span class="settings-icon-badge">${icon}</span>
+          <span class="settings-icon-badge">${iconSvg}</span>
           <span>
             <div class="settings-row-title">${FF.Utils.escapeHtml(title)}</div>
             <div class="settings-row-sub">${FF.Utils.escapeHtml(sub)}</div>
           </span>
         </span>
-        <span class="settings-chevron">${FF.Icons.chevronRight}</span>
+        <span class="settings-chevron">${chevronSvg}</span>
       </button>
     `;
 
@@ -141,21 +86,18 @@
 
       <div class="stack-md">
         <div class="glass-card settings-group-card">
-          ${row('profile', FF.Icons.home, 'Profile & Workspace', `${st.profile.name} • ${st.profile.primaryFocus}`)}
+          ${row('profile', ALL_TABS[0].icon, 'Profile & Workspace', `${st.profile.name} • ${st.profile.primaryFocus}`)}
         </div>
 
         <div class="glass-card settings-group-card">
-          ${row('nav_dock', FF.Icons.more, 'Bottom Navigation & Dock', `${navCount} Tabs Active in Dock`)}
-          ${row('palettes', FF.Icons.palette, 'Color Palettes & Shades', `${pal.name} (${pal.mode})`)}
-          ${row('glass', FF.Icons.sparkle, 'Glass Material & Corners', `${st.settings.glassStyle || 'frosted'} • ${st.settings.cornerStyle || 'editorial'}`)}
-          ${row('fonts', FF.Icons.font, 'Typography & Reading Style', font.name)}
-          ${row('animations', FF.Icons.sparkle, 'Interactive Motion Physics', st.settings.signatureAnimation || 'All Effects')}
+          ${row('nav_dock', ALL_TABS[7].icon, 'Bottom Navigation & Dock', `${navCount} Tabs Active in Dock`)}
+          ${row('palettes', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 0 1 10 10c0 3-2 5-5 5h-1a2 2 0 0 0-2 2c0 1.1-.9 2-2 2a10 10 0 0 1-10-10"></path></svg>', 'Color Palettes & Shades', `${pal.name}`)}
         </div>
 
         <div class="glass-card settings-group-card">
-          ${row('notifications', FF.Icons.bell, 'Notifications & Alerts', st.settings.notificationsMaster ? 'Active' : 'Muted')}
-          ${row('applock', FF.Icons.lock, 'App Lock & Security', st.settings.appLockEnabled && st.settings.userManuallyEnabledLock ? 'Protected with PIN' : 'Unlocked')}
-          ${row('permissions', FF.Icons.shield, 'Shield & Android Permissions', isNative ? 'Accessibility, Overlay & Usage' : 'Web Preview')}
+          ${row('notifications', '<svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>', 'Notifications & Alerts', st.settings.notificationsMaster ? 'Active' : 'Muted')}
+          ${row('applock', '<svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>', 'App Lock & Security', st.settings.appLockEnabled ? 'Protected with PIN' : 'Unlocked')}
+          ${row('permissions', '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>', 'Shield & Android Permissions', isNative ? 'Accessibility, Overlay & Usage' : 'Web Preview')}
         </div>
       </div>
     `;
@@ -177,7 +119,7 @@
         <div class="glass-card card-pad stack-md">
           <div class="flex-between">
             <strong style="font-size:1.05rem;">Curated Color Palettes</strong>
-            <span class="tiny-note">Instantly applies across all dashboard components</span>
+            <span class="tiny-note">Instant system-wide color sync</span>
           </div>
           <div class="palette-grid">
             ${COLOR_PALETTES.map((pal) => `
@@ -210,7 +152,7 @@
       <div class="section-header">
         <div class="flex-center">
           <button type="button" class="icon-btn" id="set-back-btn" aria-label="Go back">
-            ${FF.Icons.chevronLeft}
+            <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
           </button>
           <h2 class="section-title" style="font-size:1.35rem;">Settings</h2>
         </div>
@@ -258,16 +200,9 @@
 
   FF.Settings = {
     COLOR_PALETTES,
-    GLASS_STYLES,
-    CORNER_STYLES,
-    FONT_PRESETS,
-    SIGNATURE_ANIMATIONS,
     openSubPage,
     closeSubPage,
     applyPalettePreset,
-    applyGlassAndCornerStyle,
-    applyFontPreset,
-    applyAccessibilityClasses,
     render
   };
 })();
