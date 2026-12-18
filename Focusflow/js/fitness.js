@@ -47,10 +47,6 @@
               <input type="date" id="fit-log-date" class="input-field" value="${today}">
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="fit-log-notes">Session Notes</label>
-            <input id="fit-log-notes" class="input-field" placeholder="Felt strong, good tempo">
-          </div>
         </div>
       `,
       footerHtml: '<button type="button" class="btn btn-primary" id="fit-save-log-btn">Record Workout</button>',
@@ -59,7 +55,6 @@
           const name = body.querySelector('#fit-log-name').value.trim() || 'Workout Session';
           const mins = Math.max(5, Number(body.querySelector('#fit-log-mins').value || 30));
           const date = body.querySelector('#fit-log-date').value || today;
-          const notes = body.querySelector('#fit-log-notes').value.trim();
 
           FF.Storage.updateState((s) => {
             s.fitness.logs.unshift({
@@ -67,7 +62,6 @@
               date,
               workoutName: name,
               durationMinutes: mins,
-              notes,
               completedAt: new Date().toISOString()
             });
           });
@@ -101,28 +95,26 @@
         <button type="button" class="btn btn-sage btn-sm" id="fit-open-log-btn">+ Log Workout</button>
       </div>
 
-      <!-- Recovery & Training Status Hero Card -->
+      <!-- De-Crowded Symmetrical Movement Hero Card -->
       <div class="fitness-status-hero glass-card">
-        <div class="fitness-status-info">
-          <div class="flex-center" style="margin-bottom:0.35rem;gap:0.6rem;">
-            <span class="badge-pill ${ov.isRestDay ? '' : 'badge-sage'}">${ov.isRestDay ? 'Scheduled Recovery' : 'Active Training Day'}</span>
-            <span class="tiny-note tabular">${ov.activeDays7d}/7 days moved</span>
-          </div>
-          <div class="fitness-status-title">
-            ${ov.loggedToday ? `Completed: ${FF.Utils.escapeHtml(ov.todayWorkoutName)} (${ov.todayMins}m)` : (ov.isRestDay ? 'Rest & Muscular Recovery' : 'Ready for Movement Today')}
-          </div>
-          <div class="fitness-status-desc">
-            ${ov.isRestDay ? 'Deep rest is where strength adapts. Prioritize hydration and mobility.' : 'Stay aligned with your weekly foundation. 7-day movement: ' + ov.totalMins7d + ' minutes.'}
-          </div>
+        <div class="flex-between">
+          <span class="badge-pill ${ov.isRestDay ? '' : 'badge-sage'}">${ov.isRestDay ? 'Scheduled Recovery' : 'Active Training Day'}</span>
+          <span class="tiny-note tabular">${ov.activeDays7d}/7 days moved</span>
         </div>
-        <div>
+        <div style="font-size:1.35rem;font-weight:700;font-family:var(--font-serif);color:var(--ink);">
+          ${ov.loggedToday ? `Completed: ${FF.Utils.escapeHtml(ov.todayWorkoutName)} (${ov.todayMins}m)` : (ov.isRestDay ? 'Rest & Muscular Recovery' : 'Ready for Movement Today')}
+        </div>
+        <div class="tiny-note">
+          ${ov.isRestDay ? 'Deep rest is where strength adapts. Hydrate & mobilize.' : 'Stay aligned with your foundation. 7-day movement: ' + ov.totalMins7d + ' minutes.'}
+        </div>
+        <div style="margin-top:0.4rem;">
           <button type="button" class="btn ${ov.loggedToday ? 'btn-ghost' : 'btn-primary'} btn-sm" id="fit-quick-log-btn">
             ${ov.loggedToday ? 'Log Another' : 'Check Off Today'}
           </button>
         </div>
       </div>
 
-      <!-- 7-Day Workout & Rest Schedule Grid -->
+      <!-- 7-Day Rhythm Schedule Grid -->
       <div class="glass-card card-pad stack-sm" style="margin-bottom:1.1rem;">
         <div class="flex-between">
           <div>
@@ -169,22 +161,6 @@
             </div>
           </div>
         `).join('')}
-      </div>
-
-      <!-- Recent Sessions -->
-      <div class="glass-card card-pad stack-sm">
-        <h3 style="font-size:1.15rem;margin:0 0 0.4rem 0;">Recent Movement Logs</h3>
-        <div class="stack-sm">
-          ${(st.fitness?.logs || []).slice(0, 5).map((l) => `
-            <div class="glass-subcard flex-between">
-              <div>
-                <strong style="color:var(--ink);">${FF.Utils.escapeHtml(l.workoutName)}</strong>
-                <div class="tiny-note">${FF.Utils.formatDateDisplay(l.date)} ${l.notes ? `• ${FF.Utils.escapeHtml(l.notes)}` : ''}</div>
-              </div>
-              <span class="badge-pill badge-sage tabular">${l.durationMinutes} mins</span>
-            </div>
-          `).join('') || '<p class="tiny-note">No workouts logged yet. Tap "+ Log Workout" to begin.</p>'}
-        </div>
       </div>
     `;
 
