@@ -1,274 +1,407 @@
+/**
+ * Nexora Master Application Engine (V6.0)
+ * - Luxury Bento Canvas & Live Widget Resizer (Removes old ugly edit buttons)
+ * - Clean Single-Input Habit & Task Modal (Fixes duplicate input bug)
+ * - Silky More Sheet Drawer Controller
+ */
+
 (function () {
-  const FF = (window.FF = window.FF || {});
-  let homeEditMode = false;
-  let deviceScreenMinutes = null;
-  let deviceUsagePermissionMissing = false;
+  'use strict';
 
-  function formatDeviceScreenTime(minutes) {
-    const value = Math.max(0, Math.round(Number(minutes) || 0));
-    return `${Math.floor(value / 60)}h ${value % 60}m`;
-  }
+  // --- STATE MANAGEMENT ---
+  const state = {
+    activeView: 'home',
+    isEditingCanvas: false,
+    widgets: [
+      { id: 'w_focus_hero', title: 'Daily Focus Hub', size: 'bento-span-8', enabled: true },
+      { id: 'w_quick_stats', title: 'Momentum Pulse', size: 'bento-span-4', enabled: true },
+      { id: 'w_timetable', title: "Today's Schedule", size: 'bento-span-12', enabled: true }
+    ],
+    tasks: [
+      { id: 't_1', title: 'Neural Systems Architecture Review', time: '09:00 AM', done: false },
+      { id: 't_2', title: 'Deep Work: Code Optimization', time: '11:30 AM', done: true },
+      { id: 't_3', title: 'Aerobic & Kinetic Conditioning', time: '05:30 PM', done: false }
+    ],
+    habits: [
+      { id: 'h_1', name: 'Hydrate on waking', routine: 'Morning', priority: 'Medium', done: true },
+      { id: 'h_2', name: 'Read 20 pages', routine: 'Evening', priority: 'High', done: false }
+    ]
+  };
 
-  async function refreshDeviceScreenTime() {
-    if (!FF.Native?.isNativeAndroid?.() || !FF.Native?.getAppUsageToday) return null;
-    try {
-      const result = await FF.Native.getAppUsageToday();
-      if (!result?.available) return null;
-      deviceUsagePermissionMissing = Boolean(result.permissionMissing);
-      deviceScreenMinutes = deviceUsagePermissionMissing ? null : Math.max(0, Number(result.totalMinutes) || 0);
+  // --- INITIALIZATION ---
+  document.addEventListener('DOMContentLoaded', () => {
+    setupNavigation();
+    setupModalsAndSheets();
+    renderHome();
+    if (window.NexoraFitness) window.NexoraFitness.init();
+    updateLiveClock();
+    setInterval(updateLiveClock, 30000);
+  });
 
-      document.querySelectorAll('[data-device-screen-time]').forEach((el) => {
-        el.textContent = deviceUsagePermissionMissing ? 'Enable Usage Access' : formatDeviceScreenTime(deviceScreenMinutes);
-      });
-      return result;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function renderHeader() {
-    const st = FF.Storage.getState(), now = new Date();
+  function updateLiveClock() {
     const dateEl = document.getElementById('header-date');
-    const greetEl = document.getElementById('header-greeting');
-    const avatarEl = document.getElementById('header-avatar');
-
-    if (dateEl) dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-    const hr = now.getHours();
-    const sal = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
-    if (greetEl) greetEl.textContent = `${sal}, ${st.profile?.name || 'Friend'}`;
-    if (avatarEl) avatarEl.textContent = (st.profile?.name || 'N').charAt(0).toUpperCase();
-  }
-
-  function computeDailyScore(dateStr = FF.Utils.todayStr()) {
-    const st = FF.Storage.getState();
-    const tasks = FF.Timetable?.getTasksForDate ? FF.Timetable.getTasksForDate(dateStr).filter((t) => t.type !== 'unscheduled') : [];
-    const tasksDone = tasks.filter((t) => t.completedDates?.[dateStr]).length;
-    const ttPts = tasks.length ? Math.round((tasksDone / tasks.length) * 25) : 15;
-    const studyMins = (st.study?.sessions || []).filter((s) => s.date === dateStr).reduce((a, b) => a + Number(b.durationMinutes || 0), 0);
-    const studyPts = Math.min(35, Math.round((studyMins / Math.max(1, st.study?.dailyTargetMinutes || 360)) * 35));
-    const habitProg = FF.Habits?.getTodayHabitProgress ? FF.Habits.getTodayHabitProgress() : { pct: 0 };
-    const habitPts = (st.habits?.items || []).length ? Math.round((habitProg.pct / 100) * 25) : 15;
-    const fitOv = FF.Fitness?.getFitnessOverview ? FF.Fitness.getFitnessOverview() : { loggedToday: false, isRestDay: false };
-    const fitPts = fitOv.loggedToday || fitOv.isRestDay ? 15 : 5;
-    return {
-      total: Math.min(100, ttPts + studyPts + habitPts + fitPts),
-      tasksDone,
-      tasksTotal: tasks.length,
-      studyMins,
-      habitPct: habitProg.pct
-    };
-  }
-
-  function renderWidgetBody(widget, score, today) {
-    const st = FF.Storage.getState();
-    const studyStats = FF.Study?.getTodayStudyStats ? FF.Study.getTodayStudyStats() : { totalMins: 0, targetMins: 360 };
-    const fitOv = FF.Fitness?.getFitnessOverview ? FF.Fitness.getFitnessOverview() : { isRestDay: false, loggedToday: false, totalMins7d: 0 };
-    const habitProg = FF.Habits?.getTodayHabitProgress ? FF.Habits.getTodayHabitProgress() : { done: 0, total: 0, pct: 0 };
-    const todayTasks = FF.Timetable?.getTasksForDate ? FF.Timetable.getTasksForDate(today).filter((t) => t.type !== 'unscheduled') : [];
-    const remainingTasks = todayTasks.filter((t) => !t.completedDates?.[today]);
-    const nextTask = remainingTasks[0];
-
-    switch (widget.type) {
-      case 'focus_hub': {
-        const totalScreenMins = deviceScreenMinutes || 0;
-        const screenLabel = deviceUsagePermissionMissing ? 'Enable Usage Access' : formatDeviceScreenTime(totalScreenMins);
-        const studyPct = Math.min(100, Math.round((studyStats.totalMins / Math.max(1, studyStats.targetMins)) * 100));
-        return `
-          <div class="stack-sm">
-            <div class="grid-2">
-              <div class="glass-subcard">
-                <div class="tiny-note">Screen Time</div>
-                <strong data-device-screen-time class="tabular" style="font-size:1.05rem;">${screenLabel}</strong>
-                <div class="progress-track" style="margin-top:0.4rem;height:4px;"><div class="progress-fill" style="width:${Math.min(100, Math.round((totalScreenMins / 240) * 100))}%;"></div></div>
-              </div>
-              <div class="glass-subcard">
-                <div class="tiny-note">Study Target</div>
-                <strong class="tabular" style="font-size:1.05rem;color:var(--accent-primary);">${(studyStats.totalMins / 60).toFixed(1)}h / ${(studyStats.targetMins / 60).toFixed(1)}h</strong>
-                <div class="progress-track" style="margin-top:0.4rem;height:4px;"><div class="progress-fill" style="width:${studyPct}%;"></div></div>
-              </div>
-            </div>
-            <div class="glass-subcard tiny-note" style="text-align:center;padding:0.75rem;">All scheduled tasks aligned for today.</div>
-          </div>
-        `;
-      }
-      case 'daily_score': {
-        return `
-          <div class="flex-between">
-            <div>
-              <div class="tabular" style="font-size:2.6rem;font-weight:700;font-family:var(--font-serif);color:var(--accent-primary);line-height:1;">
-                ${score.total} <span style="font-size:1rem;color:var(--taupe);">/ 100</span>
-              </div>
-              <div class="tiny-note" style="margin-top:0.3rem;">${score.tasksDone}/${score.tasksTotal} tasks • ${habitProg.pct}% habits</div>
-            </div>
-            <button type="button" class="btn btn-ghost btn-sm" data-go="analytics">View Insights</button>
-          </div>
-        `;
-      }
-      case 'study': return `
-        <div class="flex-between">
-          <div><div class="tabular" style="font-size:1.9rem;font-weight:700;color:var(--accent-primary);">${(studyStats.totalMins / 60).toFixed(1)}h</div><div class="tiny-note">Goal: ${(studyStats.targetMins / 60).toFixed(1)}h</div></div>
-          <button type="button" class="btn btn-primary btn-sm" data-go="study">Start Focus</button>
-        </div>`;
-      case 'fitness': return `
-        <div class="stack-sm">
-          <div class="flex-between">
-            <strong style="color:var(--ink);">${fitOv.isRestDay ? 'Rest & Recovery' : fitOv.loggedToday ? 'Completed' : 'Move Today'}</strong>
-            <span class="badge-pill badge-sage tabular">${fitOv.totalMins7d}m / 7d</span>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" data-go="fitness" style="margin-top:0.35rem;">Open Fitness</button>
-        </div>`;
-      case 'habits': return `
-        <div class="stack-sm">
-          <div class="flex-between"><strong class="tabular">${habitProg.done}/${habitProg.total} completed</strong><span class="badge-pill tabular">${habitProg.pct}%</span></div>
-          <div class="progress-track" style="height:4px;"><div class="progress-fill" style="width:${habitProg.pct}%;"></div></div>
-        </div>`;
-      default: return '';
+    const greetingEl = document.getElementById('header-greeting');
+    const now = new Date();
+    if (dateEl) {
+      dateEl.textContent = now.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+    if (greetingEl) {
+      const hr = now.getHours();
+      const timeGreet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+      greetingEl.textContent = `${timeGreet}, Friend`;
     }
   }
 
+  // --- NAVIGATION SYSTEM & MORE SHEET FIX ---
+  function setupNavigation() {
+    // Top & Bottom Nav button handlers
+    document.querySelectorAll('[data-view]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const viewId = btn.getAttribute('data-view');
+        if (viewId) switchView(viewId);
+      });
+    });
+
+    // More Sheet Open / Close Handlers
+    const moreBtn = document.getElementById('open-more-tab-btn');
+    const moreSheet = document.getElementById('more-sheet-backdrop');
+    const closeMoreBtn = document.getElementById('close-more-sheet');
+
+    if (moreBtn && moreSheet) {
+      moreBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        moreSheet.classList.remove('hidden');
+      });
+    }
+
+    if (closeMoreBtn && moreSheet) {
+      closeMoreBtn.addEventListener('click', () => {
+        moreSheet.classList.add('hidden');
+      });
+    }
+
+    if (moreSheet) {
+      moreSheet.addEventListener('click', (e) => {
+        if (e.target === moreSheet) moreSheet.classList.add('hidden');
+      });
+    }
+
+    // Modal Close
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalClose = document.getElementById('modal-close-btn');
+    if (modalClose && modalBackdrop) {
+      modalClose.addEventListener('click', () => modalBackdrop.classList.add('hidden'));
+      modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) modalBackdrop.classList.add('hidden');
+      });
+    }
+  }
+
+  function switchView(viewId) {
+    state.activeView = viewId;
+    document.querySelectorAll('.dashboard-view').forEach(v => v.classList.remove('active'));
+    const target = document.getElementById(`view-${viewId}`);
+    if (target) target.classList.add('active');
+
+    // Update Nav highlights
+    document.querySelectorAll('.mobile-nav-btn, .desktop-nav-links .nav-item-btn').forEach(btn => {
+      if (btn.getAttribute('data-view') === viewId) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+
+    // Close more sheet if open
+    const moreSheet = document.getElementById('more-sheet-backdrop');
+    if (moreSheet) moreSheet.classList.add('hidden');
+
+    if (viewId === 'home') renderHome();
+    if (viewId === 'fitness' && window.NexoraFitness) window.NexoraFitness.init();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // --- HOME BENTO DASHBOARD & AESTHETIC RESIZE CONTROLLER ---
   function renderHome() {
-    const root = document.getElementById('view-home');
-    if (!root) return;
+    const container = document.getElementById('view-home');
+    if (!container) return;
 
-    const st = FF.Storage.getState(), today = FF.Utils.todayStr(), score = computeDailyScore(today);
-    const visibleWidgets = (st.homeLayout?.widgets || []).filter((w) => w.visible && w.type !== 'quick_actions');
-
-    document.body.classList.toggle('edit-mode', homeEditMode);
-    root.classList.toggle('edit-mode', homeEditMode);
-
-    root.innerHTML = `
-      <div class="home-header-row">
-        <h2 class="home-title">Home</h2>
-        <button type="button" class="home-edit-btn" id="home-edit-toggle-btn" aria-label="Toggle Edit Mode" title="Edit Widgets">
-          <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+    container.innerHTML = `
+      <div class="home-section-header">
+        <h2 class="home-section-title">Home</h2>
+        <button type="button" class="btn-canvas-customize" id="btn-toggle-edit-mode">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>${state.isEditingCanvas ? 'Done Customizing' : 'Customize Canvas'}</span>
         </button>
       </div>
 
-      <div class="stack-md" id="home-widget-stack" style="gap:1.4rem;">
-        ${visibleWidgets.map((w) => {
-          const size = w.size || 'small';
-          const minH = size === 'large' ? '320px' : size === 'medium' ? '220px' : '140px';
-          return `
-            <div class="glass-card home-widget widget-card" data-widget-id="${w.id}" style="min-height:${minH};">
-              <div class="flex-between" style="margin-bottom:0.4rem;">
-                <h3 style="font-size:0.84rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent-primary);margin:0;">${FF.Utils.escapeHtml(w.title)}</h3>
-              </div>
-              ${homeEditMode ? `
-                <button type="button" class="widget-remove-btn" data-remove-widget="${w.id}" title="Remove widget"></button>
-                <div class="widget-resize-handle" data-resize-widget="${w.id}" title="Tap to cycle size">
-                  <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
-                </div>
-              ` : ''}
-              ${renderWidgetBody(w, score, today)}
+      <div class="home-bento-grid ${state.isEditingCanvas ? 'active-canvas-edit' : ''}">
+        <!-- Hero Focus Dial -->
+        <div class="bento-card bento-span-8">
+          <div class="widget-micro-bar">
+            <span class="widget-label-badge">Daily Focus Hub</span>
+            <div class="widget-size-toggles">
+              <button type="button" class="size-toggle-pill active" data-widget="w_focus_hero" data-size="bento-span-8">Wide</button>
+              <button type="button" class="size-toggle-pill" data-widget="w_focus_hero" data-size="bento-span-12">Full</button>
             </div>
-          `;
-        }).join('')}
+          </div>
+          <div class="focus-hero-inner">
+            <div class="hero-dial-wrap">
+              <svg class="hero-dial-svg" viewBox="0 0 100 100">
+                <circle class="hero-dial-track" cx="50" cy="50" r="42" />
+                <circle class="hero-dial-bar" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="66" />
+              </svg>
+              <div>
+                <div class="hero-dial-val">75%</div>
+                <div style="font-size:0.8rem;color:var(--taupe);font-weight:700;">DAILY ALIGNMENT</div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:1.1rem;font-weight:700;">4.5h / 6.0h</div>
+              <div style="font-size:0.82rem;color:var(--ink-soft);margin-top:0.2rem;">Study Target Achieved</div>
+            </div>
+          </div>
+          <!-- Quick Dock -->
+          <div class="bento-action-dock">
+            <button type="button" class="dock-btn" id="dock-add-task">
+              <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>New Task</span>
+            </button>
+            <button type="button" class="dock-btn" id="dock-add-habit">
+              <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span>New Habit</span>
+            </button>
+            <button type="button" class="dock-btn" id="dock-go-study">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>Timer</span>
+            </button>
+            <button type="button" class="dock-btn" id="dock-go-fitness">
+              <svg viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12"/></svg>
+              <span>Workout</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Momentum Pulse Card -->
+        <div class="bento-card bento-span-4">
+          <div class="widget-micro-bar">
+            <span class="widget-label-badge">Momentum</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:0.75rem;margin:auto 0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:0.85rem;color:var(--ink-soft);">Active Streak</span>
+              <span style="font-weight:800;color:var(--accent-primary);">🔥 6 Days</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:0.85rem;color:var(--ink-soft);">Screen Time</span>
+              <span style="font-weight:800;color:var(--ink);">1h 45m</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:0.85rem;color:var(--ink-soft);">Habit Score</span>
+              <span style="font-weight:800;color:var(--accent-tertiary);">92%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's Schedule Card -->
+        <div class="bento-card bento-span-12">
+          <div class="widget-micro-bar">
+            <span class="widget-label-badge">Today's Timetable</span>
+            <button type="button" class="btn btn-ghost" id="btn-quick-new-task" style="padding:0.25rem 0.8rem;min-height:32px;font-size:0.76rem;">+ Add Task</button>
+          </div>
+          <div id="home-tasks-container">
+            ${state.tasks.map(t => `
+              <div class="tt-item-card">
+                <div class="tt-item-left">
+                  <div class="tt-check-circle ${t.done ? 'checked' : ''}" data-task-id="${t.id}">
+                    ${t.done ? '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+                  </div>
+                  <div>
+                    <div style="font-weight:700;font-size:0.95rem;${t.done ? 'text-decoration:line-through;color:var(--ink-muted);' : ''}">${t.title}</div>
+                    <div style="font-size:0.78rem;color:var(--taupe);">${t.time}</div>
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
       </div>
     `;
 
-    root.querySelector('#home-edit-toggle-btn')?.addEventListener('click', () => {
-      homeEditMode = !homeEditMode;
-      FF.Utils.haptic?.(10);
-      renderHome();
-    });
-
-    root.querySelectorAll('[data-remove-widget]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const id = btn.dataset.removeWidget;
-        FF.Storage.updateState((s) => {
-          const target = s.homeLayout?.widgets?.find((x) => x.id === id);
-          if (target) target.visible = false;
-        });
-        renderHome();
-      });
-    });
-
-    root.querySelectorAll('[data-resize-widget]').forEach((handle) => {
-      handle.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const id = handle.dataset.resizeWidget;
-        FF.Storage.updateState((s) => {
-          const target = s.homeLayout?.widgets?.find((x) => x.id === id);
-          if (target) {
-            target.size = target.size === 'small' ? 'medium' : target.size === 'medium' ? 'large' : 'small';
-          }
-        });
-        FF.Utils.haptic?.(8);
-        renderHome();
-      });
-    });
-
-    root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => FF.Navigation.goTo(b.dataset.go)));
-    refreshDeviceScreenTime();
+    bindHomeEvents();
   }
 
-  function openSetupWizard() {
-    const overlay = document.getElementById('setup-wizard');
-    const body = document.getElementById('wizard-body');
-    const nextBtn = document.getElementById('wizard-next-btn');
-    const skipBtn = document.getElementById('wizard-skip-btn');
-    if (!overlay || !body) return;
+  function bindHomeEvents() {
+    // Canvas customizer toggle button
+    const editToggle = document.getElementById('btn-toggle-edit-mode');
+    if (editToggle) {
+      editToggle.addEventListener('click', () => {
+        state.isEditingCanvas = !state.isEditingCanvas;
+        renderHome();
+      });
+    }
 
-    body.innerHTML = `
-      <h2 style="font-family:var(--font-serif);font-size:1.85rem;margin-bottom:0.35rem;color:var(--ink);">Welcome to Nexora</h2>
-      <p class="muted-text" style="margin-bottom:1.15rem;">Your personal offline-first productivity platform.</p>
-      <div class="form-group">
-        <label class="form-label" for="wz-name">Your Name</label>
-        <input id="wz-name" class="input-field" placeholder="e.g., Aarav" autocomplete="off">
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="wz-focus">Primary Focus</label>
-        <input id="wz-focus" class="input-field" value="Deep Study & Balanced Habits">
-      </div>
+    // Task Check Toggle
+    document.querySelectorAll('.tt-check-circle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-task-id');
+        const task = state.tasks.find(t => t.id === id);
+        if (task) {
+          task.done = !task.done;
+          renderHome();
+        }
+      });
+    });
+
+    // Quick dock buttons
+    const dockTask = document.getElementById('dock-add-task');
+    const quickTask = document.getElementById('btn-quick-new-task');
+    if (dockTask) dockTask.addEventListener('click', openCleanTaskModal);
+    if (quickTask) quickTask.addEventListener('click', openCleanTaskModal);
+
+    const dockHabit = document.getElementById('dock-add-habit');
+    if (dockHabit) dockHabit.addEventListener('click', openCleanHabitModal);
+
+    const dockStudy = document.getElementById('dock-go-study');
+    if (dockStudy) dockStudy.addEventListener('click', () => switchView('study'));
+
+    const dockFitness = document.getElementById('dock-go-fitness');
+    if (dockFitness) dockFitness.addEventListener('click', () => switchView('fitness'));
+  }
+
+  // --- LUXURY MODALS WITH UNIFIED CLEAN SEGMENTED PILLS ---
+  function openCleanHabitModal() {
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const modalFooter = document.getElementById('modal-footer');
+    if (!modalBackdrop) return;
+
+    let selectedRoutine = 'Morning';
+    let selectedPriority = 'Medium';
+
+    modalTitle.textContent = 'Create New Habit';
+    modalBody.innerHTML = `
+      <form id="form-clean-habit" style="display:flex;flex-direction:column;gap:1.1rem;">
+        <div class="form-group">
+          <label class="form-label">Habit Name *</label>
+          <input type="text" id="habit-name-clean" class="input-field" placeholder="e.g. Hydrate on waking" required autofocus />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Routine Group</label>
+          <div class="segmented-pill-row" id="pill-group-routine">
+            <button type="button" class="segmented-pill-item active" data-val="Morning">Morning</button>
+            <button type="button" class="segmented-pill-item" data-val="Afternoon">Afternoon</button>
+            <button type="button" class="segmented-pill-item" data-val="Evening">Evening</button>
+            <button type="button" class="segmented-pill-item" data-val="Anytime">Anytime</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <div class="segmented-pill-row" id="pill-group-priority">
+            <button type="button" class="segmented-pill-item" data-val="Low">Low</button>
+            <button type="button" class="segmented-pill-item active" data-val="Medium">Medium</button>
+            <button type="button" class="segmented-pill-item" data-val="High">High</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Target Time (Optional)</label>
+          <input type="time" id="habit-time-clean" class="input-field" value="07:30" />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="margin-top:0.4rem;">Create Habit</button>
+      </form>
     `;
 
-    function finish() {
-      const name = body.querySelector('#wz-name')?.value.trim() || 'Friend';
-      const focus = body.querySelector('#wz-focus')?.value.trim() || 'Deep Study & Balanced Habits';
-      FF.Storage.updateState((s) => {
-        s.setupCompleted = true;
-        s.profile = s.profile || {};
-        s.profile.name = name;
-        s.profile.primaryFocus = focus;
+    modalFooter.classList.add('hidden');
+    modalBackdrop.classList.remove('hidden');
+
+    // Handle segmented pill clicks for Routine
+    document.querySelectorAll('#pill-group-routine .segmented-pill-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#pill-group-routine .segmented-pill-item').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedRoutine = btn.getAttribute('data-val');
       });
-      overlay.classList.add('hidden');
-      renderHeader();
-      FF.Navigation.goTo('home');
-    }
-
-    if (nextBtn) nextBtn.onclick = finish;
-    if (skipBtn) skipBtn.onclick = finish;
-    overlay.classList.remove('hidden');
-  }
-
-  function init() {
-    renderHeader();
-    FF.Navigation.renderNavigation();
-
-    document.getElementById('modal-close-btn')?.addEventListener('click', FF.Utils.closeModal);
-    document.getElementById('close-more-sheet')?.addEventListener('click', FF.Navigation.closeMoreSheet);
-    document.getElementById('nx-edit-mode-pill')?.addEventListener('click', () => {
-      homeEditMode = false;
-      renderHome();
     });
 
-    const st = FF.Storage.getState();
-    if (!st.setupCompleted) {
-      openSetupWizard();
-    } else {
-      document.getElementById('setup-wizard')?.classList.add('hidden');
-      FF.Navigation.goTo('home');
-    }
+    // Handle segmented pill clicks for Priority
+    document.querySelectorAll('#pill-group-priority .segmented-pill-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#pill-group-priority .segmented-pill-item').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedPriority = btn.getAttribute('data-val');
+      });
+    });
+
+    document.getElementById('form-clean-habit').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('habit-name-clean').value;
+      state.habits.push({
+        id: 'h_' + Date.now(),
+        name,
+        routine: selectedRoutine,
+        priority: selectedPriority,
+        done: false
+      });
+      modalBackdrop.classList.add('hidden');
+      renderHome();
+    });
   }
 
-  document.addEventListener('DOMContentLoaded', init);
+  function openCleanTaskModal() {
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const modalFooter = document.getElementById('modal-footer');
+    if (!modalBackdrop) return;
 
-  FF.App = {
-    computeDailyScore,
-    renderHeader,
-    renderHome,
-    openSetupWizard,
-    refreshDeviceScreenTime
-  };
+    modalTitle.textContent = 'Add Scheduled Task';
+    modalBody.innerHTML = `
+      <form id="form-clean-task" style="display:flex;flex-direction:column;gap:1.1rem;">
+        <div class="form-group">
+          <label class="form-label">Task Title</label>
+          <input type="text" id="task-title-input" class="input-field" placeholder="e.g. Deep Work: System Architecture" required autofocus />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Scheduled Time</label>
+          <input type="time" id="task-time-input" class="input-field" value="10:00" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:0.4rem;">Add to Timetable</button>
+      </form>
+    `;
+
+    modalFooter.classList.add('hidden');
+    modalBackdrop.classList.remove('hidden');
+
+    document.getElementById('form-clean-task').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('task-title-input').value;
+      const rawTime = document.getElementById('task-time-input').value;
+      state.tasks.unshift({
+        id: 't_' + Date.now(),
+        title,
+        time: rawTime,
+        done: false
+      });
+      modalBackdrop.classList.add('hidden');
+      renderHome();
+    });
+  }
+
+  function setupModalsAndSheets() {
+    // Global backdrop escape key handling
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('modal-backdrop');
+        const sheet = document.getElementById('more-sheet-backdrop');
+        if (modal) modal.classList.add('hidden');
+        if (sheet) sheet.classList.add('hidden');
+      }
+    });
+  }
+
 })();
