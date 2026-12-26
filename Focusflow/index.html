@@ -3,162 +3,173 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0A0A0C" id="nx-meta-theme-color">
-  <meta name="description" content="Nexora — Personal productivity, deep focus, fitness, habits, and lifestyle platform.">
+  <meta name="theme-color" content="#08090C" id="nx-meta-theme-color">
+  <meta name="description" content="Nexora — Next-Gen Personal Productivity Platform.">
   <title>Nexora</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
-  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
 
-  <!-- Immediate Theme Bootloader -->
   <script>
     (function initThemeEarly() {
       try {
-        const savedTheme = localStorage.getItem('nexora_theme') || 
-                           localStorage.getItem('ff_theme') || 
-                           localStorage.getItem('nexora_palette') || 
-                           'obsidian-champagne';
-        document.documentElement.setAttribute('data-ui', savedTheme);
+        const saved = localStorage.getItem('nexora_theme') || 'obsidian-champagne';
+        document.documentElement.setAttribute('data-ui', saved);
       } catch (e) {}
     })();
   </script>
 
-  <style>
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      background-color: #0A0A0C; color: #F4F4F6;
-      font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Segoe UI', Roboto, sans-serif;
-      overflow-x: hidden;
-    }
-    .hidden, [hidden] { display: none !important; }
-  </style>
-
-  <link id="ff-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body class="theme-dark">
 
-  <!-- Dynamic Ambient Mesh Backdrop -->
+  <!-- Dynamic Ambient Glow Backdrop -->
   <div class="ambient-lighting-engine" aria-hidden="true">
     <div class="ambient-orb ambient-orb-1"></div>
     <div class="ambient-orb ambient-orb-2"></div>
     <div class="ambient-orb ambient-orb-3"></div>
   </div>
 
-  <!-- Floating Done Editing Button -->
-  <button type="button" id="nx-edit-mode-pill" aria-label="Finish editing dashboard">
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-    <span>Done Editing</span>
-  </button>
-
-  <!-- Setup Wizard Modal (Centered Fixed Overlay) -->
-  <div id="setup-wizard" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-heading">
-    <div class="wizard-container glass-card">
-      <div class="wizard-header">
-        <span class="badge-pill">Welcome to Nexora</span>
-        <button type="button" id="wizard-skip-btn" class="btn btn-ghost btn-sm">Skip Setup</button>
-      </div>
-      <div id="wizard-body" class="wizard-body"></div>
-      <div class="wizard-footer">
-        <button type="button" id="wizard-prev-btn" class="btn btn-ghost">Back</button>
-        <button type="button" id="wizard-next-btn" class="btn btn-primary">Continue</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- App Lock Modal (Centered Fixed Overlay) -->
-  <div id="app-lock-overlay" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lock-title">
-    <div class="lock-card glass-card" style="margin:auto;max-width:380px;padding:2rem;text-align:center;">
-      <div class="lock-icon" aria-hidden="true" style="margin-bottom:0.75rem;">
-        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      </div>
-      <h2 id="lock-title" style="font-family:var(--font-serif);font-size:1.6rem;margin-bottom:0.4rem;">Nexora Locked</h2>
-      <p class="muted-text" style="margin-bottom:1rem;">Enter PIN to unlock.</p>
-      <form id="app-lock-form" class="stack-sm">
-        <input type="password" id="app-lock-input" class="input-field" placeholder="Enter PIN" required>
-        <button type="submit" class="btn btn-primary btn-block" style="margin-top:0.4rem;">Unlock</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Main App Shell -->
   <div id="app-shell" class="app-shell">
-    <aside id="desktop-nav" class="desktop-nav glass-card" aria-label="Primary Navigation">
-      <nav id="desktop-nav-links" class="desktop-nav-links"></nav>
-      <div class="desktop-nav-footer">
-        <div id="sync-pill-sidebar" class="status-chip" title="Sync status">
-          <span class="status-dot" style="width:8px;height:8px;border-radius:50%;background:var(--accent-secondary);"></span>
-          <span id="sidebar-offline-label">Offline Ready</span>
-        </div>
+    <!-- Desktop Sidebar Navigation -->
+    <aside id="desktop-nav" class="desktop-nav glass-card" aria-label="Desktop Navigation">
+      <div style="display:flex;align-items:center;gap:0.75rem;padding:0.4rem 0.2rem 1rem 0.2rem;border-bottom:1px solid var(--surface-border);">
+        <div class="avatar-circle" style="width:34px;height:34px;font-size:0.95rem;">N</div>
+        <span style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700;letter-spacing:0.04em;">NEXORA</span>
       </div>
+      <nav id="desktop-nav-links" class="desktop-nav-links">
+        <button type="button" class="nav-item-btn active" data-view="home">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="nav-item-btn" data-view="timetable">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Timetable</span>
+        </button>
+        <button type="button" class="nav-item-btn" data-view="study">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Study Timer</span>
+        </button>
+        <button type="button" class="nav-item-btn" data-view="fitness">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12"/></svg>
+          <span>Fitness</span>
+        </button>
+        <button type="button" class="nav-item-btn" data-view="habits">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span>Habits</span>
+        </button>
+        <button type="button" class="nav-item-btn" data-view="styleStudio">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span>Style Studio</span>
+        </button>
+        <button type="button" class="nav-item-btn" data-view="analytics">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Analytics</span>
+        </button>
+        <button type="button" class="nav-item-btn" data-view="settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
     </aside>
 
+    <!-- Main Viewport Column -->
     <div class="main-column">
-      <div id="ptr-banner" class="ptr-banner hidden">Syncing...</div>
-
-      <!-- Top Header Bar with High-Contrast SVG Icons -->
       <header id="app-header" class="app-header glass-card">
         <div class="header-left">
-          <button type="button" id="header-profile-btn" class="profile-chip" aria-label="Open profile settings">
+          <button type="button" id="header-profile-btn" class="profile-chip" aria-label="Profile">
             <span id="header-avatar" class="avatar-circle">N</span>
-            <div class="header-greeting-wrap">
-              <div id="header-date" class="header-date"></div>
+            <div>
+              <div id="header-date" class="header-date">TODAY</div>
               <div id="header-greeting" class="header-greeting">Good evening, Friend</div>
             </div>
           </button>
         </div>
         <div class="header-actions">
-          <button type="button" id="header-search-btn" class="icon-btn" title="Global Search" aria-label="Search">
+          <button type="button" id="header-search-btn" class="icon-btn" title="Search" aria-label="Search">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           </button>
-          <button type="button" id="header-hub-btn" class="icon-btn" title="Tools & Quick Actions" aria-label="Open tools menu">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="5" r="1.5" />
-              <circle cx="12" cy="12" r="1.5" />
-              <circle cx="12" cy="19" r="1.5" />
-            </svg>
+          <button type="button" id="header-hub-btn" class="icon-btn" title="Tools" aria-label="Tools">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
           </button>
         </div>
       </header>
 
-      <div id="live-focus-pill-slot"></div>
-
-      <!-- Isolated Dashboard Sections -->
-      <main id="main-content" class="main-content">
-        <section id="view-home" class="dashboard-view active" aria-label="Home Dashboard"></section>
-        <section id="view-timetable" class="dashboard-view" aria-label="Timetable Dashboard"></section>
-        <section id="view-study" class="dashboard-view" aria-label="Study Dashboard"></section>
-        <section id="view-fitness" class="dashboard-view" aria-label="Fitness Dashboard"></section>
-        <section id="view-habits" class="dashboard-view" aria-label="Habits Dashboard"></section>
-        <section id="view-styleStudio" class="dashboard-view" aria-label="StyleStudio Dashboard"></section>
-        <section id="view-analytics" class="dashboard-view" aria-label="Analytics Dashboard"></section>
-        <section id="view-settings" class="dashboard-view" aria-label="Settings Dashboard"></section>
+      <!-- All Primary Dashboard Views -->
+      <main id="main-content">
+        <section id="view-home" class="dashboard-view active" aria-label="Home"></section>
+        <section id="view-timetable" class="dashboard-view" aria-label="Timetable"></section>
+        <section id="view-study" class="dashboard-view" aria-label="Study"></section>
+        <section id="view-fitness" class="dashboard-view" aria-label="Fitness"></section>
+        <section id="view-habits" class="dashboard-view" aria-label="Habits"></section>
+        <section id="view-styleStudio" class="dashboard-view" aria-label="Style Studio"></section>
+        <section id="view-analytics" class="dashboard-view" aria-label="Analytics"></section>
+        <section id="view-settings" class="dashboard-view" aria-label="Settings"></section>
       </main>
     </div>
   </div>
 
-  <nav id="mobile-nav" class="mobile-nav glass-card" aria-label="Mobile Navigation"></nav>
+  <!-- Mobile Floating Navigation Bar -->
+  <nav id="mobile-nav" class="mobile-nav glass-card" aria-label="Mobile Navigation">
+    <button type="button" class="mobile-nav-btn active" data-view="home" aria-label="Home">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-view="timetable" aria-label="Schedule">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Schedule</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-view="study" aria-label="Study">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Study</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-view="fitness" aria-label="Fitness">
+      <svg viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12"/></svg>
+      <span>Fitness</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" id="open-more-tab-btn" aria-label="More">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>
+      <span>More</span>
+    </button>
+  </nav>
 
   <!-- More Dashboards Bottom Sheet -->
   <div id="more-sheet-backdrop" class="sheet-backdrop hidden" aria-hidden="true">
     <div id="more-sheet" class="more-sheet glass-card" role="dialog" aria-modal="true" aria-label="More Dashboards">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <h3>More Dashboards</h3>
-        <button type="button" id="close-more-sheet" class="icon-btn" aria-label="Close menu">
+        <h3>Explore Dashboards</h3>
+        <button type="button" id="close-more-sheet" class="icon-btn" aria-label="Close">
           <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
-      <div id="more-sheet-grid" class="more-sheet-grid"></div>
+      <div id="more-sheet-grid" class="more-sheet-grid">
+        <button type="button" class="nav-item-btn" data-view="habits">
+          <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span>Habits Tracker</span>
+        </button>
+        <button type="button" class="nav-item-btn" data-view="styleStudio">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span>Style Studio</span>
+        </button>
+        <button type="button" class="nav-item-btn" data-view="analytics">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Analytics</span>
+        </button>
+        <button type="button" class="nav-item-btn" data-view="settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- General Modal Backdrop (TRUE CENTERED FLOATING OVERLAY) -->
+  <!-- Master Luxury Centered Modal Container -->
   <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div id="modal-dialog" class="modal-dialog glass-card">
       <div class="modal-header">
         <h3 id="modal-title">Modal</h3>
-        <button type="button" id="modal-close-btn" class="icon-btn" aria-label="Close modal">
+        <button type="button" id="modal-close-btn" class="icon-btn" aria-label="Close">
           <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
@@ -167,45 +178,11 @@
     </div>
   </div>
 
-  <!-- Time Picker Modal (TRUE CENTERED FLOATING OVERLAY) -->
-  <div id="timepicker-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="timepicker-title">
-    <div id="timepicker-dialog" class="timepicker-dialog glass-card">
-      <div class="modal-header">
-        <h3 id="timepicker-title">Select Time</h3>
-        <button type="button" id="timepicker-close-btn" class="icon-btn" aria-label="Close">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
-      <div class="timepicker-readout" id="timepicker-readout" style="text-align:center;font-size:3.2rem;font-weight:700;font-family:var(--font-serif);color:var(--accent-primary);margin:0.5rem 0;">09:00</div>
-      <div class="chip-group" id="timepicker-presets" style="justify-content:center;margin-bottom:0.75rem;"></div>
-      <div class="timepicker-selector-wrap">
-        <div class="form-label">Hour</div>
-        <div id="timepicker-hours-grid" class="chip-group" style="max-height:100px;overflow-y:auto;margin-bottom:0.6rem;"></div>
-        <div class="form-label">Minute</div>
-        <div id="timepicker-mins-grid" class="chip-group"></div>
-      </div>
-      <div class="modal-footer" style="margin-top:1rem;">
-        <button type="button" id="timepicker-cancel-btn" class="btn btn-ghost">Cancel</button>
-        <button type="button" id="timepicker-confirm-btn" class="btn btn-primary">Set Time</button>
-      </div>
-    </div>
-  </div>
-
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Core App Scripts -->
+  <!-- Scripts -->
   <script defer src="./js/storage.js"></script>
-  <script defer src="./js/nativeBridge.js"></script>
-  <script defer src="./js/sync.js"></script>
-  <script defer src="./js/notification.js"></script>
-  <script defer src="./js/navigation.js"></script>
-  <script defer src="./js/timetable.js"></script>
-  <script defer src="./js/study.js"></script>
   <script defer src="./js/fitness.js"></script>
-  <script defer src="./js/habits.js"></script>
-  <script defer src="./js/stylestudio.js"></script>
-  <script defer src="./js/analytics.js"></script>
-  <script defer src="./js/settings.js"></script>
   <script defer src="./js/app.js"></script>
 </body>
 </html>
