@@ -9,8 +9,10 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.widget.RemoteViews;
@@ -50,6 +52,11 @@ public class NexoraWidgetHelper {
             .putInt("screenMins", data.optInt("screenMins", 0))
             .putString("fitnessLabel", data.optString("fitnessLabel", "Move Today"))
             .putInt("fitnessMins7d", data.optInt("fitnessMins7d", 0))
+            .putBoolean("themeWidgets", data.optBoolean("themeWidgets", true))
+            .putString("themeAccent", data.optString("themeAccent", "#D4C4A8"))
+            .putString("themeSecondary", data.optString("themeSecondary", "#55A88B"))
+            .putString("themeBg", data.optString("themeBg", "#101218"))
+            .putString("themeConcept", data.optString("themeConcept", "none"))
             .apply();
     }
 
@@ -123,6 +130,13 @@ public class NexoraWidgetHelper {
         return PendingIntent.getActivity(ctx, reqCode, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    private static int parseColorSafe(String hex, int fallback) {
+        try {
+            if (hex != null && !hex.isEmpty()) return Color.parseColor(hex);
+        } catch (Exception ignored) {}
+        return fallback;
+    }
+
     private static Bitmap renderWidgetBitmap(int type, SharedPreferences sp, int w, int h) {
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
@@ -130,11 +144,39 @@ public class NexoraWidgetHelper {
         float s = Math.max(0.65f, Math.min(2.1f, Math.min(w / 380f, h / 210f)));
         float pad = 22f * s;
 
-        int gold = Color.parseColor("#D4C4A8");
-        int sage = Color.parseColor("#55A88B");
+        boolean useTheme = sp.getBoolean("themeWidgets", true);
+        int gold = useTheme ? parseColorSafe(sp.getString("themeAccent", "#D4C4A8"), Color.parseColor("#D4C4A8")) : Color.parseColor("#D4C4A8");
+        int sage = useTheme ? parseColorSafe(sp.getString("themeSecondary", "#55A88B"), Color.parseColor("#55A88B")) : Color.parseColor("#55A88B");
+        int bgCol = useTheme ? parseColorSafe(sp.getString("themeBg", "#101218"), Color.parseColor("#101218")) : Color.parseColor("#101218");
+        String concept = useTheme ? sp.getString("themeConcept", "none") : "none";
+
         int cream = Color.parseColor("#F2F2F2");
         int muted = Color.parseColor("#A89F91");
         int track = Color.argb(46, 255, 255, 255);
+
+        // Draw themed rounded card background + border inside widget
+        float corner = 26f * s;
+        RectF cardRect = new RectF(2f, 2f, w - 2f, h - 2f);
+        Paint cardBgP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        cardBgP.setShader(new LinearGradient(0, 0, w, h, bgCol, Color.argb(242, 8, 9, 12), Shader.TileMode.CLAMP));
+        c.drawRoundRect(cardRect, corner, corner, cardBgP);
+
+        Paint borderP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        borderP.setStyle(Paint.Style.STROKE);
+        borderP.setStrokeWidth(Math.max(2f, 2.2f * s));
+        borderP.setColor(Color.argb(120, Color.red(gold), Color.green(gold), Color.blue(gold)));
+        c.drawRoundRect(cardRect, corner, corner, borderP);
+
+        if ("f1-pitwall".equals(concept)) {
+            Paint stripe = new Paint(Paint.ANTI_ALIAS_FLAG);
+            stripe.setColor(gold);
+            c.drawRoundRect(new RectF(pad, 2f, pad + 56f * s, 8f * s), 4f, 4f, stripe);
+        } else if ("tron-grid".equals(concept)) {
+            Paint gridP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            gridP.setColor(Color.argb(40, Color.red(gold), Color.green(gold), Color.blue(gold)));
+            gridP.setStrokeWidth(1.5f);
+            c.drawLine(0, h * 0.82f, w, h * 0.82f, gridP);
+        }
 
         Paint titleP = new Paint(Paint.ANTI_ALIAS_FLAG);
         titleP.setColor(gold);
@@ -249,7 +291,7 @@ public class NexoraWidgetHelper {
         } else if (type == TYPE_FITNESS) {
             c.drawText("FITNESS & RECOVERY", pad, topY, titleP);
             c.drawText(fitnessLabel, pad, h * 0.48f, bodyP);
-            c.drawText("7d movement: " + fitMins + " mins", pad, h * 0.66f, subP);
+            c.drawText("7d activity: " + fitMins + " mins", pad, h * 0.66f, subP);
             drawBar(c, pad, h * 0.76f, w - pad * 2, 11f * s, Math.min(100, fitMins), sage, track);
         } else if (type == TYPE_GAUGE) {
             c.drawText("7-DAY STUDY MOMENTUM", pad, topY, titleP);
@@ -329,4 +371,4 @@ public class NexoraWidgetHelper {
         if (s == null) return "";
         return s.length() <= max ? s : s.substring(0, Math.max(1, max - 1)) + "…";
     }
-                }
+}
