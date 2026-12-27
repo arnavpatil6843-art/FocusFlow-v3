@@ -1,11 +1,12 @@
 /* ==========================================================================
-   NEXORA LUXURY OBSIDIAN & CHAMPAGNE DESIGN SYSTEM (V6.0)
+   NEXORA LUXURY OBSIDIAN & CHAMPAGNE DESIGN SYSTEM (V6.1)
    ========================================================================== */
 
 :root {
   --accent-primary: #D4C4A8;     /* Champagne Gold */
   --accent-secondary: #55A88B;   /* Mint Jade */
   --accent-tertiary: #8CE0C1;    /* Vibrant Mint */
+  --gold: var(--accent-primary);
 
   --primary-rgb: 212, 196, 168;
   --secondary-rgb: 85, 168, 139;
@@ -96,6 +97,17 @@ body {
   -webkit-font-smoothing: antialiased; position: relative;
 }
 
+.hidden:not(.sheet-backdrop):not(.modal-backdrop) {
+  display: none !important;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 /* Dynamic Ambient Glow */
 .ambient-lighting-engine {
   position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0;
@@ -109,7 +121,7 @@ body {
 /* Strict Dashboard Isolation */
 .dashboard-view { display: none !important; }
 .dashboard-view.active {
-  display: flex !important; flex-direction: column !important;
+  display: flex !important; flex-direction: column !important; gap: 1rem;
   animation: viewFadeIn 0.24s var(--spring-easing) forwards;
 }
 @keyframes viewFadeIn {
@@ -160,7 +172,7 @@ body {
 
 .main-column {
   flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1rem;
-  padding-bottom: 7.5rem; /* Critical: prevents bottom nav overlap */
+  padding-bottom: 7.5rem;
 }
 
 .app-header {
@@ -176,7 +188,7 @@ body {
   width: 42px; height: 42px; border-radius: 50%;
   background: linear-gradient(135deg, var(--accent-secondary), var(--accent-primary));
   color: #0A0A0C; font-weight: 800; font-size: 1.15rem;
-  display: flex; align-items: center; justify-content: center;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   box-shadow: 0 4px 16px rgba(var(--secondary-rgb), 0.35);
 }
 
@@ -280,7 +292,7 @@ body {
 }
 
 /* ==========================================================================
-   TRUE LUXURY MODAL & CLEAN FORM INPUT SYSTEM (FIXES DUPLICATE INPUTS)
+   LUXURY MODAL, FORM INPUTS & GLASS PICKER SYSTEM
    ========================================================================== */
 
 .modal-backdrop {
@@ -296,7 +308,8 @@ body {
   opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
 }
 
-.modal-dialog {
+.modal-dialog,
+.ff-glass-picker-dialog {
   width: 95vw !important; max-width: 480px !important; max-height: 88vh !important;
   margin: auto !important; display: flex !important; flex-direction: column !important;
   background: var(--glass-bg-strong) !important; border: 1px solid var(--glass-border) !important;
@@ -326,7 +339,6 @@ body {
   border-top: 1px solid var(--surface-border); flex-shrink: 0;
 }
 
-/* Luxury Form Elements */
 .form-group { display: flex; flex-direction: column; gap: 0.45rem; }
 .form-label {
   font-size: 0.78rem; font-weight: 700; color: var(--taupe);
@@ -343,7 +355,42 @@ body {
   border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.22);
 }
 
-/* Elegant Segmented Pill Selectors (Eliminates Duplicate Inputs) */
+/* Glass Picker Upgrader Styles (used by storage.js) */
+.ff-native-hidden { display: none !important; }
+.ff-picker-trigger {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  padding: 0.82rem 1.05rem; border-radius: var(--radius-sm);
+  background: var(--surface-input); border: 1px solid var(--surface-border);
+  color: var(--ink); font-size: 0.92rem; font-family: inherit; font-weight: 600;
+  cursor: pointer; transition: all 0.18s ease; text-align: left;
+}
+.ff-picker-trigger:hover { border-color: var(--accent-primary); }
+.ff-picker-chevron { display: inline-flex; color: var(--accent-primary); }
+.ff-select-options { display: flex; flex-direction: column; gap: 0.45rem; }
+.ff-select-opt {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; padding: 0.85rem 1rem; border-radius: var(--radius-sm);
+  background: var(--surface-sub); border: 1px solid var(--surface-border);
+  color: var(--ink); font-size: 0.92rem; font-weight: 600; cursor: pointer;
+}
+.ff-select-opt.active {
+  background: rgba(var(--primary-rgb), 0.16); border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+.ff-cal-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.35rem;
+}
+.ff-cal-head {
+  text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--taupe); padding: 0.3rem 0;
+}
+.ff-cal-day {
+  padding: 0.55rem 0; border-radius: var(--radius-sm); border: 1px solid transparent;
+  background: var(--surface-sub); color: var(--ink); font-weight: 600; cursor: pointer;
+}
+.ff-cal-day.today { border-color: var(--accent-secondary); color: var(--accent-tertiary); }
+.ff-cal-day.selected { background: var(--accent-primary); color: #0A0A0C; font-weight: 800; }
+
+/* Segmented Pill Selectors */
 .segmented-pill-row {
   display: flex; align-items: center; background: var(--surface-input);
   border: 1px solid var(--surface-border); border-radius: var(--radius-pill);
@@ -367,6 +414,7 @@ body {
   transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 .btn:active { transform: scale(0.96); }
+.btn-sm { padding: 0.42rem 0.85rem; min-height: 34px; font-size: 0.78rem; }
 
 .btn-primary {
   background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 140%);
@@ -379,33 +427,57 @@ body {
 }
 .btn-ghost:hover { background: var(--surface-sub-hover); }
 
+.btn-danger {
+  background: rgba(251, 113, 133, 0.16); color: var(--danger);
+  border-color: rgba(251, 113, 133, 0.38);
+}
+
+/* Toast Notifications */
+.toast-container {
+  position: fixed; bottom: calc(5.5rem + env(safe-area-inset-bottom)); left: 50%;
+  transform: translateX(-50%); z-index: 100000; display: flex; flex-direction: column;
+  gap: 0.5rem; pointer-events: none; align-items: center; width: max-content; max-width: 90vw;
+}
+.toast {
+  padding: 0.72rem 1.25rem; border-radius: var(--radius-pill);
+  background: var(--glass-bg-strong); border: 1px solid var(--accent-primary);
+  color: var(--ink); font-size: 0.84rem; font-weight: 700;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+  animation: viewFadeIn 0.2s ease forwards;
+}
+
 /* ==========================================================================
    AESTHETIC HOME BENTO & CANVAS CUSTOMIZER
    ========================================================================== */
 
 .home-section-header {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem;
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.45rem; gap: 0.75rem; flex-wrap: wrap;
 }
 .home-section-title {
   font-family: var(--font-serif); font-size: 2.1rem; font-weight: 700; margin: 0; color: var(--ink);
 }
 
-/* Aesthetic Canvas Customizer Floating Pill */
+/* Aesthetic Compact Customization Pill */
 .btn-canvas-customize {
-  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.45rem 1rem;
-  border-radius: var(--radius-pill); background: var(--surface-sub); border: 1px solid var(--surface-border);
-  color: var(--accent-primary); font-size: 0.82rem; font-weight: 700; cursor: pointer;
-  transition: all 0.18s ease;
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.42rem 0.9rem;
+  border-radius: var(--radius-pill); background: rgba(var(--primary-rgb), 0.1);
+  border: 1px solid rgba(var(--primary-rgb), 0.28);
+  color: var(--accent-primary); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em;
+  cursor: pointer; transition: all 0.18s ease;
 }
 .btn-canvas-customize:hover {
-  background: var(--surface-sub-hover); border-color: var(--accent-primary);
+  background: rgba(var(--primary-rgb), 0.18); border-color: var(--accent-primary);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
-.btn-canvas-customize svg { width: 16px; height: 16px; stroke: var(--accent-primary); fill: none; stroke-width: 2.2; }
+.btn-canvas-customize.is-editing {
+  background: var(--accent-primary); color: #0A0A0C; border-color: var(--accent-primary);
+  box-shadow: 0 4px 18px rgba(var(--primary-rgb), 0.4);
+}
+.btn-canvas-customize svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.2; }
 
 /* Bento Layout */
 .home-bento-grid {
-  display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem;
 }
 
 .bento-card {
@@ -416,24 +488,27 @@ body {
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
 .bento-card:hover { border-color: rgba(var(--primary-rgb), 0.35); }
+.active-canvas-edit .bento-card:not(.bento-add-widget-card) {
+  border-style: dashed; border-color: rgba(var(--primary-rgb), 0.45);
+}
 
 /* Bento Sizes */
 .bento-span-12 { grid-column: span 12; }
 .bento-span-8 { grid-column: span 8; }
-.bento-span-4 { grid-column: span 4; }
 .bento-span-6 { grid-column: span 6; }
+.bento-span-4 { grid-column: span 4; }
 
 /* Focus Hero Dial Card */
 .focus-hero-inner {
-  display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap;
+  display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap;
 }
 .hero-dial-wrap {
-  display: flex; align-items: center; gap: 1.25rem;
+  display: flex; align-items: center; gap: 1.1rem;
 }
-.hero-dial-svg { width: 94px; height: 94px; transform: rotate(-90deg); }
+.hero-dial-svg { width: 88px; height: 88px; transform: rotate(-90deg); flex-shrink: 0; }
 .hero-dial-track { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 8; }
 .hero-dial-bar { fill: none; stroke: var(--accent-primary); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.8s ease; }
-.hero-dial-val { font-family: var(--font-serif); font-size: 2rem; font-weight: 700; color: var(--ink); }
+.hero-dial-val { font-family: var(--font-serif); font-size: 1.95rem; font-weight: 700; color: var(--ink); line-height: 1.1; }
 
 /* Quick Action Bento Dock */
 .bento-action-dock {
@@ -441,45 +516,175 @@ body {
 }
 .dock-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem;
-  padding: 0.75rem 0.5rem; border-radius: var(--radius-md); border: 1px solid var(--surface-border);
+  padding: 0.72rem 0.4rem; border-radius: var(--radius-md); border: 1px solid var(--surface-border);
   background: var(--surface-sub); color: var(--ink); font-size: 0.74rem; font-weight: 700; cursor: pointer;
   transition: all 0.18s ease;
 }
-.dock-btn svg { width: 20px; height: 20px; stroke: var(--accent-primary); fill: none; stroke-width: 2.2; }
+.dock-btn svg { width: 19px; height: 19px; stroke: var(--accent-primary); fill: none; stroke-width: 2.2; }
 .dock-btn:hover { background: var(--surface-sub-hover); border-color: var(--accent-primary); transform: translateY(-2px); }
 
-/* Widget In-Card Micro Resize Pills */
+/* Widget In-Card Micro Resize & Edit Controls */
 .widget-micro-bar {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.85rem; flex-wrap: wrap;
 }
 .widget-label-badge {
   font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--taupe);
 }
-.widget-size-toggles {
-  display: none; /* Shown when customization mode is active */
-  align-items: center; gap: 0.3rem; background: var(--surface-input); padding: 0.2rem 0.4rem; border-radius: var(--radius-pill);
+.widget-edit-controls {
+  display: none; align-items: center; gap: 0.35rem; flex-wrap: wrap;
 }
-.active-canvas-edit .widget-size-toggles { display: flex !important; }
+.active-canvas-edit .widget-edit-controls { display: flex !important; }
+
+.widget-size-toggles {
+  display: flex; align-items: center; gap: 0.2rem; background: var(--surface-input);
+  padding: 0.2rem 0.3rem; border-radius: var(--radius-pill); border: 1px solid var(--surface-border);
+}
 .size-toggle-pill {
   border: none; background: transparent; color: var(--ink-muted); font-size: 0.68rem; font-weight: 700;
-  padding: 0.2rem 0.45rem; border-radius: 999px; cursor: pointer;
+  padding: 0.22rem 0.46rem; border-radius: 999px; cursor: pointer;
 }
 .size-toggle-pill.active { background: var(--accent-primary); color: #0A0A0C; }
 
+.widget-ctrl-btn {
+  width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--surface-border);
+  background: var(--surface-input); color: var(--ink-soft); font-size: 0.82rem; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.widget-ctrl-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+.widget-ctrl-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+/* Add Widget Card (Last Widget - Visible ONLY During Editing) */
+.bento-add-widget-card {
+  display: none !important;
+  border: 1.5px dashed rgba(var(--primary-rgb), 0.45);
+  background: rgba(var(--primary-rgb), 0.05);
+  min-height: 150px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  gap: 0.45rem;
+  color: var(--ink);
+}
+.home-bento-grid.active-canvas-edit .bento-add-widget-card {
+  display: flex !important;
+}
+.bento-add-widget-card:hover {
+  background: rgba(var(--primary-rgb), 0.12);
+  border-color: var(--accent-primary);
+  transform: translateY(-2px);
+}
+.add-widget-plus {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(var(--primary-rgb), 0.16); border: 1px solid rgba(var(--primary-rgb), 0.4);
+  color: var(--accent-primary); display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; font-weight: 700; line-height: 1;
+}
+.add-widget-title { font-weight: 700; font-size: 0.95rem; color: var(--accent-primary); }
+.add-widget-sub { font-size: 0.76rem; color: var(--taupe); }
+
 /* Timeline Tasks List */
 .tt-item-card {
-  display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1.05rem;
-  border-radius: var(--radius-md); background: var(--surface-sub); border: 1px solid var(--surface-border);
-  margin-bottom: 0.65rem; transition: all 0.18s ease;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding: 0.85rem 1.05rem; border-radius: var(--radius-md); background: var(--surface-sub);
+  border: 1px solid var(--surface-border); margin-bottom: 0.65rem; transition: all 0.18s ease;
 }
+.tt-item-card:last-child { margin-bottom: 0; }
 .tt-item-card:hover { border-color: var(--accent-primary); }
-.tt-item-left { display: flex; align-items: center; gap: 0.85rem; }
+.tt-item-left { display: flex; align-items: center; gap: 0.85rem; min-width: 0; flex: 1; }
 .tt-check-circle {
   width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent-primary);
-  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  background: transparent; padding: 0;
 }
+.tt-check-circle svg { display: none; stroke: #0A0A0C; fill: none; stroke-width: 2.8; width: 13px; height: 13px; }
 .tt-check-circle.checked { background: var(--accent-primary); }
-.tt-check-circle.checked svg { display: block; stroke: #0A0A0C; width: 14px; height: 14px; }
+.tt-check-circle.checked svg { display: block; }
+
+/* ==========================================================================
+   STUDY TIMER, HABITS, STYLE STUDIO, ANALYTICS & SETTINGS DASHBOARDS
+   ========================================================================== */
+
+.dash-grid-2 {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;
+}
+.dash-grid-4 {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem;
+}
+
+.study-clock-wrap {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 1.5rem 1rem; text-align: center; gap: 1rem;
+}
+.study-ring-box {
+  position: relative; width: 210px; height: 210px; display: flex; align-items: center; justify-content: center;
+}
+.study-ring-box svg { width: 210px; height: 210px; transform: rotate(-90deg); }
+.study-ring-time {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.study-ring-digits {
+  font-family: 'JetBrains Mono', monospace; font-size: 2.45rem; font-weight: 700; color: var(--ink);
+}
+
+.tag-chip-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-pill); background: var(--surface-sub); border: 1px solid var(--surface-border);
+  font-size: 0.78rem; font-weight: 600; color: var(--ink-soft);
+}
+.tag-chip button {
+  background: transparent; border: none; color: var(--danger); cursor: pointer; font-weight: 800; padding: 0;
+}
+
+.toggle-switch {
+  position: relative; width: 46px; height: 26px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid var(--surface-border);
+  cursor: pointer; transition: all 0.2s ease; flex-shrink: 0;
+}
+.toggle-switch::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+  border-radius: 50%; background: var(--ink); transition: transform 0.2s ease;
+}
+.toggle-switch.on { background: var(--accent-secondary); border-color: var(--accent-tertiary); }
+.toggle-switch.on::after { transform: translateX(20px); background: #0A0A0C; }
+
+.wardrobe-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 0.9rem;
+}
+.wardrobe-card {
+  background: var(--surface-sub); border: 1px solid var(--surface-border); border-radius: var(--radius-md);
+  overflow: hidden; display: flex; flex-direction: column;
+}
+.wardrobe-thumb {
+  height: 120px; display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.04); position: relative;
+}
+.wardrobe-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.analytics-bars {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; align-items: end;
+  height: 150px; padding-top: 1rem;
+}
+.analytics-bar-col {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 0.35rem;
+}
+.analytics-bar-fill {
+  width: 100%; max-width: 28px; border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(180deg, var(--accent-primary), var(--accent-secondary));
+  min-height: 6px; transition: height 0.4s ease;
+}
+
+.theme-swatch-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem;
+}
+.theme-swatch-btn {
+  display: flex; align-items: center; gap: 0.7rem; padding: 0.85rem; border-radius: var(--radius-md);
+  background: var(--surface-sub); border: 1px solid var(--surface-border);
+  color: var(--ink); font-weight: 700; font-size: 0.85rem; cursor: pointer; text-align: left;
+}
+.theme-swatch-btn.active { border-color: var(--accent-primary); background: rgba(var(--primary-rgb), 0.14); }
+.theme-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
 
 /* ==========================================================================
    FITNESS SUITE: WORKOUT LIST, VIEWS & ACCOUNTABILITY ENGINE
@@ -489,7 +694,7 @@ body {
   background: linear-gradient(135deg, rgba(85, 168, 139, 0.18) 0%, rgba(14, 22, 19, 0.95) 100%), var(--glass-bg);
   border: 1px solid rgba(var(--secondary-rgb), 0.45); border-radius: var(--radius-lg);
   padding: 1.4rem; display: flex; align-items: center; justify-content: space-between;
-  gap: 1.25rem; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55); margin-bottom: 1rem;
+  gap: 1.25rem; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55); margin-bottom: 0.25rem;
 }
 .accountability-badge {
   display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.85rem;
@@ -503,11 +708,10 @@ body {
 }
 .accountability-card p { margin: 0; font-size: 0.88rem; color: var(--ink-soft); }
 
-/* Time Horizon Selector (Date, Weeks, Months) */
 .horizon-control {
   display: flex; align-items: center; background: var(--surface-sub);
   border: 1px solid var(--surface-border); border-radius: var(--radius-pill);
-  padding: 0.3rem; gap: 0.35rem; margin-bottom: 1rem;
+  padding: 0.3rem; gap: 0.35rem; margin-bottom: 0.25rem;
 }
 .horizon-btn {
   flex: 1; padding: 0.65rem 1rem; border: none; background: transparent;
@@ -519,7 +723,6 @@ body {
   box-shadow: 0 4px 14px rgba(var(--primary-rgb), 0.35);
 }
 
-/* Workout Routine Cards */
 .workout-item {
   background: var(--surface-sub); border: 1px solid var(--surface-border);
   border-radius: var(--radius-md); padding: 1.15rem 1.3rem; display: flex;
@@ -553,7 +756,11 @@ body {
   .desktop-nav { display: none; }
   .mobile-nav { display: flex; }
   .app-shell { padding: 0.65rem; }
-  .home-bento-grid { grid-template-columns: 1fr; }
-  .bento-span-12, .bento-span-8, .bento-span-4, .bento-span-6 { grid-column: span 1; }
+  .home-bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+  .bento-span-12, .bento-span-8 { grid-column: span 2; }
+  .bento-span-6, .bento-span-4 { grid-column: span 1; }
+  .dash-grid-2 { grid-template-columns: 1fr; }
+  .dash-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .accountability-card { flex-direction: column; align-items: flex-start; }
+  .bento-action-dock { grid-template-columns: repeat(2, 1fr); }
 }
