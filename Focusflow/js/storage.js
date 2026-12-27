@@ -75,7 +75,6 @@
     edit: svgWrap('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>', 15)
   };
 
-  // --- INDEXEDDB MEDIA STORAGE ---
   let dbPromise = null;
   function openMediaDB() {
     if (dbPromise) return dbPromise;
@@ -286,10 +285,7 @@
       btn.type = 'button';
       btn.className = 'toast-action-btn';
       btn.textContent = action.label;
-      btn.addEventListener('click', () => {
-        action.onClick();
-        el.remove();
-      });
+      btn.addEventListener('click', () => { action.onClick(); el.remove(); });
       el.appendChild(btn);
     }
     container.appendChild(el);
@@ -432,7 +428,6 @@
     bd.classList.remove('hidden');
   }
 
-  // AESTHETIC NEXORA GLASS TIME WHEEL PICKER (Zero typing, zero native Android clock popup)
   function openTimePicker(timeInp, triggerBtn, onSelect = null) {
     const bd = ensureGlassPickerBackdrop();
     const titleEl = bd.querySelector('#ff-gp-title');
@@ -551,7 +546,6 @@
     bd.classList.remove('hidden');
   }
 
-  // AUTOMATIC UPGRADER: Converts <select>, <input type="date">, and <input type="time"> into Nexora glass pickers
   function upgradeAllControls() {
     document.querySelectorAll('select:not([data-ff-upgraded]), input[type="date"]:not([data-ff-upgraded]), input[type="time"]:not([data-ff-upgraded])').forEach((el) => {
       if (el.closest('#ff-glass-picker-backdrop') || !el.parentNode) return;
@@ -609,34 +603,29 @@
   function createDefaultState() {
     const today = todayStr();
     return {
-      appVersion: '4.0.0',
+      appVersion: '4.1.0',
       setupCompleted: false,
       lastSavedAt: new Date().toISOString(),
       profile: {
         name: 'Friend',
         primaryFocus: 'Deep Study & Balanced Habits',
         appAlias: 'NEXORA',
-        headerPersona: 'greeting', // 'greeting' | 'clock' | 'exam' | 'alignment'
+        headerPersona: 'greeting',
         headerMantra: '',
-        examGoal: {
-          name: 'JEE 2028',
-          targetDate: addDays(today, 365),
-          totalChapters: 90,
-          completedChapters: 12
-        }
+        examGoal: { name: 'JEE 2028', targetDate: addDays(today, 365), totalChapters: 90, completedChapters: 12 }
       },
       homeLayout: {
         mode: 'manual',
         widgets: [
           { id: 'w_briefing', type: 'briefing', title: 'Daily Briefing', size: 'full', visible: true, config: {} },
-          { id: 'w_focus_hub', type: 'focus_hub', title: 'Daily Focus Hub', size: 'wide', visible: true, config: {} },
-          { id: 'w_score', type: 'daily_score', title: 'Daily Progress Score', size: 'small', visible: true, config: {} },
+          { id: 'w_score', type: 'daily_score', title: 'Daily Progress Score', size: 'full', visible: true, config: {} },
+          { id: 'w_focus_hub', type: 'focus_hub', title: 'Daily Focus Hub', size: 'full', visible: true, config: {} },
           { id: 'w_exam', type: 'exam_goal', title: 'Exam Goal', size: 'small', visible: true, config: {} },
-          { id: 'w_tt_today', type: 'timetable', title: "Today's Timetable", size: 'wide', visible: true, config: { filter: 'today' } },
           { id: 'w_study', type: 'study', title: 'Study Dial', size: 'small', visible: true, config: {} },
+          { id: 'w_tt_today', type: 'timetable', title: "Today's Timetable", size: 'full', visible: true, config: { filter: 'today' } },
           { id: 'w_fitness', type: 'fitness', title: 'Fitness & Recovery', size: 'small', visible: true, config: {} },
-          { id: 'w_habits', type: 'habits', title: 'Habit Rhythm', size: 'medium', visible: true, config: {} },
-          { id: 'w_screentime', type: 'screentime', title: 'Screen Time & Shield', size: 'small', visible: true, config: {} }
+          { id: 'w_habits', type: 'habits', title: 'Habit Rhythm', size: 'small', visible: true, config: {} },
+          { id: 'w_screentime', type: 'screentime', title: 'Screen Time & Shield', size: 'full', visible: true, config: {} }
         ]
       },
       navigation: { mobileShortcuts: ['home', 'timetable', 'study', 'fitness'] },
@@ -649,53 +638,41 @@
         timer: { status: 'idle', phase: 'study', remainingSeconds: 3000, endTimestamp: null, linkedTaskId: null },
         sessions: [],
         distraction: {
-          appBlockingEnabled: false,
-          websiteBlockingEnabled: false,
-          strictExit: false,
-          autoShieldOnSchedule: false,
-          blockedApps: [],
-          blockedWebsites: ['instagram.com', 'reddit.com'],
-          warningMessage: 'Stay aligned with your focus session.'
+          appBlockingEnabled: false, websiteBlockingEnabled: false, strictExit: false, autoShieldOnSchedule: false,
+          blockedApps: [], blockedWebsites: ['instagram.com', 'reddit.com'], warningMessage: 'Stay aligned with your focus session.'
         }
       },
       fitness: {
         restDaysPerWeek: [0],
         freezeTokens: 1,
         streak: 0,
+        bodyWeights: [],
         plans: [
           {
-            id: 'plan_push',
-            name: 'Push Hypertrophy',
-            focus: 'Chest • Shoulders • Triceps',
-            duration: '50m',
+            id: 'plan_push', name: 'Push Hypertrophy', focus: 'Chest • Shoulders • Triceps', duration: '50m',
             exercises: [
               { id: 'ex_1', name: 'Bench Press', muscle: 'Chest', sets: 4, reps: 8, weight: 50, restSec: 90 },
               { id: 'ex_2', name: 'Incline DB Press', muscle: 'Chest', sets: 3, reps: 10, weight: 18, restSec: 75 },
               { id: 'ex_3', name: 'Lateral Raises', muscle: 'Shoulders', sets: 4, reps: 15, weight: 8, restSec: 60 },
-              { id: 'ex_4', name: 'Tricep Rope Pushdown', muscle: 'Arms', sets: 3, reps: 12, weight: 20, restSec: 60 }
+              { id: 'ex_4', name: 'Tricep Rope Pushdown', muscle: 'Triceps', sets: 3, reps: 12, weight: 20, restSec: 60 }
             ]
           },
           {
-            id: 'plan_pull',
-            name: 'Pull & Back Density',
-            focus: 'Back • Biceps • Rear Delts',
-            duration: '50m',
+            id: 'plan_pull', name: 'Pull & Back Density', focus: 'Back • Biceps • Forearms', duration: '50m',
             exercises: [
-              { id: 'ex_5', name: 'Deadlift', muscle: 'Back', sets: 3, reps: 5, weight: 80, restSec: 120 },
-              { id: 'ex_6', name: 'Lat Pulldown', muscle: 'Back', sets: 4, reps: 10, weight: 45, restSec: 75 },
-              { id: 'ex_7', name: 'Barbell Row', muscle: 'Back', sets: 3, reps: 10, weight: 40, restSec: 75 },
-              { id: 'ex_8', name: 'Hammer Curls', muscle: 'Arms', sets: 3, reps: 12, weight: 12, restSec: 60 }
+              { id: 'ex_5', name: 'One-Arm DB Row', muscle: 'Back', sets: 3, reps: 10, weight: 24, restSec: 75 },
+              { id: 'ex_6', name: 'Bent-Over DB Row', muscle: 'Back', sets: 3, reps: 10, weight: 18, restSec: 75 },
+              { id: 'ex_7', name: 'Hammer Curl', muscle: 'Biceps', sets: 3, reps: 12, weight: 12, restSec: 60 },
+              { id: 'ex_8', name: 'Seated Wrist Curl', muscle: 'Arms', sets: 3, reps: 15, weight: 10, restSec: 45 }
             ]
           },
           {
-            id: 'plan_legs',
-            name: 'Legs & Core Ignition',
-            focus: 'Quads • Hamstrings • Core',
-            duration: '55m',
+            id: 'plan_legs', name: 'Legs & Core Ignition', focus: 'Legs • Abs & Core', duration: '55m',
             exercises: [
               { id: 'ex_9', name: 'Barbell Squat', muscle: 'Legs', sets: 4, reps: 8, weight: 60, restSec: 120 },
               { id: 'ex_10', name: 'Romanian Deadlift', muscle: 'Legs', sets: 3, reps: 10, weight: 50, restSec: 90 },
-              { id: 'ex_11', name: 'Hanging Leg Raises', muscle: 'Core', sets: 3, reps: 15, weight: 0, restSec: 60 }
+              { id: 'ex_11', name: 'Leg Raise', muscle: 'Abs', sets: 3, reps: 15, weight: 0, restSec: 60 },
+              { id: 'ex_12', name: 'Plank Hold', muscle: 'Abs', sets: 3, reps: 60, weight: 0, restSec: 45 }
             ]
           }
         ],
@@ -711,19 +688,15 @@
         ]
       },
       styleStudio: {
-        items: [],
-        outfits: [],
-        weeklyPlan: {},
-        geminiApiKey: '',
-        weatherCity: 'New Delhi',
-        weatherCoords: { lat: 28.6139, lon: 77.2090 },
-        cachedWeather: null
+        items: [], outfits: [], weeklyPlan: {}, geminiApiKey: '',
+        weatherCity: 'New Delhi', weatherCoords: { lat: 28.6139, lon: 77.2090 }, cachedWeather: null
       },
       analytics: { screenTime: { sessionMinutesByDate: {} }, blockedToday: 0 },
       settings: {
         palettePreset: 'obsidian-champagne',
         conceptTheme: 'none',
         layoutPreset: 'nebula-bento',
+        themeWidgets: true,
         glassStyle: 'frosted',
         cornerStyle: 'editorial',
         fontPreset: 'editorial',
@@ -745,12 +718,7 @@
         appLockHash: '',
         userManuallyEnabledLock: false
       },
-      stealth: {
-        pinHash: '',
-        bootHidden: true,
-        autoRelock: true,
-        vaultNotes: []
-      },
+      stealth: { pinHash: '', bootHidden: true, autoRelock: true, vaultNotes: [] },
       diagnostics: { errors: [] }
     };
   }
@@ -847,14 +815,8 @@
   }
 
   FF.Storage = {
-    getState: loadState,
-    saveState,
-    updateState,
-    getBackups,
-    restoreBackup,
-    logError,
-    ANIMATION_META,
-    DEFAULT_ANIMATIONS
+    getState: loadState, saveState, updateState, getBackups, restoreBackup, logError,
+    ANIMATION_META, DEFAULT_ANIMATIONS
   };
 
   document.addEventListener('DOMContentLoaded', initGlassControlUpgrader);
