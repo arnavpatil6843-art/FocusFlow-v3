@@ -145,57 +145,72 @@ public class NexoraWidgetHelper {
         float pad = 22f * s;
 
         boolean useTheme = sp.getBoolean("themeWidgets", true);
-        int gold = useTheme ? parseColorSafe(sp.getString("themeAccent", "#D4C4A8"), Color.parseColor("#D4C4A8")) : Color.parseColor("#D4C4A8");
-        int sage = useTheme ? parseColorSafe(sp.getString("themeSecondary", "#55A88B"), Color.parseColor("#55A88B")) : Color.parseColor("#55A88B");
-        int bgCol = useTheme ? parseColorSafe(sp.getString("themeBg", "#101218"), Color.parseColor("#101218")) : Color.parseColor("#101218");
-        String concept = useTheme ? sp.getString("themeConcept", "none") : "none";
+        int accent = useTheme ? parseColorSafe(sp.getString("themeAccent", "#D4C4A8"), Color.parseColor("#D4C4A8")) : Color.parseColor("#FFFFFF");
+        int secondary = useTheme ? parseColorSafe(sp.getString("themeSecondary", "#55A88B"), Color.parseColor("#55A88B")) : Color.argb(215, 226, 232, 240);
+        int bgCol = parseColorSafe(sp.getString("themeBg", "#101218"), Color.parseColor("#101218"));
+        String concept = useTheme ? sp.getString("themeConcept", "none") : "translucent";
 
-        int cream = Color.parseColor("#F2F2F2");
-        int muted = Color.parseColor("#A89F91");
-        int track = Color.argb(46, 255, 255, 255);
+        int cream = Color.parseColor("#FFFFFF");
+        int muted = useTheme ? Color.parseColor("#B5AEA2") : Color.argb(215, 235, 238, 244);
+        int track = useTheme ? Color.argb(52, 255, 255, 255) : Color.argb(66, 255, 255, 255);
 
-        // Draw themed rounded card background + border inside widget
         float corner = 26f * s;
         RectF cardRect = new RectF(2f, 2f, w - 2f, h - 2f);
         Paint cardBgP = new Paint(Paint.ANTI_ALIAS_FLAG);
-        cardBgP.setShader(new LinearGradient(0, 0, w, h, bgCol, Color.argb(242, 8, 9, 12), Shader.TileMode.CLAMP));
+
+        if (useTheme) {
+            // Active theme card finish
+            int endCol = Color.argb(238, Color.red(bgCol) / 2, Color.green(bgCol) / 2, Color.blue(bgCol) / 2);
+            cardBgP.setShader(new LinearGradient(0, 0, w, h, Color.argb(232, Color.red(bgCol), Color.green(bgCol), Color.blue(bgCol)), endCol, Shader.TileMode.CLAMP));
+        } else {
+            // Translucent frosted glass mode — phone wallpaper clearly shows through!
+            cardBgP.setShader(new LinearGradient(0, 0, 0, h, Color.argb(74, 255, 255, 255), Color.argb(58, 12, 16, 24), Shader.TileMode.CLAMP));
+        }
         c.drawRoundRect(cardRect, corner, corner, cardBgP);
 
         Paint borderP = new Paint(Paint.ANTI_ALIAS_FLAG);
         borderP.setStyle(Paint.Style.STROKE);
-        borderP.setStrokeWidth(Math.max(2f, 2.2f * s));
-        borderP.setColor(Color.argb(120, Color.red(gold), Color.green(gold), Color.blue(gold)));
+        borderP.setStrokeWidth(Math.max(1.6f, 1.8f * s));
+        borderP.setColor(useTheme
+            ? Color.argb(128, Color.red(accent), Color.green(accent), Color.blue(accent))
+            : Color.argb(92, 255, 255, 255));
         c.drawRoundRect(cardRect, corner, corner, borderP);
 
-        if ("f1-pitwall".equals(concept)) {
-            Paint stripe = new Paint(Paint.ANTI_ALIAS_FLAG);
-            stripe.setColor(gold);
-            c.drawRoundRect(new RectF(pad, 2f, pad + 56f * s, 8f * s), 4f, 4f, stripe);
-        } else if ("tron-grid".equals(concept)) {
+        if (useTheme && "f1-pitwall".equals(concept)) {
+            Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+            line.setColor(accent);
+            c.drawRoundRect(new RectF(pad, pad * 0.42f, w - pad, pad * 0.42f + 4f * s), 4f, 4f, line);
+        } else if (useTheme && "tron-grid".equals(concept)) {
             Paint gridP = new Paint(Paint.ANTI_ALIAS_FLAG);
-            gridP.setColor(Color.argb(40, Color.red(gold), Color.green(gold), Color.blue(gold)));
+            gridP.setColor(Color.argb(46, Color.red(accent), Color.green(accent), Color.blue(accent)));
             gridP.setStrokeWidth(1.5f);
-            c.drawLine(0, h * 0.82f, w, h * 0.82f, gridP);
+            c.drawLine(0, h * 0.84f, w, h * 0.84f, gridP);
         }
 
+        int shadowCol = Color.argb(useTheme ? 80 : 135, 0, 0, 0);
+
         Paint titleP = new Paint(Paint.ANTI_ALIAS_FLAG);
-        titleP.setColor(gold);
+        titleP.setColor(accent);
         titleP.setTextSize(17f * s);
         titleP.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        titleP.setShadowLayer(4f, 0f, 1f, shadowCol);
 
         Paint bigP = new Paint(Paint.ANTI_ALIAS_FLAG);
         bigP.setColor(cream);
         bigP.setTextSize(38f * s);
         bigP.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+        bigP.setShadowLayer(6f, 0f, 2f, shadowCol);
 
         Paint subP = new Paint(Paint.ANTI_ALIAS_FLAG);
         subP.setColor(muted);
         subP.setTextSize(16f * s);
+        subP.setShadowLayer(4f, 0f, 1f, shadowCol);
 
         Paint bodyP = new Paint(Paint.ANTI_ALIAS_FLAG);
         bodyP.setColor(cream);
         bodyP.setTextSize(19f * s);
         bodyP.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        bodyP.setShadowLayer(4f, 0f, 1f, shadowCol);
 
         int scoreVal = 0;
         try { scoreVal = Integer.parseInt(sp.getString("score", "0")); } catch (Exception ignored) {}
@@ -216,23 +231,23 @@ public class NexoraWidgetHelper {
         if (type == TYPE_HUB) {
             c.drawText("NEXORA HUB", pad, topY, titleP);
             float r = Math.min((h - pad * 2) * 0.34f, w * 0.14f);
-            drawRing(c, w - pad - r, h * 0.54f, r, scoreVal, gold, track, bigP, s);
+            drawRing(c, w - pad - r, h * 0.54f, r, scoreVal, accent, track, bigP, s);
             float textMaxW = w - pad * 3 - r * 2;
             c.drawText("Study: " + studyLabel, pad, h * 0.44f, bodyP);
-            drawBar(c, pad, h * 0.50f, Math.max(80f, textMaxW), 11f * s, studyPct, gold, track);
+            drawBar(c, pad, h * 0.50f, Math.max(80f, textMaxW), 11f * s, studyPct, accent, track);
             c.drawText("Next: " + ellipsize(nextTitle, Math.max(12, (int)(textMaxW / (10f * s)))), pad, h * 0.75f, bodyP);
             c.drawText((nextTime.isEmpty() ? "" : nextTime + " • ") + "Habits " + habitLabel, pad, h * 0.90f, subP);
         } else if (type == TYPE_SCORE) {
             c.drawText("DAILY SCORE", pad, topY, titleP);
             if (w < h * 1.35f) {
                 float r = Math.min(w, h - pad * 2.4f) * 0.32f;
-                drawRing(c, w * 0.5f, h * 0.55f, r, scoreVal, gold, track, bigP, s);
+                drawRing(c, w * 0.5f, h * 0.55f, r, scoreVal, accent, track, bigP, s);
                 subP.setTextAlign(Paint.Align.CENTER);
                 c.drawText("Study " + studyPct + "% • Habits " + habitPct + "%", w * 0.5f, h - pad * 0.7f, subP);
             } else {
                 float r = Math.min((h - pad * 2.5f) * 0.42f, w * 0.18f);
                 float cx = pad + r + 4f * s;
-                drawRing(c, cx, h * 0.58f, r, scoreVal, gold, track, bigP, s);
+                drawRing(c, cx, h * 0.58f, r, scoreVal, accent, track, bigP, s);
                 float tx = cx + r + 20f * s;
                 c.drawText(scoreVal + " / 100", tx, h * 0.56f, bigP);
                 c.drawText("Study " + studyPct + "%  •  Habits " + habitPct + "%", tx, h * 0.78f, subP);
@@ -241,7 +256,7 @@ public class NexoraWidgetHelper {
             c.drawText("STUDY DIAL", pad, topY, titleP);
             float r = Math.min((h - pad * 2.4f) * 0.40f, w * 0.18f);
             float cx = pad + r + 4f * s;
-            drawRing(c, cx, h * 0.58f, r, studyPct, sage, track, bigP, s);
+            drawRing(c, cx, h * 0.58f, r, studyPct, secondary, track, bigP, s);
             float tx = cx + r + 18f * s;
             if (tx + 90f * s < w) {
                 c.drawText(studyLabel, tx, h * 0.56f, bodyP);
@@ -250,7 +265,7 @@ public class NexoraWidgetHelper {
         } else if (type == TYPE_NEXT_TASK) {
             c.drawText("NEXT TASK", pad, topY, titleP);
             Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
-            bar.setColor(gold);
+            bar.setColor(accent);
             c.drawRoundRect(new RectF(pad, h * 0.38f, pad + 7f * s, h - pad), 4f * s, 4f * s, bar);
             c.drawText(ellipsize(nextTitle, Math.max(14, (int)((w - pad * 3) / (11f * s)))), pad + 18f * s, h * 0.56f, bodyP);
             c.drawText(nextTime.isEmpty() ? "Tap to open Timetable" : "Scheduled: " + nextTime, pad + 18f * s, h * 0.78f, subP);
@@ -267,7 +282,7 @@ public class NexoraWidgetHelper {
                         JSONObject o = arr.getJSONObject(i);
                         float y = pad * 2.1f + i * rowStep + 14f * s;
                         Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
-                        dot.setColor(i == 0 ? gold : sage);
+                        dot.setColor(i == 0 ? accent : secondary);
                         c.drawCircle(pad + 6f * s, y - 6f * s, 5.5f * s, dot);
                         c.drawText(ellipsize(o.optString("title", ""), Math.max(14, (int)((w - 130f * s) / (11f * s)))), pad + 20f * s, y, bodyP);
                         subP.setTextAlign(Paint.Align.RIGHT);
@@ -281,21 +296,21 @@ public class NexoraWidgetHelper {
         } else if (type == TYPE_HABITS) {
             c.drawText("HABIT RHYTHM", pad, topY, titleP);
             c.drawText(habitLabel + " (" + habitPct + "%)", pad, h * 0.44f, bodyP);
-            drawWeekDots(c, sp.getString("weekHabitDotsJson", "[]"), pad, w - pad * 2, h * 0.70f, gold, sage, track, subP, s);
+            drawWeekDots(c, sp.getString("weekHabitDotsJson", "[]"), pad, w - pad * 2, h * 0.70f, accent, secondary, track, subP, s);
         } else if (type == TYPE_SCREEN) {
             c.drawText("SCREEN TIME", pad, topY, titleP);
             c.drawText((screenMins / 60) + "h " + (screenMins % 60) + "m", pad, h * 0.52f, bigP);
             int pct = Math.min(100, Math.round((screenMins * 100f) / 240f));
-            drawBar(c, pad, h * 0.66f, w - pad * 2, 13f * s, pct, gold, track);
+            drawBar(c, pad, h * 0.66f, w - pad * 2, 13f * s, pct, accent, track);
             c.drawText("Tap for Analytics", pad, h - pad * 0.6f, subP);
         } else if (type == TYPE_FITNESS) {
             c.drawText("FITNESS & RECOVERY", pad, topY, titleP);
             c.drawText(fitnessLabel, pad, h * 0.48f, bodyP);
             c.drawText("7d activity: " + fitMins + " mins", pad, h * 0.66f, subP);
-            drawBar(c, pad, h * 0.76f, w - pad * 2, 11f * s, Math.min(100, fitMins), sage, track);
+            drawBar(c, pad, h * 0.76f, w - pad * 2, 11f * s, Math.min(100, fitMins), secondary, track);
         } else if (type == TYPE_GAUGE) {
             c.drawText("7-DAY STUDY MOMENTUM", pad, topY, titleP);
-            drawSparkBars(c, sp.getString("weekStudyPctJson", "[]"), pad, w - pad * 2, h * 0.30f, h - pad * 0.8f, gold, sage, track);
+            drawSparkBars(c, sp.getString("weekStudyPctJson", "[]"), pad, w - pad * 2, h * 0.30f, h - pad * 0.8f, accent, secondary, track);
         }
         return bmp;
     }
