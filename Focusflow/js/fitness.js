@@ -1,79 +1,132 @@
 /**
- * Nexora Pro Workout Tracker & Anti-Miss Accountability Engine
- * - Unified with FF.Storage (nexora_v1_state) for full Backup & Analytics sync
- * - Structured Exercise Templates (Muscle, Sets, Reps, Weight, Rest Seconds)
- * - Live Active Workout Player (Stopwatch, Auto Rest Timer, Set Checkboxes, PR Detection, Volume)
- * - Built-in Searchable Exercise Library
- * - Streak Freeze Tokens, Scheduled Rest Day Protection & 7-Day / 30-Day Adherence Matrices
+ * Nexora Pro Workout Tracker (V7.2)
+ * - White-Circle Anatomical Muscle Illustrations for ANY exercise (library OR custom typed) + optional photo upload
+ * - Fixed 7-Day Split viewport grid (zero horizontal overflow)
+ * - Live Workout Stopwatch, Auto Rest Timer, Set Checkboxes, Exercise Swap, PR Detection, 1RM Calculator, Muscle Radar & Body Weight Log
  */
 
 const NexoraFitness = (function () {
   let activeHorizon = "date"; // 'date' | 'weeks' | 'months'
-  let activeSession = null; // { planId, planName, startedAt, exercises: [{ name, muscle, restSec, sets: [{ weight, reps, done, isPr }] }] }
+  let activeSession = null;
   let workoutElapsedInterval = null;
   let restTimerInterval = null;
   let restRemaining = 0;
-  let restTotal = 0;
+
+  const MUSCLE_GROUPS = ["Chest", "Back", "Shoulders", "Biceps", "Triceps", "Arms", "Legs", "Abs", "Cardio"];
 
   const EXERCISE_LIBRARY = [
     { name: "Bench Press", muscle: "Chest", sets: 4, reps: 8, weight: 50, restSec: 90 },
     { name: "Incline DB Press", muscle: "Chest", sets: 3, reps: 10, weight: 18, restSec: 75 },
     { name: "Cable Flies", muscle: "Chest", sets: 3, reps: 12, weight: 12, restSec: 60 },
+    { name: "Push-Ups", muscle: "Chest", sets: 3, reps: 15, weight: 0, restSec: 60 },
+    { name: "One-Arm DB Row", muscle: "Back", sets: 3, reps: 10, weight: 24, restSec: 75 },
+    { name: "Bent-Over DB Row", muscle: "Back", sets: 3, reps: 10, weight: 18, restSec: 75 },
     { name: "Deadlift", muscle: "Back", sets: 3, reps: 5, weight: 80, restSec: 120 },
     { name: "Pull-Ups", muscle: "Back", sets: 4, reps: 8, weight: 0, restSec: 90 },
     { name: "Lat Pulldown", muscle: "Back", sets: 4, reps: 10, weight: 45, restSec: 75 },
-    { name: "Barbell Row", muscle: "Back", sets: 3, reps: 10, weight: 40, restSec: 75 },
     { name: "Overhead Press", muscle: "Shoulders", sets: 4, reps: 8, weight: 30, restSec: 90 },
     { name: "Lateral Raises", muscle: "Shoulders", sets: 4, reps: 15, weight: 8, restSec: 60 },
+    { name: "Face Pulls", muscle: "Shoulders", sets: 3, reps: 15, weight: 18, restSec: 60 },
+    { name: "Barbell Curl", muscle: "Biceps", sets: 3, reps: 10, weight: 20, restSec: 60 },
+    { name: "Hammer Curl", muscle: "Biceps", sets: 3, reps: 12, weight: 12, restSec: 60 },
+    { name: "Seated Wrist Curl", muscle: "Arms", sets: 3, reps: 15, weight: 10, restSec: 45 },
+    { name: "Tricep Rope Pushdown", muscle: "Triceps", sets: 3, reps: 12, weight: 20, restSec: 60 },
+    { name: "Skullcrushers", muscle: "Triceps", sets: 3, reps: 10, weight: 20, restSec: 60 },
     { name: "Barbell Squat", muscle: "Legs", sets: 4, reps: 8, weight: 60, restSec: 120 },
     { name: "Romanian Deadlift", muscle: "Legs", sets: 3, reps: 10, weight: 50, restSec: 90 },
     { name: "Bulgarian Split Squat", muscle: "Legs", sets: 3, reps: 10, weight: 14, restSec: 75 },
     { name: "Leg Press", muscle: "Legs", sets: 3, reps: 12, weight: 100, restSec: 90 },
-    { name: "Barbell Curl", muscle: "Arms", sets: 3, reps: 10, weight: 20, restSec: 60 },
-    { name: "Hammer Curls", muscle: "Arms", sets: 3, reps: 12, weight: 12, restSec: 60 },
-    { name: "Tricep Rope Pushdown", muscle: "Arms", sets: 3, reps: 12, weight: 20, restSec: 60 },
-    { name: "Hanging Leg Raises", muscle: "Core", sets: 3, reps: 15, weight: 0, restSec: 60 },
-    { name: "Cable Crunch", muscle: "Core", sets: 3, reps: 15, weight: 25, restSec: 60 }
+    { name: "Leg Raise", muscle: "Abs", sets: 3, reps: 15, weight: 0, restSec: 60 },
+    { name: "Plank Hold", muscle: "Abs", sets: 3, reps: 60, weight: 0, restSec: 45 },
+    { name: "Cable Crunch", muscle: "Abs", sets: 3, reps: 15, weight: 25, restSec: 60 },
+    { name: "Incline Walk / Run", muscle: "Cardio", sets: 1, reps: 20, weight: 0, restSec: 60 }
   ];
 
   function S() { return window.FF?.Storage; }
+  function M() { return window.FF?.Media; }
   function U() { return window.FF?.Utils; }
   function esc(v) { return U()?.escapeHtml ? U().escapeHtml(v) : String(v ?? ""); }
   function todayKeyStr(d = new Date()) { return U()?.todayStr ? U().todayStr(d) : d.toISOString().slice(0, 10); }
 
-  function migrateLegacyIfNeeded() {
-    const st = S()?.getState();
-    if (!st) return;
-    if (!st.fitness.migratedLegacy) {
-      try {
-        const oldLogs = JSON.parse(localStorage.getItem("nexora_fitness_logs") || "{}");
-        const oldStreak = parseInt(localStorage.getItem("nexora_fitness_streak") || "0", 10);
-        if (Object.keys(oldLogs).length && !Object.keys(st.fitness.logs || {}).length) {
-          st.fitness.logs = oldLogs;
-        }
-        if (oldStreak > (st.fitness.streak || 0)) st.fitness.streak = oldStreak;
-        st.fitness.migratedLegacy = true;
-        S().saveState(st);
-      } catch (_) {}
+  function inferMuscleFromName(name) {
+    const t = String(name || "").toLowerCase();
+    if (/bench|chest|pec|fly|push.?up|dip/.test(t)) return "Chest";
+    if (/row|deadlift|pull.?up|lat|chin|back/.test(t)) return "Back";
+    if (/shoulder|delt|overhead|ohp|lateral|raise|face.?pull|arnold/.test(t)) return "Shoulders";
+    if (/bicep|hammer|preacher|curl/.test(t) && !/wrist|leg|ham/.test(t)) return "Biceps";
+    if (/tricep|skull|pushdown|extension|kickback/.test(t)) return "Triceps";
+    if (/wrist|forearm|arm/.test(t)) return "Arms";
+    if (/squat|leg|lunge|calf|quad|ham|rdl|glute|hip/.test(t)) return "Legs";
+    if (/ab|crunch|plank|core|sit.?up|russian|leg raise/.test(t)) return "Abs";
+    if (/run|walk|cycle|cardio|hiit|jump|skip/.test(t)) return "Cardio";
+    return "Chest";
+  }
+
+  // White-Circle Anatomical Muscle SVG Generator (Matches Screenshot 1 Look for ANY Exercise)
+  function getAnatomicalSvg(muscle = "Chest") {
+    const m = String(muscle || "Chest");
+    const hi = "#EA580C";
+    const body = "#CBD5E1";
+    const dark = "#64748B";
+
+    let highlight = "";
+    if (m === "Chest") {
+      highlight = `<path d="M36 33 Q44 31 49 36 L49 44 Q42 46 35 42 Z" fill="${hi}"/><path d="M64 33 Q56 31 51 36 L51 44 Q58 46 65 42 Z" fill="${hi}"/>`;
+    } else if (m === "Back") {
+      highlight = `<path d="M35 33 L48 35 L46 53 L37 47 Z" fill="${hi}"/><path d="M65 33 L52 35 L54 53 L63 47 Z" fill="${hi}"/>`;
+    } else if (m === "Shoulders") {
+      highlight = `<ellipse cx="32" cy="36" rx="6" ry="5" fill="${hi}"/><ellipse cx="68" cy="36" rx="6" ry="5" fill="${hi}"/>`;
+    } else if (m === "Biceps") {
+      highlight = `<ellipse cx="29" cy="44" rx="4.5" ry="7" fill="${hi}"/><ellipse cx="71" cy="44" rx="4.5" ry="7" fill="${hi}"/>`;
+    } else if (m === "Triceps") {
+      highlight = `<path d="M25 38 L32 39 L30 51 L24 49 Z" fill="${hi}"/><path d="M75 38 L68 39 L70 51 L76 49 Z" fill="${hi}"/>`;
+    } else if (m === "Arms") {
+      highlight = `<ellipse cx="27" cy="51" rx="4" ry="8" fill="${hi}"/><ellipse cx="73" cy="51" rx="4" ry="8" fill="${hi}"/>`;
+    } else if (m === "Legs") {
+      highlight = `<path d="M38 60 L48 60 L46 84 L39 84 Z" fill="${hi}"/><path d="M52 60 L62 60 L61 84 L54 84 Z" fill="${hi}"/>`;
+    } else if (m === "Abs") {
+      highlight = `<rect x="43" y="43" width="6" height="5" rx="1.5" fill="${hi}"/><rect x="51" y="43" width="6" height="5" rx="1.5" fill="${hi}"/><rect x="43" y="50" width="6" height="5" rx="1.5" fill="${hi}"/><rect x="51" y="50" width="6" height="5" rx="1.5" fill="${hi}"/><rect x="44" y="57" width="12" height="4" rx="1.5" fill="${hi}"/>`;
+    } else {
+      highlight = `<circle cx="50" cy="44" r="9" fill="${hi}"/>`;
+    }
+
+    return `
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="18" r="8.5" fill="${dark}"/>
+        <path d="M33 32 Q50 28 67 32 L64 60 L36 60 Z" fill="${body}" stroke="${dark}" stroke-width="1.5"/>
+        <path d="M33 33 L24 58 L30 60 L36 42 Z" fill="${body}" stroke="${dark}" stroke-width="1.2"/>
+        <path d="M67 33 L76 58 L70 60 L64 42 Z" fill="${body}" stroke="${dark}" stroke-width="1.2"/>
+        <path d="M37 60 L48 60 L47 90 L38 90 Z" fill="${body}" stroke="${dark}" stroke-width="1.3"/>
+        <path d="M52 60 L63 60 L62 90 L53 90 Z" fill="${body}" stroke="${dark}" stroke-width="1.3"/>
+        ${highlight}
+      </svg>
+    `;
+  }
+
+  function renderExerciseThumb(ex, idxId = "") {
+    const m = ex.muscle || inferMuscleFromName(ex.name);
+    const customId = ex.customImgKey ? `data-ex-img="${esc(ex.customImgKey)}"` : "";
+    return `<div class="ex-thumb-circle" ${customId} id="ex-thumb-${esc(idxId)}">${getAnatomicalSvg(m)}</div>`;
+  }
+
+  async function hydrateCustomExerciseThumbs() {
+    const nodes = document.querySelectorAll("[data-ex-img]");
+    for (const n of nodes) {
+      const url = await M()?.getImage?.(n.dataset.exImg);
+      if (url) n.innerHTML = `<img src="${url}" alt="Exercise" />`;
     }
   }
 
-  function getFitnessState() {
-    migrateLegacyIfNeeded();
-    return S().getState().fitness;
-  }
+  function getFitnessState() { return S().getState().fitness; }
+  function getLogs() { return getFitnessState().logs || {}; }
+  function getStreak() { return getFitnessState().streak || 0; }
+  function isRestDay(date = new Date()) { return (getFitnessState().restDaysPerWeek || [0]).includes(date.getDay()); }
 
-  function getLogs() {
-    return getFitnessState().logs || {};
-  }
-
-  function getStreak() {
-    return getFitnessState().streak || 0;
-  }
-
-  function isRestDay(date = new Date()) {
-    const restDays = getFitnessState().restDaysPerWeek || [0];
-    return restDays.includes(date.getDay());
+  function calcEst1RM(weight, reps) {
+    const w = Number(weight) || 0;
+    const r = Number(reps) || 0;
+    if (w <= 0 || r <= 0) return 0;
+    return r === 1 ? w : Math.round(w * (1 + r / 30));
   }
 
   function calcTotalVolume(exercises) {
@@ -114,12 +167,8 @@ const NexoraFitness = (function () {
       }
 
       f.logs[today] = {
-        planId,
-        planName: planName || "Training Session",
-        type,
-        volume,
-        exercises: exercises || [],
-        completedAt: Date.now()
+        planId, planName: planName || "Training Session", type, volume,
+        exercises: exercises || [], completedAt: Date.now()
       };
 
       if (!alreadyDone) {
@@ -135,7 +184,7 @@ const NexoraFitness = (function () {
     U()?.playTone?.("chime");
     if (prsBroken > 0) U()?.showToast?.(`🏆 ${prsBroken} New PR${prsBroken > 1 ? "s" : ""} locked in!`);
     else if (earnedFreeze) U()?.showToast?.("Workout complete! +1 Streak Freeze Token earned");
-    else U()?.showToast?.(type === "recovery" ? "Active Recovery logged — Streak protected!" : "Workout session saved!");
+    else U()?.showToast?.(type === "recovery" ? "Active Recovery logged!" : "Workout saved!");
 
     window.dispatchEvent(new CustomEvent("nexora:data-updated"));
     render();
@@ -145,7 +194,7 @@ const NexoraFitness = (function () {
     const today = todayKeyStr();
     const f = getFitnessState();
     if ((f.freezeTokens || 0) <= 0) {
-      U()?.showToast?.("No Streak Freeze tokens left — earn 1 every 7 streak days");
+      U()?.showToast?.("No Freeze tokens left — earn 1 every 7 streak days");
       return;
     }
     S().updateState((st) => {
@@ -153,7 +202,7 @@ const NexoraFitness = (function () {
       st.fitness.logs = st.fitness.logs || {};
       st.fitness.logs[today] = { planId: "freeze", planName: "Streak Shield Freeze", type: "freeze", volume: 0, completedAt: Date.now() };
     });
-    U()?.showToast?.("🛡️ Streak Freeze applied for today");
+    U()?.showToast?.("🛡️ Streak Freeze applied");
     window.dispatchEvent(new CustomEvent("nexora:data-updated"));
     render();
   }
@@ -162,8 +211,8 @@ const NexoraFitness = (function () {
     const f = getFitnessState();
     const plan = (f.plans || []).find((p) => p.id === planId);
     if (!plan) return;
-
     const prs = f.prRecords || {};
+
     activeSession = {
       planId: plan.id,
       planName: plan.name,
@@ -173,39 +222,30 @@ const NexoraFitness = (function () {
         const prevPr = Number(prs[ex.name] || 0);
         return {
           name: ex.name,
-          muscle: ex.muscle || "General",
+          muscle: ex.muscle || inferMuscleFromName(ex.name),
+          customImgKey: ex.customImgKey || "",
           restSec: Number(ex.restSec) || 75,
           prevPr,
           sets: Array.from({ length: count }, () => ({
-            weight: Number(ex.weight) || 0,
-            reps: Number(ex.reps) || 10,
-            done: false,
-            isPr: false
+            weight: Number(ex.weight) || 0, reps: Number(ex.reps) || 10, done: false
           }))
         };
       })
     };
 
-    startWorkoutStopwatch();
-    render();
-  }
-
-  function startWorkoutStopwatch() {
     if (workoutElapsedInterval) clearInterval(workoutElapsedInterval);
     workoutElapsedInterval = setInterval(() => {
       const el = document.getElementById("wf-live-clock");
       if (!el || !activeSession) return;
       const secs = Math.floor((Date.now() - activeSession.startedAt) / 1000);
-      const m = Math.floor(secs / 60);
-      const s = secs % 60;
-      el.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      el.textContent = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
     }, 1000);
+    render();
   }
 
   function triggerRestTimer(seconds) {
     if (restTimerInterval) clearInterval(restTimerInterval);
-    restTotal = Math.max(10, Number(seconds) || 75);
-    restRemaining = restTotal;
+    restRemaining = Math.max(10, Number(seconds) || 75);
     updateRestBar();
     restTimerInterval = setInterval(() => {
       restRemaining--;
@@ -215,7 +255,7 @@ const NexoraFitness = (function () {
         restTimerInterval = null;
         U()?.haptic?.(35);
         U()?.playTone?.("chime");
-        U()?.showToast?.("Rest complete — hit your next set!");
+        U()?.showToast?.("Rest complete — next set!");
         updateRestBar();
       }
     }, 1000);
@@ -225,17 +265,18 @@ const NexoraFitness = (function () {
     const bar = document.getElementById("wf-rest-banner");
     const txt = document.getElementById("wf-rest-clock");
     if (!bar || !txt) return;
-    if (restRemaining <= 0) {
-      bar.classList.add("hidden");
-    } else {
-      bar.classList.remove("hidden");
-      txt.textContent = `${restRemaining}s`;
-    }
+    if (restRemaining <= 0) bar.classList.add("hidden");
+    else { bar.classList.remove("hidden"); txt.textContent = `${restRemaining}s`; }
   }
 
   function render() {
     const container = document.getElementById("view-fitness");
     if (!container) return;
+
+    if (activeSession) {
+      renderActiveWorkoutPlayer(container);
+      return;
+    }
 
     const f = getFitnessState();
     const plans = f.plans || [];
@@ -247,48 +288,40 @@ const NexoraFitness = (function () {
     const isCompletedToday = Boolean(todayLog);
     const restDayToday = isRestDay();
 
-    if (activeSession) {
-      renderActiveWorkoutPlayer(container);
-      return;
-    }
-
     container.innerHTML = `
       <div class="home-section-header">
-        <div>
-          <h2 class="home-section-title">Fitness Suite</h2>
-          <div class="header-date">Pro Strength & Recovery Tracker</div>
+        <div class="section-title-row">
+          <h2 class="home-section-title">Fitness</h2>
+          <div class="section-theme-stripe"></div>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-add-workout">+ New Routine</button>
+        <div style="display:flex;gap:0.4rem;">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-fit-tools">1RM & Wt</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-add-workout">+ New Split</button>
+        </div>
       </div>
 
-      <!-- Accountability & Streak Shield -->
-      <div class="accountability-card">
-        <div style="flex:1;min-width:220px;">
-          <div class="accountability-badge">
-            ⚡ ${streak} DAY STREAK • 🛡️ ${freezeTokens} FREEZE TOKEN${freezeTokens === 1 ? "" : "S"}
-          </div>
-          <h4>${isCompletedToday ? `${esc(todayLog.planName)} Completed!` : restDayToday ? "Scheduled Recovery Day" : "Ready to Train Today"}</h4>
-          <p>${isCompletedToday
-            ? `Logged ${todayLog.volume ? `${todayLog.volume.toLocaleString()} kg volume • ` : ""}Recovery mode active.`
+      <div class="accountability-card glass-card">
+        <div style="flex:1;min-width:200px;">
+          <div class="accountability-badge">⚡ ${streak} DAY STREAK • 🛡️ ${freezeTokens} FREEZE</div>
+          <h4 style="margin:0.2rem 0;font-family:var(--font-display);font-size:1.35rem;">${isCompletedToday ? `${esc(todayLog.planName)} Done!` : restDayToday ? "Protected Recovery Day" : "Ready to Train"}</h4>
+          <p style="margin:0;font-size:0.82rem;color:var(--ink-soft);">${isCompletedToday
+            ? `Volume: ${(todayLog.volume || 0).toLocaleString()} kg logged today.`
             : restDayToday
-              ? "Rest day protects your streak automatically, or log light mobility."
-              : "Never miss twice — start a structured split or log active recovery."}</p>
+              ? "Rest day protects your streak automatically."
+              : "Start a split below or log active recovery."}</p>
         </div>
-        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
           ${!isCompletedToday ? `
-            <button type="button" class="btn btn-primary btn-sm" id="btn-log-recovery">Active Recovery</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-use-freeze">Use Freeze</button>
-          ` : `
-            <span class="workout-tag-pill" style="padding:0.5rem 0.9rem;">✓ Today Secured</span>
-          `}
+            <button type="button" class="btn btn-primary btn-sm" id="btn-log-recovery">Recovery</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-use-freeze">Freeze</button>
+          ` : `<span class="workout-tag-pill" style="padding:0.45rem 0.85rem;">✓ Secured</span>`}
         </div>
       </div>
 
-      <!-- Horizon Filter -->
       <div class="horizon-control">
         <button type="button" class="horizon-btn ${activeHorizon === "date" ? "active" : ""}" data-horizon="date">Routines</button>
         <button type="button" class="horizon-btn ${activeHorizon === "weeks" ? "active" : ""}" data-horizon="weeks">7-Day Split</button>
-        <button type="button" class="horizon-btn ${activeHorizon === "months" ? "active" : ""}" data-horizon="months">PRs & Matrix</button>
+        <button type="button" class="horizon-btn ${activeHorizon === "months" ? "active" : ""}" data-horizon="months">PRs & Radar</button>
       </div>
 
       <div id="fitness-horizon-slot">
@@ -297,6 +330,7 @@ const NexoraFitness = (function () {
     `;
 
     bindEvents();
+    hydrateCustomExerciseThumbs();
   }
 
   function renderActiveWorkoutPlayer(container) {
@@ -309,10 +343,10 @@ const NexoraFitness = (function () {
     container.innerHTML = `
       <div class="home-section-header">
         <div>
-          <h2 class="home-section-title">${esc(activeSession.planName)}</h2>
-          <div class="header-date tabular-nums">LIVE • <span id="wf-live-clock">${clockStr}</span> • ${doneSets}/${totalSets} SETS • ${volume.toLocaleString()} KG</div>
+          <h2 class="home-section-title" style="font-size:1.5rem;">${esc(activeSession.planName)}</h2>
+          <div class="header-date tabular-nums">LIVE <span id="wf-live-clock">${clockStr}</span> • ${doneSets}/${totalSets} SETS • ${volume.toLocaleString()} KG</div>
         </div>
-        <div style="display:flex;gap:0.45rem;">
+        <div style="display:flex;gap:0.4rem;">
           <button type="button" class="btn btn-ghost btn-sm" id="wf-cancel-session">Discard</button>
           <button type="button" class="btn btn-primary btn-sm" id="wf-finish-session">Finish</button>
         </div>
@@ -322,34 +356,35 @@ const NexoraFitness = (function () {
         <div class="flex-between">
           <div>
             <div class="widget-label-badge">Rest Countdown</div>
-            <div id="wf-rest-clock" class="tabular-nums" style="font-family:var(--font-mono);font-size:1.4rem;font-weight:700;color:var(--accent-primary);">${restRemaining}s</div>
+            <div id="wf-rest-clock" class="tabular-nums" style="font-family:var(--font-mono);font-size:1.35rem;font-weight:700;color:var(--accent-primary);">${restRemaining}s</div>
           </div>
           <div style="display:flex;gap:0.4rem;">
             <button type="button" class="btn btn-ghost btn-sm" id="wf-rest-plus">+15s</button>
-            <button type="button" class="btn btn-primary btn-sm" id="wf-rest-skip">Skip Rest</button>
+            <button type="button" class="btn btn-primary btn-sm" id="wf-rest-skip">Skip</button>
           </div>
         </div>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:0.85rem;">
+      <div style="display:flex;flex-direction:column;gap:0.8rem;">
         ${activeSession.exercises.map((ex, exIdx) => `
-          <div class="glass-card" style="padding:1.1rem;display:flex;flex-direction:column;gap:0.65rem;">
-            <div class="flex-between">
-              <div>
-                <div style="font-weight:700;font-size:1rem;">${esc(ex.name)}</div>
-                <div style="font-size:0.75rem;color:var(--taupe);">${esc(ex.muscle)} • Rest ${ex.restSec}s ${ex.prevPr ? `• Best: ${ex.prevPr} kg` : ""}</div>
+          <div class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.6rem;">
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+              ${renderExerciseThumb(ex, `live_${exIdx}`)}
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:700;font-size:0.98rem;">${esc(ex.name)}</div>
+                <div style="font-size:0.74rem;color:var(--taupe);">${esc(ex.muscle)} • Rest ${ex.restSec}s ${ex.prevPr ? `• PR ${ex.prevPr} kg` : ""}</div>
               </div>
               <button type="button" class="btn btn-ghost btn-sm" data-add-set="${exIdx}">+ Set</button>
             </div>
-            <div style="display:grid;grid-template-columns:36px 1fr 1fr 40px;gap:0.45rem;font-size:0.68rem;color:var(--taupe);font-weight:700;padding:0 0.55rem;">
-              <span>SET</span><span>KG</span><span>REPS</span><span>DONE</span>
+            <div style="display:grid;grid-template-columns:32px 1fr 1fr 38px;gap:0.4rem;font-size:0.66rem;color:var(--taupe);font-weight:700;padding:0 0.5rem;">
+              <span>SET</span><span>KG</span><span>REPS</span><span>OK</span>
             </div>
             ${ex.sets.map((set, sIdx) => `
               <div class="set-row ${set.done ? "done" : ""}">
-                <span class="tabular-nums" style="font-weight:800;font-size:0.82rem;text-align:center;">${sIdx + 1}</span>
-                <input type="number" class="input-field tabular-nums" style="padding:0.42rem 0.6rem;font-size:0.86rem;" data-set-w="${exIdx},${sIdx}" value="${set.weight}" min="0" step="0.5" />
-                <input type="number" class="input-field tabular-nums" style="padding:0.42rem 0.6rem;font-size:0.86rem;" data-set-r="${exIdx},${sIdx}" value="${set.reps}" min="1" />
-                <button type="button" class="tt-check-circle ${set.done ? "checked" : ""}" data-set-done="${exIdx},${sIdx}" style="margin:auto;" aria-label="Complete set">
+                <span class="tabular-nums" style="font-weight:800;font-size:0.8rem;text-align:center;">${sIdx + 1}</span>
+                <input type="number" class="input-field tabular-nums" style="padding:0.4rem 0.55rem;font-size:0.84rem;" data-set-w="${exIdx},${sIdx}" value="${set.weight}" min="0" step="0.5" />
+                <input type="number" class="input-field tabular-nums" style="padding:0.4rem 0.55rem;font-size:0.84rem;" data-set-r="${exIdx},${sIdx}" value="${set.reps}" min="1" />
+                <button type="button" class="tt-check-circle ${set.done ? "checked" : ""}" data-set-done="${exIdx},${sIdx}" style="margin:auto;">
                   <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
                 </button>
               </div>
@@ -359,91 +394,116 @@ const NexoraFitness = (function () {
       </div>
     `;
 
+    hydrateCustomExerciseThumbs();
     document.getElementById("wf-cancel-session")?.addEventListener("click", () => {
-      activeSession = null;
-      if (workoutElapsedInterval) clearInterval(workoutElapsedInterval);
-      if (restTimerInterval) clearInterval(restTimerInterval);
-      restRemaining = 0;
-      render();
+      activeSession = null; clearInterval(workoutElapsedInterval); clearInterval(restTimerInterval); restRemaining = 0; render();
     });
     document.getElementById("wf-finish-session")?.addEventListener("click", () => {
       const donePlan = activeSession;
-      activeSession = null;
-      if (workoutElapsedInterval) clearInterval(workoutElapsedInterval);
-      if (restTimerInterval) clearInterval(restTimerInterval);
-      restRemaining = 0;
+      activeSession = null; clearInterval(workoutElapsedInterval); clearInterval(restTimerInterval); restRemaining = 0;
       finishWorkoutLog(donePlan.planId, donePlan.planName, donePlan.exercises, "workout");
     });
     document.getElementById("wf-rest-plus")?.addEventListener("click", () => { restRemaining += 15; updateRestBar(); });
-    document.getElementById("wf-rest-skip")?.addEventListener("click", () => {
-      if (restTimerInterval) clearInterval(restTimerInterval);
-      restRemaining = 0;
-      updateRestBar();
-    });
-    document.querySelectorAll("[data-add-set]").forEach((b) => {
-      b.addEventListener("click", () => {
-        const ex = activeSession.exercises[Number(b.dataset.addSet)];
-        const last = ex.sets[ex.sets.length - 1] || { weight: 20, reps: 10 };
-        ex.sets.push({ weight: last.weight, reps: last.reps, done: false, isPr: false });
-        render();
-      });
-    });
-    document.querySelectorAll("[data-set-w]").forEach((inp) => {
-      inp.addEventListener("change", () => {
-        const [eI, sI] = inp.dataset.setW.split(",").map(Number);
-        activeSession.exercises[eI].sets[sI].weight = Number(inp.value) || 0;
-      });
-    });
-    document.querySelectorAll("[data-set-r]").forEach((inp) => {
-      inp.addEventListener("change", () => {
-        const [eI, sI] = inp.dataset.setR.split(",").map(Number);
-        activeSession.exercises[eI].sets[sI].reps = Number(inp.value) || 1;
-      });
-    });
-    document.querySelectorAll("[data-set-done]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const [eI, sI] = btn.dataset.setDone.split(",").map(Number);
-        const ex = activeSession.exercises[eI];
-        const set = ex.sets[sI];
-        set.done = !set.done;
-        U()?.haptic?.(10);
-        if (set.done) {
-          if (ex.prevPr > 0 && Number(set.weight) > ex.prevPr) {
-            U()?.showToast?.(`🏆 New ${ex.name} PR: ${set.weight} kg!`);
-          }
-          triggerRestTimer(ex.restSec);
-        }
-        render();
-      });
-    });
+    document.getElementById("wf-rest-skip")?.addEventListener("click", () => { clearInterval(restTimerInterval); restRemaining = 0; updateRestBar(); });
+    document.querySelectorAll("[data-add-set]").forEach((b) => b.addEventListener("click", () => {
+      const ex = activeSession.exercises[Number(b.dataset.addSet)];
+      const last = ex.sets[ex.sets.length - 1] || { weight: 20, reps: 10 };
+      ex.sets.push({ weight: last.weight, reps: last.reps, done: false });
+      render();
+    }));
+    document.querySelectorAll("[data-set-w]").forEach((inp) => inp.addEventListener("change", () => {
+      const [eI, sI] = inp.dataset.setW.split(",").map(Number);
+      activeSession.exercises[eI].sets[sI].weight = Number(inp.value) || 0;
+    }));
+    document.querySelectorAll("[data-set-r]").forEach((inp) => inp.addEventListener("change", () => {
+      const [eI, sI] = inp.dataset.setR.split(",").map(Number);
+      activeSession.exercises[eI].sets[sI].reps = Number(inp.value) || 1;
+    }));
+    document.querySelectorAll("[data-set-done]").forEach((btn) => btn.addEventListener("click", () => {
+      const [eI, sI] = btn.dataset.setDone.split(",").map(Number);
+      const ex = activeSession.exercises[eI];
+      const set = ex.sets[sI];
+      set.done = !set.done;
+      U()?.haptic?.(10);
+      if (set.done) {
+        if (ex.prevPr > 0 && Number(set.weight) > ex.prevPr) U()?.showToast?.(`🏆 New ${ex.name} PR: ${set.weight} kg!`);
+        triggerRestTimer(ex.restSec);
+      }
+      render();
+    }));
+  }
+
+  function renderMuscleBalanceRadar(plans, logs) {
+    const counts = { Chest: 1, Back: 1, Shoulders: 1, Legs: 1, Arms: 1, Abs: 1 };
+    plans.forEach((p) => (p.exercises || []).forEach((e) => {
+      const m = e.muscle || inferMuscleFromName(e.name);
+      const key = (m === "Biceps" || m === "Triceps") ? "Arms" : counts[m] !== undefined ? m : "Abs";
+      counts[key] += Number(e.sets) || 3;
+    }));
+    Object.values(logs).forEach((l) => (l.exercises || []).forEach((e) => {
+      const m = e.muscle || inferMuscleFromName(e.name);
+      const key = (m === "Biceps" || m === "Triceps") ? "Arms" : counts[m] !== undefined ? m : "Abs";
+      counts[key] += (e.sets || []).filter((s) => s.done).length;
+    }));
+    const keys = Object.keys(counts);
+    const maxV = Math.max(...Object.values(counts), 8);
+    const pts = keys.map((k, i) => {
+      const ang = (Math.PI * 2 * i) / keys.length - Math.PI / 2;
+      const r = 16 + (counts[k] / maxV) * 58;
+      return `${(100 + r * Math.cos(ang)).toFixed(1)},${(100 + r * Math.sin(ang)).toFixed(1)}`;
+    }).join(" ");
+
+    return `
+      <svg viewBox="0 0 200 200" style="width:185px;height:185px;display:block;margin:0 auto;">
+        <circle cx="100" cy="100" r="74" fill="none" stroke="rgba(255,255,255,0.12)" />
+        <circle cx="100" cy="100" r="46" fill="none" stroke="rgba(255,255,255,0.08)" />
+        <polygon points="${pts}" fill="rgba(var(--primary-rgb),0.26)" stroke="var(--accent-primary)" stroke-width="2" />
+        ${keys.map((k, i) => {
+          const ang = (Math.PI * 2 * i) / keys.length - Math.PI / 2;
+          const lx = 100 + 88 * Math.cos(ang);
+          const ly = 100 + 88 * Math.sin(ang);
+          return `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" fill="var(--taupe)" font-size="9" font-weight="700">${k}</text>`;
+        }).join("")}
+      </svg>
+    `;
   }
 
   function renderHorizonContent(horizon, plans, logs, prRecords) {
     const todayKey = todayKeyStr();
 
     if (horizon === "date") {
-      if (!plans.length) {
-        return `<div class="glass-card" style="padding:2rem;text-align:center;color:var(--taupe);">No workout splits yet. Tap "+ New Routine" to build one from the exercise library.</div>`;
-      }
+      if (!plans.length) return `<div class="glass-card" style="padding:2rem;text-align:center;color:var(--taupe);">No workout splits yet. Tap "+ New Split" to create any custom workout.</div>`;
       return `
         <div class="workout-list">
-          ${plans.map((p) => {
+          ${plans.map((p, pIdx) => {
             const doneThis = logs[todayKey]?.planId === p.id;
-            const exSummary = (p.exercises || []).map((e) => `${e.name} ${e.sets}×${e.reps}`).join(" • ");
+            const exs = p.exercises || [];
             return `
-              <div class="workout-item ${doneThis ? "is-done" : ""}">
-                <div style="min-width:0;flex:1;">
-                  <div style="font-weight:700;font-size:1.05rem;color:var(--ink);">${esc(p.name)}</div>
-                  <div style="display:flex;align-items:center;gap:0.5rem;margin:0.25rem 0;flex-wrap:wrap;">
-                    <span class="workout-tag-pill">${esc(p.focus || "Strength")}</span>
-                    <span style="font-size:0.78rem;color:var(--taupe);">⏱ ${esc(p.duration || "45m")} • ${(p.exercises || []).length} exercises</span>
+              <div class="glass-card" style="padding:1rem;margin-bottom:0.8rem;">
+                <div class="flex-between" style="margin-bottom:0.65rem;flex-wrap:wrap;">
+                  <div>
+                    <div style="font-weight:700;font-size:1.05rem;color:var(--ink);">${esc(p.name)}</div>
+                    <div style="display:flex;align-items:center;gap:0.45rem;margin-top:0.2rem;flex-wrap:wrap;">
+                      <span class="workout-tag-pill">${esc(p.focus || "Strength")}</span>
+                      <span style="font-size:0.74rem;color:var(--taupe);">⏱ ${esc(p.duration || "45m")} • ${exs.length} exercises</span>
+                    </div>
                   </div>
-                  <div style="font-size:0.8rem;color:var(--ink-muted);margin-top:0.25rem;">${esc(exSummary)}</div>
+                  <div style="display:flex;align-items:center;gap:0.35rem;">
+                    <button type="button" class="btn btn-primary btn-sm" data-start-plan="${esc(p.id)}">${doneThis ? "Again" : "Start"}</button>
+                    <button type="button" class="icon-btn" data-edit-plan="${esc(p.id)}" style="min-width:34px;height:34px;">${window.FF?.Icons?.edit || "✎"}</button>
+                    <button type="button" class="icon-btn" data-del-plan="${esc(p.id)}" style="min-width:34px;height:34px;">${window.FF?.Icons?.trash || "×"}</button>
+                  </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:0.4rem;flex-shrink:0;">
-                  <button type="button" class="btn btn-primary btn-sm" data-start-plan="${esc(p.id)}">${doneThis ? "Again" : "Start"}</button>
-                  <button type="button" class="icon-btn" data-edit-plan="${esc(p.id)}" style="min-width:34px;height:34px;" aria-label="Edit">${window.FF?.Icons?.edit || "✎"}</button>
-                  <button type="button" class="icon-btn" data-del-plan="${esc(p.id)}" style="min-width:34px;height:34px;" aria-label="Delete">${window.FF?.Icons?.trash || "×"}</button>
+                <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                  ${exs.map((ex, eIdx) => `
+                    <div style="display:flex;align-items:center;gap:0.75rem;padding:0.45rem;border-radius:var(--radius-sm);background:var(--surface-sub);border:1px solid var(--surface-border);">
+                      ${renderExerciseThumb(ex, `${pIdx}_${eIdx}`)}
+                      <div style="min-width:0;flex:1;">
+                        <div style="font-weight:700;font-size:0.92rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ex.name)}</div>
+                        <div style="font-size:0.76rem;color:var(--taupe);">${ex.sets} sets × ${ex.reps} reps${ex.weight ? ` • ${ex.weight} kg` : ""} • ${esc(ex.muscle || inferMuscleFromName(ex.name))}</div>
+                      </div>
+                    </div>
+                  `).join("")}
                 </div>
               </div>
             `;
@@ -459,24 +519,22 @@ const NexoraFitness = (function () {
       for (let i = 6; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
         const key = todayKeyStr(d);
-        const label = d.toLocaleDateString(undefined, { weekday: "short" });
+        const label = d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2);
         const log = logs[key];
         const rest = isRestDay(d);
         if (log) doneCount++;
         dayCards.push(`
-          <div style="display:flex;flex-direction:column;align-items:center;padding:0.8rem 0.25rem;background:var(--surface-sub);border:1px solid ${log ? "var(--accent-secondary)" : "var(--surface-border)"};border-radius:var(--radius-sm);text-align:center;">
-            <span style="font-size:0.74rem;color:var(--taupe);font-weight:700;">${label}</span>
-            <span style="font-size:0.66rem;padding:0.2rem 0.45rem;border-radius:999px;margin-top:0.4rem;font-weight:800;background:${log ? "rgba(var(--secondary-rgb),0.25)" : "rgba(255,255,255,0.06)"};color:${log ? "var(--accent-tertiary)" : "var(--ink-muted)"};">
-              ${log ? (log.type === "freeze" ? "Freeze" : log.type === "recovery" ? "Recov" : "Done") : rest ? "Rest" : "Open"}
+          <div class="fitness-day-cell" style="border-color:${log ? "var(--accent-secondary)" : "var(--surface-border)"};">
+            <span style="font-size:0.72rem;color:var(--taupe);font-weight:700;">${label}</span>
+            <span style="font-size:0.6rem;padding:0.18rem 0.25rem;border-radius:999px;margin-top:0.35rem;font-weight:800;background:${log ? "rgba(var(--secondary-rgb),0.25)" : "rgba(255,255,255,0.06)"};color:${log ? "var(--accent-tertiary)" : "var(--ink-muted)"};">
+              ${log ? (log.type === "freeze" ? "FRZ" : log.type === "recovery" ? "REC" : "OK") : rest ? "RST" : "—"}
             </span>
           </div>
         `);
       }
       return `
-        <div style="display:grid;grid-template-columns:repeat(7, 1fr);gap:0.4rem;margin-bottom:0.85rem;">
-          ${dayCards.join("")}
-        </div>
-        <div class="glass-subcard">
+        <div class="fitness-week-grid">${dayCards.join("")}</div>
+        <div class="glass-card" style="padding:1rem;">
           <div style="font-weight:700;margin-bottom:0.25rem;">Weekly Split Adherence: ${doneCount} / 7 days active</div>
           <p style="font-size:0.82rem;color:var(--ink-soft);margin:0;">Scheduled rest days never break your streak.</p>
         </div>
@@ -491,140 +549,215 @@ const NexoraFitness = (function () {
       const key = todayKeyStr(d);
       const logged = Boolean(logs[key]);
       if (logged) monthDone++;
-      cells.push(`
-        <div title="${key}" style="width:30px;height:30px;border-radius:8px;background:${logged ? "var(--accent-secondary)" : "rgba(255,255,255,0.08)"};display:flex;align-items:center;justify-content:center;font-size:0.74rem;font-weight:800;color:${logged ? "#0A0A0C" : "var(--ink-muted)"};">
-          ${d.getDate()}
-        </div>
-      `);
+      cells.push(`<div title="${key}" style="width:28px;height:28px;border-radius:8px;background:${logged ? "var(--accent-secondary)" : "rgba(255,255,255,0.08)"};display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;color:${logged ? "#0A0A0C" : "var(--ink-muted)"};">${d.getDate()}</div>`);
     }
     const prEntries = Object.entries(prRecords);
 
     return `
-      <div class="glass-subcard" style="text-align:center;padding:1.25rem;margin-bottom:0.85rem;">
-        <h4 style="font-family:var(--font-display);font-size:1.5rem;margin:0 0 0.3rem 0;">30-Day Training Matrix</h4>
-        <p style="font-size:0.82rem;color:var(--taupe);margin-bottom:0.95rem;">${monthDone} sessions completed in the last 30 days.</p>
-        <div style="display:flex;justify-content:center;gap:0.4rem;flex-wrap:wrap;max-width:440px;margin:0 auto;">${cells.join("")}</div>
+      <div class="glass-card" style="padding:1.15rem;margin-bottom:0.8rem;">
+        <div class="widget-label-badge" style="margin-bottom:0.4rem;">Muscle Balance Radar</div>
+        ${renderMuscleBalanceRadar(plans, logs)}
       </div>
-      <div class="glass-card" style="padding:1.15rem;">
-        <div class="widget-label-badge" style="margin-bottom:0.6rem;">Personal Records (PR Vault)</div>
+      <div class="glass-card" style="text-align:center;padding:1.15rem;margin-bottom:0.8rem;">
+        <div class="widget-label-badge">30-Day Adherence (${monthDone}/30)</div>
+        <div style="display:flex;justify-content:center;gap:0.35rem;flex-wrap:wrap;max-width:420px;margin:0.75rem auto 0;">${cells.join("")}</div>
+      </div>
+      <div class="glass-card" style="padding:1.1rem;">
+        <div class="widget-label-badge" style="margin-bottom:0.5rem;">PR Vault & Est. 1RM</div>
         ${prEntries.length ? prEntries.map(([name, w]) => `
-          <div class="flex-between" style="padding:0.45rem 0;border-bottom:1px solid var(--surface-border);">
+          <div class="flex-between" style="padding:0.42rem 0;border-bottom:1px solid var(--surface-border);">
             <span style="font-weight:600;">${esc(name)}</span>
-            <span class="pr-badge tabular-nums">🏆 ${w} kg</span>
+            <span class="pr-badge tabular-nums">🏆 ${w} kg (1RM ~${calcEst1RM(w, 5)}kg)</span>
           </div>
-        `).join("") : `<div style="font-size:0.84rem;color:var(--taupe);">Complete sets in the Live Workout Player to record PRs.</div>`}
+        `).join("") : `<div style="font-size:0.82rem;color:var(--taupe);">Complete sets in Live Workout to record PRs.</div>`}
       </div>
     `;
   }
 
-  function bindEvents() {
-    document.querySelectorAll(".horizon-btn").forEach((btn) => {
-      btn.addEventListener("click", () => { activeHorizon = btn.getAttribute("data-horizon"); render(); });
+  function openToolsModal() {
+    const bw = getFitnessState().bodyWeights || [];
+    U()?.openModal({
+      title: "1RM Calculator & Body Weight",
+      bodyHtml: `
+        <div class="glass-subcard" style="display:flex;flex-direction:column;gap:0.6rem;">
+          <div class="widget-label-badge">Estimated 1-Rep Max</div>
+          <div class="grid-2">
+            <input type="number" id="rm-w" class="input-field" placeholder="Weight (kg)" value="60" />
+            <input type="number" id="rm-r" class="input-field" placeholder="Reps" value="8" />
+          </div>
+          <div id="rm-out" style="font-weight:800;color:var(--accent-primary);">Est. 1RM: ${calcEst1RM(60, 8)} kg</div>
+        </div>
+        <form id="bw-form" class="glass-subcard" style="display:flex;flex-direction:column;gap:0.55rem;">
+          <div class="widget-label-badge">Log Body Weight (kg)</div>
+          <div style="display:flex;gap:0.5rem;">
+            <input type="number" step="0.1" id="bw-inp" class="input-field" placeholder="e.g. 72.5" required />
+            <button type="submit" class="btn btn-primary btn-sm">Log</button>
+          </div>
+          <div style="font-size:0.78rem;color:var(--taupe);">${bw.length ? `Latest: ${bw[0].weight} kg (${bw[0].date})` : "No entries yet"}</div>
+        </form>
+      `,
+      onOpen: (b) => {
+        const wEl = b.querySelector("#rm-w"), rEl = b.querySelector("#rm-r"), out = b.querySelector("#rm-out");
+        const upd = () => { out.textContent = `Est. 1RM: ${calcEst1RM(wEl.value, rEl.value)} kg`; };
+        wEl.addEventListener("input", upd); rEl.addEventListener("input", upd);
+        b.querySelector("#bw-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const val = Number(b.querySelector("#bw-inp").value);
+          if (!val) return;
+          S().updateState((st) => {
+            st.fitness.bodyWeights = st.fitness.bodyWeights || [];
+            st.fitness.bodyWeights.unshift({ date: todayKeyStr(), weight: val });
+          });
+          U()?.showToast?.(`Logged ${val} kg`);
+          openToolsModal();
+        });
+      }
     });
+  }
+
+  function bindEvents() {
+    document.querySelectorAll(".horizon-btn").forEach((btn) => btn.addEventListener("click", () => { activeHorizon = btn.dataset.horizon; render(); }));
     document.getElementById("btn-log-recovery")?.addEventListener("click", () => finishWorkoutLog("recovery", "Active Recovery & Mobility", null, "recovery"));
     document.getElementById("btn-use-freeze")?.addEventListener("click", useStreakFreeze);
+    document.getElementById("btn-fit-tools")?.addEventListener("click", openToolsModal);
     document.getElementById("btn-add-workout")?.addEventListener("click", () => openNewWorkoutModal());
-
-    document.querySelectorAll("[data-start-plan]").forEach((btn) => {
-      btn.addEventListener("click", () => startPlanWorkout(btn.getAttribute("data-start-plan")));
-    });
-    document.querySelectorAll("[data-edit-plan]").forEach((btn) => {
-      btn.addEventListener("click", () => openNewWorkoutModal(btn.getAttribute("data-edit-plan")));
-    });
-    document.querySelectorAll("[data-del-plan]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-del-plan");
-        S().updateState((st) => { st.fitness.plans = st.fitness.plans.filter((p) => p.id !== id); });
-        U()?.showToast?.("Routine removed");
-        render();
-      });
-    });
+    document.querySelectorAll("[data-start-plan]").forEach((b) => b.addEventListener("click", () => startPlanWorkout(b.dataset.startPlan)));
+    document.querySelectorAll("[data-edit-plan]").forEach((b) => b.addEventListener("click", () => openNewWorkoutModal(b.dataset.editPlan)));
+    document.querySelectorAll("[data-del-plan]").forEach((b) => b.addEventListener("click", () => {
+      S().updateState((st) => { st.fitness.plans = st.fitness.plans.filter((p) => p.id !== b.dataset.delPlan); });
+      U()?.showToast?.("Split deleted"); render();
+    }));
   }
 
   function openNewWorkoutModal(planId = null) {
     const existing = planId ? getFitnessState().plans.find((p) => p.id === planId) : null;
     let draftExercises = existing ? existing.exercises.map((e) => ({ ...e })) : [];
     let libSearch = "";
+    let customImgData = "";
 
     U()?.openModal({
       title: existing ? "Edit Workout Split" : "Create Workout Split",
       bodyHtml: `
-        <form id="form-pro-workout" style="display:flex;flex-direction:column;gap:0.9rem;">
-          <div class="form-group">
-            <label class="form-label">Split Title *</label>
-            <input type="text" id="w-name" class="input-field" value="${esc(existing?.name || "")}" placeholder="e.g. Upper Body Power" required />
-          </div>
+        <form id="form-pro-workout" style="display:flex;flex-direction:column;gap:0.85rem;">
+          <div class="form-group"><label class="form-label">Split Name *</label><input type="text" id="w-name" class="input-field" value="${esc(existing?.name || "")}" placeholder="e.g. Back & Biceps Power" required /></div>
           <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label">Target Focus</label>
-              <input type="text" id="w-muscle" class="input-field" value="${esc(existing?.focus || "")}" placeholder="Chest • Back" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Est. Duration</label>
-              <input type="text" id="w-time" class="input-field" value="${esc(existing?.duration || "50m")}" />
-            </div>
+            <div class="form-group"><label class="form-label">Target Focus</label><input type="text" id="w-muscle" class="input-field" value="${esc(existing?.focus || "")}" placeholder="Back • Arms" /></div>
+            <div class="form-group"><label class="form-label">Duration</label><input type="text" id="w-time" class="input-field" value="${esc(existing?.duration || "50m")}" /></div>
           </div>
+
           <div class="form-group">
-            <label class="form-label">Selected Exercises (<span id="wf-draft-count">${draftExercises.length}</span>)</label>
+            <label class="form-label">Exercises in Split (<span id="wf-draft-count">${draftExercises.length}</span>)</label>
             <div id="wf-draft-list" style="display:flex;flex-direction:column;gap:0.4rem;"></div>
           </div>
-          <div class="form-group">
-            <label class="form-label">Add From Exercise Library</label>
-            <input type="text" id="wf-lib-search" class="input-field" placeholder="Search Bench, Squat, Pull-Ups..." />
-            <div id="wf-lib-results" style="display:flex;flex-direction:column;gap:0.35rem;max-height:155px;overflow-y:auto;"></div>
+
+          <!-- ADD ANY CUSTOM EXERCISE -->
+          <div class="glass-subcard" style="display:flex;flex-direction:column;gap:0.55rem;">
+            <div class="widget-label-badge">Add Any Custom Exercise</div>
+            <input type="text" id="ce-name" class="input-field" placeholder="Type ANY exercise name (e.g. Cable Crossover)" />
+            <div class="grid-2">
+              <select id="ce-muscle">${MUSCLE_GROUPS.map((m) => `<option value="${m}">${m}</option>`).join("")}</select>
+              <input type="file" id="ce-img" class="input-field" accept="image/*" title="Optional custom photo" />
+            </div>
+            <div class="grid-3">
+              <input type="number" id="ce-sets" class="input-field" value="3" min="1" placeholder="Sets" />
+              <input type="number" id="ce-reps" class="input-field" value="10" min="1" placeholder="Reps" />
+              <input type="number" id="ce-wt" class="input-field" value="20" min="0" placeholder="Kg" />
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="ce-add-btn">+ Add Custom Exercise</button>
           </div>
-          <button type="submit" class="btn btn-primary">${existing ? "Save Changes" : "Save Routine"}</button>
+
+          <div class="form-group">
+            <label class="form-label">Or Quick-Add From Library</label>
+            <input type="text" id="wf-lib-search" class="input-field" placeholder="Search Bench, Row, Squat, Plank..." />
+            <div id="wf-lib-results" style="display:flex;flex-direction:column;gap:0.35rem;max-height:145px;overflow-y:auto;"></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">${existing ? "Save Changes" : "Save Split"}</button>
         </form>
       `,
       onOpen: (bodyEl) => {
         const draftEl = bodyEl.querySelector("#wf-draft-list");
         const countEl = bodyEl.querySelector("#wf-draft-count");
         const libEl = bodyEl.querySelector("#wf-lib-results");
+        const ceName = bodyEl.querySelector("#ce-name");
+        const ceMuscle = bodyEl.querySelector("#ce-muscle");
+
+        ceName.addEventListener("input", () => {
+          const guessed = inferMuscleFromName(ceName.value);
+          ceMuscle.value = guessed;
+          ceMuscle.dispatchEvent(new Event("change"));
+        });
+
+        bodyEl.querySelector("#ce-img").addEventListener("change", (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => { customImgData = r.result; };
+          r.readAsDataURL(f);
+        });
+
+        bodyEl.querySelector("#ce-add-btn").addEventListener("click", async () => {
+          const nm = ceName.value.trim();
+          if (!nm) { U()?.showToast?.("Enter exercise name"); return; }
+          const exId = U().uid("ex");
+          let customImgKey = "";
+          if (customImgData) {
+            customImgKey = `ex_${exId}`;
+            await M()?.saveImage?.(customImgKey, customImgData);
+            customImgData = "";
+          }
+          draftExercises.push({
+            id: exId,
+            name: nm,
+            muscle: ceMuscle.value || inferMuscleFromName(nm),
+            customImgKey,
+            sets: Number(bodyEl.querySelector("#ce-sets").value) || 3,
+            reps: Number(bodyEl.querySelector("#ce-reps").value) || 10,
+            weight: Number(bodyEl.querySelector("#ce-wt").value) || 0,
+            restSec: 75
+          });
+          ceName.value = "";
+          bodyEl.querySelector("#ce-img").value = "";
+          drawDrafts();
+        });
 
         function drawDrafts() {
           countEl.textContent = String(draftExercises.length);
           draftEl.innerHTML = draftExercises.length ? draftExercises.map((ex, i) => `
-            <div class="catalog-widget-card" style="padding:0.55rem 0.75rem;">
-              <div style="min-width:0;flex:1;">
-                <div style="font-weight:700;font-size:0.86rem;">${esc(ex.name)}</div>
-                <div style="font-size:0.72rem;color:var(--taupe);">${ex.sets} sets × ${ex.reps} reps • ${ex.weight} kg</div>
+            <div class="catalog-widget-card" style="padding:0.45rem 0.65rem;">
+              <div style="display:flex;align-items:center;gap:0.6rem;min-width:0;flex:1;">
+                <div class="ex-thumb-circle" style="width:38px;height:38px;">${getAnatomicalSvg(ex.muscle || inferMuscleFromName(ex.name))}</div>
+                <div style="min-width:0;">
+                  <div style="font-weight:700;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ex.name)}</div>
+                  <div style="font-size:0.7rem;color:var(--taupe);">${ex.sets}×${ex.reps} • ${ex.weight}kg • ${esc(ex.muscle)}</div>
+                </div>
               </div>
               <button type="button" class="btn btn-danger btn-sm" data-rm-draft="${i}">×</button>
             </div>
-          `).join("") : `<div style="font-size:0.8rem;color:var(--taupe);">Tap exercises below to build your routine.</div>`;
+          `).join("") : `<div style="font-size:0.8rem;color:var(--taupe);">Add custom exercises or pick from library below.</div>`;
 
-          draftEl.querySelectorAll("[data-rm-draft]").forEach((b) => {
-            b.addEventListener("click", () => {
-              draftExercises.splice(Number(b.dataset.rmDraft), 1);
-              drawDrafts();
-            });
-          });
+          draftEl.querySelectorAll("[data-rm-draft]").forEach((b) => b.addEventListener("click", () => {
+            draftExercises.splice(Number(b.dataset.rmDraft), 1);
+            drawDrafts();
+          }));
         }
 
         function drawLib() {
           const q = libSearch.trim().toLowerCase();
           const list = EXERCISE_LIBRARY.filter((e) => !q || e.name.toLowerCase().includes(q) || e.muscle.toLowerCase().includes(q));
-          libEl.innerHTML = list.map((e, idx) => `
-            <button type="button" class="ff-select-opt" data-add-lib="${esc(e.name)}" style="padding:0.55rem 0.75rem;font-size:0.82rem;">
+          libEl.innerHTML = list.map((e) => `
+            <button type="button" class="ff-select-opt" data-add-lib="${esc(e.name)}" style="padding:0.48rem 0.7rem;font-size:0.82rem;">
               <span>${esc(e.name)} <small style="color:var(--taupe);">(${esc(e.muscle)})</small></span>
               <span style="color:var(--accent-primary);">+ Add</span>
             </button>
           `).join("");
-          libEl.querySelectorAll("[data-add-lib]").forEach((b) => {
-            b.addEventListener("click", () => {
-              const found = EXERCISE_LIBRARY.find((x) => x.name === b.dataset.addLib);
-              if (found) {
-                draftExercises.push({ ...found, id: U().uid("ex") });
-                drawDrafts();
-              }
-            });
-          });
+          libEl.querySelectorAll("[data-add-lib]").forEach((b) => b.addEventListener("click", () => {
+            const found = EXERCISE_LIBRARY.find((x) => x.name === b.dataset.addLib);
+            if (found) { draftExercises.push({ ...found, id: U().uid("ex") }); drawDrafts(); }
+          }));
         }
 
-        bodyEl.querySelector("#wf-lib-search").addEventListener("input", (e) => {
-          libSearch = e.target.value;
-          drawLib();
-        });
+        bodyEl.querySelector("#wf-lib-search").addEventListener("input", (e) => { libSearch = e.target.value; drawLib(); });
         drawDrafts();
         drawLib();
 
@@ -644,7 +777,7 @@ const NexoraFitness = (function () {
             }
           });
           U()?.closeModal?.();
-          U()?.showToast?.(existing ? "Workout split updated" : "Workout split created");
+          U()?.showToast?.(existing ? "Workout updated" : "Workout saved");
           render();
         });
       }
