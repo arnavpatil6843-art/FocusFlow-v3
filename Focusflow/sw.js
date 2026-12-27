@@ -1,30 +1,23 @@
-const CACHE_NAME = 'focusflow-pearl-v3.2.0';
+const CACHE_NAME = 'nexora-obsidian-v4.0.0';
 const APP_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
-  './js/firebaseConfig.js',
   './js/storage.js',
-  './js/nativeBridge.js',
-  './js/sync.js',
-  './js/notifications.js',
-  './js/navigation.js',
-  './js/timetable.js',
-  './js/spotifyApi.js',
-  './js/study.js',
   './js/fitness.js',
-  './js/habits.js',
-  './js/styleStudio.js',
-  './js/analytics.js',
-  './js/settings.js',
   './js/app.js',
-  './assets/icons/icon-192.svg',
-  './assets/icons/icon-512.svg'
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(APP_ASSETS.map((asset) => cache.add(asset)))
+    )
+  );
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -46,10 +39,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) {
     const cacheableExternal =
       url.hostname.includes('fonts.googleapis.com') ||
-      url.hostname.includes('fonts.gstatic.com') ||
-      url.hostname.includes('cdn.jsdelivr.net') ||
-      url.hostname.includes('tfhub.dev') ||
-      url.hostname.includes('storage.googleapis.com');
+      url.hostname.includes('fonts.gstatic.com');
     if (cacheableExternal) {
       event.respondWith(
         caches.match(event.request).then((cached) =>
@@ -73,7 +63,9 @@ self.addEventListener('fetch', (event) => {
     caches.match(event.request).then((cached) => {
       if (cached) {
         fetch(event.request).then((fresh) => {
-          if (fresh && fresh.ok) caches.open(CACHE_NAME).then((cache) => cache.put(event.request, fresh.clone()));
+          if (fresh && fresh.ok) {
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, fresh.clone()));
+          }
         }).catch(() => {});
         return cached;
       }
