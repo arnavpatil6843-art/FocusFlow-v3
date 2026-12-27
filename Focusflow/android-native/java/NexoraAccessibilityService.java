@@ -20,6 +20,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -100,7 +102,7 @@ public class NexoraAccessibilityService extends AccessibilityService {
     }
 
     private boolean isBrowserPackage(String p) {
-        return p.contains("chrome") || p.contains("browser") || p.contains("firefox") || p.contains("brave") || p.contains("edge") || p.contains("opera") || p.contains("duckduckgo");
+        return p.contains("chrome") || p.contains("browser") || p.contains("firefox") || p.contains("brave") || p.contains("edge") || p.contains("emmx") || p.contains("opera") || p.contains("duckduckgo");
     }
 
     private String findUrlBarText(AccessibilityNodeInfo root) {
@@ -108,7 +110,10 @@ public class NexoraAccessibilityService extends AccessibilityService {
             "com.android.chrome:id/url_bar",
             "com.sec.android.app.sbrowser:id/location_bar_edit_text",
             "com.brave.browser:id/url_bar",
-            "org.mozilla.firefox:id/mozac_browser_toolbar_url_view"
+            "org.mozilla.firefox:id/mozac_browser_toolbar_url_view",
+            "com.microsoft.emmx:id/url_bar",
+            "com.opera.browser:id/url_field",
+            "com.duckduckgo.mobile.android:id/omnibarTextInput"
         };
         for (String id : urlIds) {
             List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByViewId(id);
@@ -124,7 +129,10 @@ public class NexoraAccessibilityService extends AccessibilityService {
         if (now - lastTriggerMs < 1200) return;
         lastTriggerMs = now;
 
-        sp.edit().putInt("blockedCount", sp.getInt("blockedCount", 0) + 1).apply();
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        String prevDate = sp.getString("blockedDate", "");
+        int nextCount = today.equals(prevDate) ? sp.getInt("blockedCount", 0) + 1 : 1;
+        sp.edit().putString("blockedDate", today).putInt("blockedCount", nextCount).apply();
 
         performGlobalAction(GLOBAL_ACTION_HOME);
 
@@ -290,4 +298,4 @@ public class NexoraAccessibilityService extends AccessibilityService {
     public void onInterrupt() {
         removeOverlay();
     }
-                                                               }
+}
