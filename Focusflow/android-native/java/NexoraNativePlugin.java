@@ -22,10 +22,14 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
+import org.json.JSONObject;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @CapacitorPlugin(
@@ -55,6 +59,97 @@ public class NexoraNativePlugin extends Plugin {
             pendingTaskId = null;
         }
         call.resolve(res);
+    }
+
+    @PluginMethod
+    public void updateWidgetStats(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            JSONObject obj = new JSONObject();
+            obj.put("score", call.getString("score", "0"));
+            obj.put("studyLabel", call.getString("studyLabel", "0.0h / 6.0h"));
+            obj.put("studyMins", call.getInt("studyMins", 0));
+            obj.put("studyTargetMins", call.getInt("studyTargetMins", 360));
+            obj.put("nextTaskTitle", call.getString("nextTaskTitle", "All tasks complete"));
+            obj.put("nextTaskTime", call.getString("nextTaskTime", ""));
+            obj.put("topTasksJson", call.getString("topTasksJson", "[]"));
+            obj.put("habitPct", call.getInt("habitPct", 0));
+            obj.put("habitLabel", call.getString("habitLabel", "0/0"));
+            obj.put("weekHabitDotsJson", call.getString("weekHabitDotsJson", "[0,0,0,0,0,0,0]"));
+            obj.put("weekStudyPctJson", call.getString("weekStudyPctJson", "[0,0,0,0,0,0,0]"));
+            obj.put("screenMins", call.getInt("screenMins", 0));
+            obj.put("fitnessLabel", call.getString("fitnessLabel", "Move Today"));
+            obj.put("fitnessMins7d", call.getInt("fitnessMins7d", 0));
+
+            NexoraWidgetHelper.saveStats(ctx, obj);
+            NexoraWidgetHelper.refreshAllWidgets(ctx);
+            call.resolve(new JSObject().put("updated", true));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("updated", false));
+        }
+    }
+
+    @PluginMethod
+    public void scheduleReminder(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            int id = call.getInt("id", 101);
+            String title = call.getString("title", "Nexora");
+            String body = call.getString("body", "");
+            long triggerAtMs = call.getLong("triggerAtMs", System.currentTimeMillis() + 60000);
+            String taskId = call.getString("taskId", "");
+            String category = call.getString("category", "reminder");
+            NexoraNotificationHelper.schedule(ctx, id, title, body, triggerAtMs, taskId, category);
+            call.resolve(new JSObject().put("scheduled", true));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("scheduled", false));
+        }
+    }
+
+    @PluginMethod
+    public void cancelReminder(PluginCall call) {
+        try {
+            int id = call.getInt("id", 101);
+            NexoraNotificationHelper.cancel(getContext(), id);
+            call.resolve(new JSObject().put("cancelled", true));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("cancelled", false));
+        }
+    }
+
+    @PluginMethod
+    public void showStudyNotification(PluginCall call) {
+        try {
+            String title = call.getString("title", "Deep Focus Running");
+            String body = call.getString("body", "Stay locked in.");
+            NexoraNotificationHelper.showOngoingStudy(getContext(), title, body);
+            call.resolve(new JSObject().put("shown", true));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("shown", false));
+        }
+    }
+
+    @PluginMethod
+    public void clearStudyNotification(PluginCall call) {
+        try {
+            NexoraNotificationHelper.clearOngoingStudy(getContext());
+            call.resolve(new JSObject().put("cleared", true));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("cleared", false));
+        }
+    }
+
+    @PluginMethod
+    public void getShieldStats(PluginCall call) {
+        Context ctx = getContext();
+        SharedPreferences sp = ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE);
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        String storedDate = sp.getString("blockedDate", "");
+        int count = today.equals(storedDate) ? sp.getInt("blockedCount", 0) : 0;
+        JSObject ret = new JSObject();
+        ret.put("active", sp.getBoolean("active", false));
+        ret.put("blockedCount", count);
+        call.resolve(ret);
     }
 
     @PluginMethod
