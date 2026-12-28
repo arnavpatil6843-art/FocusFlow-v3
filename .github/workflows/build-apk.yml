@@ -31,6 +31,17 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Bundle Offline Exercise DB (876 Exercises)
+        run: |
+          git clone --depth 1 https://github.com/yuhonas/free-exercise-db.git /tmp/exdb
+          mkdir -p assets/exercises/db
+          cp /tmp/exdb/dist/exercises.json assets/exercises/db/
+          cp -r /tmp/exdb/exercises assets/exercises/db/
+          rm -rf assets/exercises/db/exercises/*.json
+          rm -rf /tmp/exdb
+          echo "Bundled offline exercise database:"
+          du -sh assets/exercises/db
+
       - name: Prepare web assets
         run: npm run prepare:www
 
@@ -70,6 +81,21 @@ jobs:
         run: |
           node android-native/patch-gradle.js
 
+      - name: Enable fast noCompress media streaming in Gradle
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/build.gradle";
+            if (!fs.existsSync(p)) process.exit(0);
+            let s = fs.readFileSync(p, "utf8");
+            if (!s.includes("noCompress")) {
+              const block = "\n    androidResources {\n        noCompress += [\"mp4\", \"webm\", \"ogg\", \"opus\", \"woff2\"]\n    }\n";
+              s = s.replace(/android\s*\{/, (m) => m + block);
+              fs.writeFileSync(p, s, "utf8");
+              console.log("Added androidResources noCompress.");
+            }
+          '
+
       - name: Sync Capacitor
         run: npx cap sync android
 
@@ -78,7 +104,6 @@ jobs:
           node scripts/prepare-www.js
           find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
 
-          # Detect master icon
           ICON_SRC=""
           for f in assets/icons/icon-512.png assets/icons/icon512.png assets/icons/icon-192.png assets/icons/icon192.png assets/icons/icon.png; do
             if [ -f "$f" ]; then
