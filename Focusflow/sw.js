@@ -1,10 +1,11 @@
-const CACHE_NAME = 'nexora-obsidian-v4.0.0';
+const CACHE_NAME = 'nexora-obsidian-v9.0.0';
 const APP_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
   './js/storage.js',
+  './js/themes.js',
   './js/fitness.js',
   './js/app.js',
   './assets/icons/icon-192.png',
@@ -33,8 +34,11 @@ self.addEventListener('message', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+
+  // Never intercept/cache large theme videos or ranged byte streams
+  if (url.pathname.endsWith('.mp4') || event.request.headers.has('range')) return;
 
   if (url.origin !== self.location.origin) {
     const cacheableExternal =
@@ -45,7 +49,7 @@ self.addEventListener('fetch', (event) => {
         caches.match(event.request).then((cached) =>
           cached ||
           fetch(event.request).then((res) => {
-            if (res && res.ok) {
+            if (res && res.status === 200) {
               const clone = res.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
             }
@@ -53,8 +57,12 @@ self.addEventListener('fetch', (event) => {
           }).catch(() => new Response('', { status: 200 }))
         )
       );
-      return;
     }
+    return;
+  }
+
+  // Skip runtime cache duplication for bundled assets/themes/ (already local inside APK)
+  if (url.pathname.includes('/assets/themes/')) {
     event.respondWith(fetch(event.request));
     return;
   }
@@ -63,14 +71,14 @@ self.addEventListener('fetch', (event) => {
     caches.match(event.request).then((cached) => {
       if (cached) {
         fetch(event.request).then((fresh) => {
-          if (fresh && fresh.ok) {
+          if (fresh && fresh.status === 200) {
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, fresh.clone()));
           }
         }).catch(() => {});
         return cached;
       }
       return fetch(event.request).then((res) => {
-        if (res && res.ok) {
+        if (res && res.status === 200) {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
