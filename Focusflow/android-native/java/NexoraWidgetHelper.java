@@ -16,11 +16,19 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class NexoraWidgetHelper {
     public static final String PREFS = "NexoraWidgetPrefs";
@@ -35,6 +43,10 @@ public class NexoraWidgetHelper {
     public static final int TYPE_FITNESS = 8;
     public static final int TYPE_GAUGE = 9;
     public static final int TYPE_DOCK = 10;
+
+    private static SensorManager stepSensorManager = null;
+    private static Sensor stepSensor = null;
+    private static boolean stepListenerRegistered = false;
 
     public static void saveStats(Context ctx, JSONObject data) {
         if (data == null) return;
@@ -55,7 +67,7 @@ public class NexoraWidgetHelper {
             .putString("fitnessLabel", data.optString("fitnessLabel", "Move Today"))
             .putInt("fitnessMins7d", data.optInt("fitnessMins7d", 0))
             .putBoolean("themeWidgets", data.optBoolean("themeWidgets", true))
-            .putInt("glassAlpha", data.optInt("glassAlpha", 52))
+            .putInt("glassAlpha", data.optInt("glassAlpha", 12))
             .putString("themeAccent", data.optString("themeAccent", "#D4C4A8"))
             .putString("themeSecondary", data.optString("themeSecondary", "#55A88B"))
             .putString("themeBg", data.optString("themeBg", "#101218"))
@@ -116,6 +128,47 @@ public class NexoraWidgetHelper {
         }
     }
 
+    // Hardware Step Counter (Sensor.TYPE_STEP_COUNTER on Galaxy F23 5G)
+    public static void initStepTracker(Context ctx) {
+        if (stepListenerRegistered) return;
+        try {
+            stepSensorManager = (SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
+            if (stepSensorManager == null) return;
+            stepSensor = stepSensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+            if (stepSensor == null) return;
+
+            stepSensorManager.registerListener(new SensorEventListener() {
+                @Override
+                public void onSensorChanged(SensorEvent event) {
+                    if (event == null || event.values.length == 0) return;
+                    int total = Math.round(event.values[0]);
+                    SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                    String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+                    String lastDate = sp.getString("step_date", "");
+                    int bootOffset = sp.getInt("step_boot_offset", 0);
+
+                    if (!today.equals(lastDate) || bootOffset == 0 || total < bootOffset) {
+                        bootOffset = total;
+                        sp.edit().putString("step_date", today).putInt("step_boot_offset", bootOffset).apply();
+                    }
+                    int daily = Math.max(0, total - bootOffset);
+                    sp.edit().putInt("daily_steps", daily).apply();
+                }
+
+                @Override
+                public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+            }, stepSensor, SensorManager.SENSOR_DELAY_UI);
+
+            stepListenerRegistered = true;
+        } catch (Throwable ignored) {}
+    }
+
+    public static int getDailySteps(Context ctx) {
+        initStepTracker(ctx);
+        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return sp.getInt("daily_steps", 0);
+    }
+
     public static void refreshAllWidgets(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         Class<?>[] classes = new Class<?>[]{
@@ -171,7 +224,7 @@ public class NexoraWidgetHelper {
             int bmpW = Math.max(240, Math.min(980, Math.round(wDp * 2.4f)));
             int bmpH = Math.max(160, Math.min(980, Math.round(hDp * 2.4f)));
 
-            Bitmap bmp = renderWidgetBitmap(type, sp, bmpW, bmpH);
+            Bitmap bmp = renderWidgetBitmap(ctx, type, sp, bmpW, bmpH);
             RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.focusflow_widget_canvas);
             views.setImageViewBitmap(R.id.widget_canvas_img, bmp);
             views.setOnClickPendingIntent(R.id.widget_root, pi);
@@ -191,13 +244,9 @@ public class NexoraWidgetHelper {
         float pad = 18f * s;
 
         if ("f1-pitwall".equals(concept)) {
-            // Diagonal dry carbon lines
             p.setColor(Color.argb(26, 255, 255, 255));
             p.setStrokeWidth(2f * s);
-            for (int x = -h; x < w + h; x += (int)(16f * s)) {
-                c.drawLine(x, 0, x + h, h, p);
-            }
-            // Racing kerb stripe top-left + checkered flap bottom-right
+            for (int x = -h; x < w + h; x += (int)(16f * s)) c.drawLine(x, 0, x + h, h, p);
             p.setColor(accent);
             c.drawRoundRect(new RectF(pad, pad * 0.4f, w * 0.56f, pad * 0.4f + 5f * s), 3f, 3f, p);
             Paint chk = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -211,7 +260,6 @@ public class NexoraWidgetHelper {
                 }
             }
         } else if ("spider-man".equals(concept)) {
-            // Corner spider-web geometry
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.5f * s);
             p.setColor(Color.argb(64, 255, 255, 255));
@@ -223,13 +271,11 @@ public class NexoraWidgetHelper {
             for (float f : new float[]{0.35f, 0.65f, 0.92f}) {
                 c.drawArc(new RectF(-wr * f, -wr * f, wr * f, wr * f), 0, 90, false, p);
             }
-            // Subtle bottom-right web glow
             p.setColor(Color.argb(72, Color.red(sec), Color.green(sec), Color.blue(sec)));
             c.drawArc(new RectF(w - wr * 0.65f, h - wr * 0.65f, w + wr * 0.65f, h + wr * 0.65f), 180, 90, false, p);
         } else if ("crimson-alloy".equals(concept)) {
-            // Stark chamfered rivets + subtle inner holographic glow
             p.setStyle(Paint.Style.STROKE);
-            p.setColor(Color.argb(70, Color.red(sec), Color.green(sec), Color.blue(sec)));
+            p.setColor(Color.argb(75, Color.red(sec), Color.green(sec), Color.blue(sec)));
             p.setStrokeWidth(2f * s);
             float b = 18f * s;
             c.drawLine(pad * 0.6f, pad * 0.6f, pad * 0.6f + b, pad * 0.6f, p);
@@ -241,22 +287,14 @@ public class NexoraWidgetHelper {
             c.drawCircle(w - pad * 0.8f, pad * 0.8f, 3f * s, p);
             c.drawCircle(pad * 0.8f, h - pad * 0.8f, 3f * s, p);
         } else if ("crimson-tactical".equals(concept)) {
-            // Diagonal katana slash accent
             Path slash = new Path();
-            slash.moveTo(w - 60f * s, 0);
-            slash.lineTo(w - 42f * s, 0);
-            slash.lineTo(w, 42f * s);
-            slash.lineTo(w, 24f * s);
-            slash.close();
+            slash.moveTo(w - 60f * s, 0); slash.lineTo(w - 42f * s, 0); slash.lineTo(w, 42f * s); slash.lineTo(w, 24f * s); slash.close();
             p.setColor(Color.argb(150, Color.red(accent), Color.green(accent), Color.blue(accent)));
             c.drawPath(slash, p);
         } else if ("swiss-horology".equals(concept) || "velvet-coin".equals(concept)) {
-            // Côtes de Genève vertical brushed lines + double inner bezel
             p.setColor(Color.argb(14, 255, 255, 255));
             p.setStrokeWidth(6f * s);
-            for (int x = 0; x < w; x += (int)(18f * s)) {
-                c.drawLine(x, 0, x, h, p);
-            }
+            for (int x = 0; x < w; x += (int)(18f * s)) c.drawLine(x, 0, x, h, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.5f * s);
             p.setColor(Color.argb(95, Color.red(accent), Color.green(accent), Color.blue(accent)));
@@ -268,7 +306,6 @@ public class NexoraWidgetHelper {
                 c.drawCircle(w - pad * 1.1f, pad * 1.0f, 7f * s, p);
             }
         } else if ("f22-stealth".equals(concept) || "noir-kevlar".equals(concept)) {
-            // Tactical radar / sonar rings + corner L brackets
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.3f * s);
             p.setColor(Color.argb(46, Color.red(accent), Color.green(accent), Color.blue(accent)));
@@ -276,38 +313,16 @@ public class NexoraWidgetHelper {
             c.drawCircle(w * 0.85f, h * 0.55f, h * 0.48f, p);
             c.drawCircle(w * 0.85f, h * 0.55f, h * 0.28f, p);
         } else if ("mission-control".equals(concept) || "event-horizon".equals(concept)) {
-            // Orbital / relativistic glowing arc
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(2.4f * s);
             p.setColor(Color.argb(95, Color.red(accent), Color.green(accent), Color.blue(accent)));
             c.drawOval(new RectF(w * 0.42f, h * 0.35f, w * 1.18f, h * 1.25f), p);
-        } else if ("amber-dune".equals(concept)) {
-            // Smooth desert dune wave silhouette
-            Path dune = new Path();
-            dune.moveTo(0, h);
-            dune.lineTo(0, h * 0.82f);
-            dune.cubicTo(w * 0.35f, h * 0.62f, w * 0.65f, h * 0.94f, w, h * 0.72f);
-            dune.lineTo(w, h);
-            dune.close();
-            p.setColor(Color.argb(42, Color.red(accent), Color.green(accent), Color.blue(accent)));
-            c.drawPath(dune, p);
-        } else if ("kyoto-bamboo".equals(concept)) {
-            // Minimal bamboo stalk + red hanko seal
-            p.setColor(Color.argb(45, Color.red(accent), Color.green(accent), Color.blue(accent)));
-            c.drawRoundRect(new RectF(w - 22f * s, 0, w - 16f * s, h), 3f, 3f, p);
-            p.setColor(Color.argb(180, 220, 38, 38));
-            c.drawRoundRect(new RectF(w - pad - 12f * s, pad * 0.55f, w - pad, pad * 0.55f + 12f * s), 2f, 2f, p);
         } else if ("abyssal-monarch".equals(concept)) {
-            // Glowing violet/cyan diamond crystal border accent
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(2f * s);
             p.setColor(Color.argb(105, Color.red(sec), Color.green(sec), Color.blue(sec)));
             Path d = new Path();
-            d.moveTo(w - 22f * s, 10f * s);
-            d.lineTo(w - 10f * s, 22f * s);
-            d.lineTo(w - 22f * s, 34f * s);
-            d.lineTo(w - 34f * s, 22f * s);
-            d.close();
+            d.moveTo(w - 22f * s, 10f * s); d.lineTo(w - 10f * s, 22f * s); d.lineTo(w - 22f * s, 34f * s); d.lineTo(w - 34f * s, 22f * s); d.close();
             c.drawPath(d, p);
         } else if ("porsche-gt".equals(concept)) {
             p.setColor(accent);
@@ -321,7 +336,7 @@ public class NexoraWidgetHelper {
         }
     }
 
-    private static Bitmap renderWidgetBitmap(int type, SharedPreferences sp, int w, int h) {
+    private static Bitmap renderWidgetBitmap(Context ctx, int type, SharedPreferences sp, int w, int h) {
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
 
@@ -329,7 +344,7 @@ public class NexoraWidgetHelper {
         float pad = 22f * s;
 
         boolean useTheme = sp.getBoolean("themeWidgets", true);
-        int glassPct = Math.max(20, Math.min(88, sp.getInt("glassAlpha", 52)));
+        int glassPct = Math.max(0, Math.min(60, sp.getInt("glassAlpha", 12)));
         int accent = useTheme ? parseColorSafe(sp.getString("themeAccent", "#D4C4A8"), Color.parseColor("#D4C4A8")) : Color.parseColor("#FFFFFF");
         int secondary = useTheme ? parseColorSafe(sp.getString("themeSecondary", "#55A88B"), Color.parseColor("#55A88B")) : Color.argb(220, 226, 232, 240);
         int bgCol = parseColorSafe(sp.getString("themeBg", "#101218"), Color.parseColor("#101218"));
@@ -353,24 +368,19 @@ public class NexoraWidgetHelper {
             int botCol = Color.argb(246, r / 2, g / 2, b / 2);
             cardBgP.setShader(new LinearGradient(0, 0, w, h, topCol, botCol, Shader.TileMode.CLAMP));
         } else {
-            // Smoked-black translucent glass (never milky white!)
+            // 12% ultra-clear smoked-glass (wallpaper clearly visible!)
             int a = Math.round((glassPct / 100f) * 255f);
-            cardBgP.setShader(new LinearGradient(0, 0, 0, h, Color.argb(Math.max(40, a - 12), 6, 8, 12), Color.argb(Math.min(220, a + 16), 4, 5, 8), Shader.TileMode.CLAMP));
+            cardBgP.setShader(new LinearGradient(0, 0, 0, h, Color.argb(Math.max(18, a), 6, 8, 12), Color.argb(Math.max(28, a + 14), 4, 5, 8), Shader.TileMode.CLAMP));
         }
         c.drawRect(cardRect, cardBgP);
 
-        if (useTheme) {
-            drawConceptBackdrop(c, concept, w, h, accent, secondary, s, corner);
-        }
+        if (useTheme) drawConceptBackdrop(c, concept, w, h, accent, secondary, s, corner);
         c.restore();
 
-        // Crisp bevel border
         Paint borderP = new Paint(Paint.ANTI_ALIAS_FLAG);
         borderP.setStyle(Paint.Style.STROKE);
         borderP.setStrokeWidth(Math.max(1.8f, 2f * s));
-        borderP.setColor(useTheme
-            ? Color.argb(155, Color.red(accent), Color.green(accent), Color.blue(accent))
-            : Color.argb(95, 255, 255, 255));
+        borderP.setColor(useTheme ? Color.argb(155, Color.red(accent), Color.green(accent), Color.blue(accent)) : Color.argb(75, 255, 255, 255));
         c.drawRoundRect(cardRect, corner, corner, borderP);
 
         int shadowCol = Color.argb(useTheme ? 95 : 155, 0, 0, 0);
@@ -413,6 +423,7 @@ public class NexoraWidgetHelper {
         int screenMins = sp.getInt("screenMins", 0);
         String fitnessLabel = sp.getString("fitnessLabel", "Move Today");
         int fitMins = sp.getInt("fitnessMins7d", 0);
+        int liveSteps = getDailySteps(ctx);
 
         String brand = useTheme ? getBadgeLabel(concept) : "NEXORA";
         float topY = pad + 16f * s;
@@ -493,8 +504,8 @@ public class NexoraWidgetHelper {
             drawConceptBar(c, concept, pad, h * 0.66f, w - pad * 2, 13f * s, pct, accent, secondary, track);
             c.drawText("Tap for Analytics", pad, h - pad * 0.6f, subP);
         } else if (type == TYPE_FITNESS) {
-            c.drawText("FITNESS & RECOVERY", pad, topY, titleP);
-            c.drawText(fitnessLabel, pad, h * 0.48f, bodyP);
+            c.drawText("FITNESS & STEPS", pad, topY, titleP);
+            c.drawText(fitnessLabel + " • " + liveSteps + " steps", pad, h * 0.48f, bodyP);
             c.drawText("7d activity: " + fitMins + " mins", pad, h * 0.66f, subP);
             drawConceptBar(c, concept, pad, h * 0.76f, w - pad * 2, 11f * s, Math.min(100, fitMins), secondary, accent, track);
         } else if (type == TYPE_GAUGE) {
