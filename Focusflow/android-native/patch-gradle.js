@@ -1,23 +1,32 @@
-
 const fs = require('fs');
 const path = require('path');
 
-const gradlePath = path.resolve(__dirname, '../android/app/build.gradle');
-if (!fs.existsSync(gradlePath)) {
-  console.log('app/build.gradle not found yet, skipping patch.');
-  process.exit(0);
-}
+const root = path.resolve(__dirname, '..');
+const appBuildGradle = path.join(root, 'android', 'app', 'build.gradle');
 
-let content = fs.readFileSync(gradlePath, 'utf8');
+if (fs.existsSync(appBuildGradle)) {
+  let content = fs.readFileSync(appBuildGradle, 'utf8');
 
-const extraDeps = `
-    implementation 'androidx.biometric:biometric:1.1.0'
-    implementation 'com.google.android.gms:play-services-auth:21.2.0'
+  // Ensure androidx.appcompat and core dependencies are present
+  if (!content.includes('androidx.appcompat:appcompat')) {
+    content = content.replace(
+      /dependencies\s*\{/,
+      'dependencies {\n    implementation "androidx.appcompat:appcompat:1.6.1"\n    implementation "androidx.core:core:1.12.0"'
+    );
+  }
+
+  // Ensure noCompress for all offline AI models, audio, and exercise media
+  if (!content.includes('noCompress')) {
+    const noCompressBlock = `
+    androidResources {
+        noCompress += ["mp4", "webm", "onnx", "wasm", "task", "gz", "woff2", "mjs", "json"]
+    }
 `;
+    content = content.replace(/android\s*\{/, 'android {' + noCompressBlock);
+  }
 
-if (!content.includes('androidx.biometric:biometric')) {
-  content = content.replace(/dependencies\s*\{/, `dependencies {\n${extraDeps}`);
+  fs.writeFileSync(appBuildGradle, content, 'utf8');
+  console.log('[patch-gradle] build.gradle successfully patched for Nexora.');
+} else {
+  console.log('[patch-gradle] android/app/build.gradle not found yet. Skipping.');
 }
-
-fs.writeFileSync(gradlePath, content, 'utf8');
-console.log('Patched android/app/build.gradle successfully.');
