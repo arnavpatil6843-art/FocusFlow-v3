@@ -1,791 +1,403 @@
 /**
- * Nexora Bespoke Craft & Animation Engine (V9.0)
- * • All 20 Flagship Worlds wired to your exact local photos/ and Video/*.mp4 paths
- * • 20 Multi-layer SVG Precision Gauges + 20 Linear Bars + 20 Card Blueprints + 3D Corner Props
- * • Theme-Exclusive 120Hz Canvas Atmospheric FX (F1 Red Smoke, Swaying Webs, Forge Embers, Sonar, Rain, Ripples)
+ * Nexora Flagship Theme, Launch Choreography, Procedural Web & FX Engine (V10.3)
+ * • 20 Worlds • Exact 80 Media + 20 Zen PNGs + 4 Vehicle Sprites
+ * • Whole-App Theme Voice & Ranks • Randomized Spider-Man Webs • Mark 85 Arc Reactor
+ * • True Diamond Shadow Monarch Gauge • Machined Deadpool Ammo-Clip Magazine
+ * • All 20 3-Stage Focus Launch Animations • Web Audio SFX • Gyro Light • 120Hz Canvas
  */
 (function () {
   'use strict';
 
+  const SPRITES = {
+    'f1-pitwall': 'assets/sprites/1798454437485.png',
+    'porsche-gt': 'assets/sprites/1798454441714.png',
+    'f22-stealth': 'assets/sprites/1798454449770.png',
+    'mission-control': 'assets/sprites/1798458734422.png'
+  };
+
+  const STD_META = {
+    toast: 'NEXORA', sub: 'DAILY COMMAND', focusBtn: 'Start Focus', focus: 'DEEP FOCUS', rest: 'BREAK',
+    hi: 'PEAK', mid: 'STEADY', lo: 'BUILD', emptyTitle: 'All clear for today.', sleepTag: 'SLEEP RECOVERY',
+    trophyTitle: 'WORKOUT COMPLETE', shieldMsg: 'Stay aligned with your focus session.', doneToast: 'Task completed',
+    ranks: ['Starter', 'Focused', 'Consistent', 'Elite', 'Master']
+  };
+
+  const mk = (id, name, sub, dot, sec, bg, fx, sfx, vid, meta) => ({
+    name, sub, dot, sec, bg, fx, sfx,
+    meta: { ...STD_META, ...meta },
+    sprite: SPRITES[id] || '',
+    briefing: id === 'none' ? '' : `assets/themes/${id}/photos/${id}-briefing.png`,
+    texture: id === 'none' ? '' : `assets/themes/${id}/photos/${id}-texture.png`,
+    wallpaper: id === 'none' ? '' : `assets/themes/${id}/photos/${id}-wallpaper.png`,
+    zen: id === 'none' ? '' : `assets/themes/${id}/photos/${id}-zen.png`,
+    video: id === 'none' ? '' : `assets/themes/${id}/Video/${vid}.mp4`
+  });
+
   const THEMES = {
-    'none': {
-      name: 'Palette Pure', sub: 'Uses selected color palette', dot: '', sec: '', bg: '',
-      animStyle: 'editorial', fx: 'none',
-      meta: { toast: 'NEXORA', focus: 'DEEP FOCUS', rest: 'RECOVERY', hi: 'PEAK', mid: 'STEADY', lo: 'BUILD', emptyTitle: 'All clear for today.' }
-    },
-    'f1-pitwall': {
-      name: 'Apex F1 Pitwall', sub: 'Wet kerb fade, carbon weave & red pit-flare smoke',
-      dot: '#EF4444', sec: '#FACC15', bg: '#0F1014', animStyle: 'racing', fx: 'f1-smoke',
-      briefing: 'assets/themes/f1-pitwall/photos/f1-pitwall-briefing.png',
-      texture: 'assets/themes/f1-pitwall/photos/f1-pitwall-texture.png',
-      wallpaper: 'assets/themes/f1-pitwall/photos/f1-pitwall-wallpaper.png',
-      video: 'assets/themes/f1-pitwall/Video/526631198_1798430050859474.mp4',
-      meta: { toast: 'RACE CONTROL', focus: 'STINT LIVE', rest: 'BOX BOX', hi: 'DRS OPEN', mid: 'PUSH LAP', lo: 'WARMUP', emptyTitle: 'Pitlane clear — no tasks pending.' }
-    },
-    'porsche-gt': {
-      name: 'Porsche GT Track', sub: 'Alpine mist, perforated Alcantara & 270° Sport-Chrono',
-      dot: '#A3E635', sec: '#EF4444', bg: '#0C0F12', animStyle: 'track', fx: 'alpine-mist',
-      briefing: 'assets/themes/porsche-gt/photos/porsche-gt-briefing.png',
-      texture: 'assets/themes/porsche-gt/photos/porsche-gt-texture.png',
-      wallpaper: 'assets/themes/porsche-gt/photos/porsche-gt-wallpaper.png',
-      video: 'assets/themes/porsche-gt/Video/359960753_1798430062308460.mp4',
-      meta: { toast: 'DRIVE MODE', focus: 'TRACK PACE', rest: 'COOL LAP', hi: 'SPORT+', mid: 'SPORT', lo: 'NORMAL', emptyTitle: 'Circuit clear — open road ahead.' }
-    },
-    'f22-stealth': {
-      name: 'F-22 Stealth Cockpit', sub: 'Radar-absorbent chamfer, sweep scope & target locks',
-      dot: '#34D399', sec: '#FBBF24', bg: '#060B09', animStyle: 'tactical', fx: 'radar-blips',
-      briefing: 'assets/themes/f22-stealth/photos/f22-stealth-briefing.png',
-      texture: 'assets/themes/f22-stealth/photos/f22-stealth-texture.png',
-      wallpaper: 'assets/themes/f22-stealth/photos/f22-stealth-wallpaper.png',
-      video: 'assets/themes/f22-stealth/Video/509425501_1798430070019691.mp4',
-      meta: { toast: 'TAC-ALERT', focus: 'ENGAGED', rest: 'STANDBY', hi: 'LOCKED', mid: 'TRACKING', lo: 'ARMING', emptyTitle: 'Airspace clear — zero targets.' }
-    },
-    'mission-control': {
-      name: 'Mission Control', sub: 'Orbital limb fade, zero-G stars & docking telemetry',
-      dot: '#38BDF8', sec: '#E2E8F0', bg: '#050C18', animStyle: 'orbital', fx: 'starfield',
-      briefing: 'assets/themes/mission-control/photos/mission-control-briefing.png',
-      texture: 'assets/themes/mission-control/photos/mission-control-texture.png',
-      wallpaper: 'assets/themes/mission-control/photos/mission-control-wallpaper.png',
-      video: 'assets/themes/mission-control/Video/486016363_1798430071833706.mp4',
-      meta: { toast: 'FLIGHT DECK', focus: 'ORBIT BURN', rest: 'COAST', hi: 'ORBIT LOCK', mid: 'NOMINAL', lo: 'IGNITION', emptyTitle: 'All flight checks nominal.' }
-    },
-    'spider-man': {
-      name: 'Spider-Man Stealth Web', sub: '3D hanging corner webs, ballistic weave & Spider-Sense',
-      dot: '#EF4444', sec: '#38BDF8', bg: '#0B0B10', animStyle: 'web-snap', fx: 'web-rain',
-      briefing: 'assets/themes/spider-man/photos/spider-man-briefing.png',
-      texture: 'assets/themes/spider-man/photos/spider-man-texture.png',
-      wallpaper: 'assets/themes/spider-man/photos/spider-man-wallpaper.png',
-      video: 'assets/themes/spider-man/Video/538703893_1798430086724566.mp4',
-      meta: { toast: 'SPIDER-SENSE', focus: 'WEB LOCK', rest: 'ROOFTOP', hi: 'CHARGED', mid: 'PATROL', lo: 'READY', emptyTitle: 'City quiet — no alerts.' }
-    },
-    'crimson-alloy': {
-      name: 'Iron Man Stark Alloy', sub: 'Machined crimson-gold plates, Arc Reactor & HUD scan',
-      dot: '#FBBF24', sec: '#38BDF8', bg: '#13090B', animStyle: 'hud-lock', fx: 'stark-motes',
-      briefing: 'assets/themes/crimson-alloy/photos/crimson-alloy-briefing.png',
-      texture: 'assets/themes/crimson-alloy/photos/crimson-alloy-texture.png',
-      wallpaper: 'assets/themes/crimson-alloy/photos/crimson-alloy-wallpaper.png',
-      video: 'assets/themes/crimson-alloy/Video/323803937_1798430090422131.mp4',
-      meta: { toast: 'J.A.R.V.I.S.', focus: 'MARK 85', rest: 'RECHARGE', hi: '100% CORE', mid: 'ONLINE', lo: 'BOOTING', emptyTitle: 'All diagnostics green, sir.' }
-    },
-    'crimson-tactical': {
-      name: 'Deadpool Merc Tactical', sub: 'Katana-sliced bevels, scuffed carbon & spark bursts',
-      dot: '#DC2626', sec: '#E4E4E7', bg: '#11090B', animStyle: 'katana-slash', fx: 'katana-sparks',
-      briefing: 'assets/themes/crimson-tactical/photos/crimson-tactical-briefing.png',
-      texture: 'assets/themes/crimson-tactical/photos/crimson-tactical-texture.png',
-      wallpaper: 'assets/themes/crimson-tactical/photos/crimson-tactical-wallpaper.png',
-      video: 'assets/themes/crimson-tactical/Video/486070518_1798430112970818.mp4',
-      meta: { toast: 'MAX EFFORT', focus: 'LOCKED IN', rest: 'CHIMICHANGA', hi: 'GODLIKE', mid: 'DOING OK', lo: 'WAKE UP', emptyTitle: 'Zero bounties left today.' }
-    },
-    'noir-kevlar': {
-      name: 'WayneTech Batcave', sub: 'Bolted Kevlar armor, waterfall mist & sonar pulse',
-      dot: '#CBD5E1', sec: '#D97706', bg: '#08090C', animStyle: 'sonar-heavy', fx: 'cavern-mist',
-      briefing: 'assets/themes/noir-kevlar/photos/noir-kevlar-briefing.png',
-      texture: 'assets/themes/noir-kevlar/photos/noir-kevlar-texture.png',
-      wallpaper: 'assets/themes/noir-kevlar/photos/noir-kevlar-wallpaper.png',
-      video: 'assets/themes/noir-kevlar/Video/786119825_1798430120716334.mp4',
-      meta: { toast: 'WAYNETECH', focus: 'SONAR ACTIVE', rest: 'STANDBY', hi: 'SECURED', mid: 'SCANNING', lo: 'DARK', emptyTitle: 'Gotham sectors clear.' }
-    },
-    'velvet-coin': {
-      name: 'Continental Noir', sub: 'Nero Marquina marble, 24k gold coins & crimson wax seals',
-      dot: '#C9A86A', sec: '#9F1239', bg: '#0D0B0E', animStyle: 'noir-glide', fx: 'window-rain',
-      briefing: 'assets/themes/velvet-coin/photos/velvet-coin-briefing.png',
-      texture: 'assets/themes/velvet-coin/photos/velvet-coin-texture.png',
-      wallpaper: 'assets/themes/velvet-coin/photos/velvet-coin-wallpaper.png',
-      video: 'assets/themes/velvet-coin/Video/29552852_1798430120778544.mp4',
-      meta: { toast: 'CONTINENTAL', focus: 'IN SERVICE', rest: 'RECESS', hi: 'EXEMPLARY', mid: 'ALIGNED', lo: 'PENDING', emptyTitle: 'No open contracts today.' }
-    },
-    'liquid-obsidian': {
-      name: 'Venom Symbiote', sub: 'Liquid ferrofluid tendrils & stark silver-white sheen',
-      dot: '#F4F4F5', sec: '#94A3B8', bg: '#030304', animStyle: 'symbiote-morph', fx: 'ferrofluid',
-      briefing: 'assets/themes/liquid-obsidian/photos/liquid-obsidian-briefing.png',
-      texture: 'assets/themes/liquid-obsidian/photos/liquid-obsidian-texture.png',
-      wallpaper: 'assets/themes/liquid-obsidian/photos/liquid-obsidian-wallpaper.png',
-      video: 'assets/themes/liquid-obsidian/Video/919623761_1798430126104008.mp4',
-      meta: { toast: 'SYMBIOTE', focus: 'BONDED', rest: 'DORMANT', hi: 'LETHAL', mid: 'ACTIVE', lo: 'HUNGRY', emptyTitle: 'Nothing left in our path.' }
-    },
-    'swiss-horology': {
-      name: 'Swiss Horology', sub: 'Côtes de Genève, skeleton gears & ticking escapement',
-      dot: '#E2B887', sec: '#A1A1AA', bg: '#121014', animStyle: 'horology-tick', fx: 'gold-dust',
-      briefing: 'assets/themes/swiss-horology/photos/swiss-horology-briefing.png',
-      texture: 'assets/themes/swiss-horology/photos/swiss-horology-texture.png',
-      wallpaper: 'assets/themes/swiss-horology/photos/swiss-horology-wallpaper.png',
-      video: 'assets/themes/swiss-horology/Video/823639325_1798430147751238.mp4',
-      meta: { toast: 'CHRONO', focus: 'ESCAPEMENT', rest: 'REST WIND', hi: 'FULL WIND', mid: 'CALIBRATED', lo: 'WINDING', emptyTitle: 'Movement calibrated & clear.' }
-    },
-    'rangefinder-brass': {
-      name: 'Leica Optical Rangefinder', sub: 'Vulcanite leatherette, knurled brass & 9-blade iris',
-      dot: '#E4E4E7', sec: '#DC2626', bg: '#0A0A0B', animStyle: 'shutter-snap', fx: 'optical-bokeh',
-      briefing: 'assets/themes/rangefinder-brass/photos/rangefinder-brass-briefing.png',
-      texture: 'assets/themes/rangefinder-brass/photos/rangefinder-brass-texture.png',
-      wallpaper: 'assets/themes/rangefinder-brass/photos/rangefinder-brass-wallpaper.png',
-      video: 'assets/themes/rangefinder-brass/Video/223685114_1798430149294206.mp4',
-      meta: { toast: 'OPTICS', focus: 'IN FOCUS', rest: 'DARKROOM', hi: 'F/1.4 SHARP', mid: 'EXPOSED', lo: 'METER', emptyTitle: 'Frame clear — ready to shoot.' }
-    },
-    'nixie-lab': {
-      name: 'Nixie Vacuum-Tube Lab', sub: 'Oiled bakelite, chrome flip-switches & warm filaments',
-      dot: '#E07A22', sec: '#FBBF24', bg: '#0D0A08', animStyle: 'tube-flicker', fx: 'tube-warmth',
-      briefing: 'assets/themes/nixie-lab/photos/nixie-lab-briefing.png',
-      texture: 'assets/themes/nixie-lab/photos/nixie-lab-texture.png',
-      wallpaper: 'assets/themes/nixie-lab/photos/nixie-lab-wallpaper.png',
-      video: 'assets/themes/nixie-lab/Video/498502220_1798430154962063.mp4',
-      meta: { toast: 'LAB BENCH', focus: 'CATHODE ON', rest: 'COOL DOWN', hi: 'PEAK VOLT', mid: 'WARM', lo: 'PREHEAT', emptyTitle: 'Bench circuits idle.' }
-    },
-    'titanium-studio': {
-      name: 'Titanium Studio Pro', sub: 'Anodized Grade-5 brushed metal & magnetic detents',
-      dot: '#F4F4F5', sec: '#3B82F6', bg: '#111216', animStyle: 'magnetic-silk', fx: 'silver-sheen',
-      briefing: 'assets/themes/titanium-studio/photos/titanium-studio-briefing.png',
-      texture: 'assets/themes/titanium-studio/photos/titanium-studio-texture.png',
-      wallpaper: 'assets/themes/titanium-studio/photos/titanium-studio-wallpaper.png',
-      video: 'assets/themes/titanium-studio/Video/836804920_1798430168831264.mp4',
-      meta: { toast: 'STUDIO PRO', focus: 'DEEP WORK', rest: 'BREAK', hi: 'OPTIMAL', mid: 'ON TRACK', lo: 'READY', emptyTitle: 'Workspace clear.' }
-    },
-    'event-horizon': {
-      name: 'Gargantua Event Horizon', sub: 'Relativistic accretion glow & Endurance airlock UI',
-      dot: '#E8A349', sec: '#94A3B8', bg: '#040406', animStyle: 'gravity-drift', fx: 'accretion-dust',
-      briefing: 'assets/themes/event-horizon/photos/event-horizon-briefing.png',
-      texture: 'assets/themes/event-horizon/photos/event-horizon-texture.png',
-      wallpaper: 'assets/themes/event-horizon/photos/event-horizon-wallpaper.png',
-      video: 'assets/themes/event-horizon/Video/91468674_1798430174738044.mp4',
-      meta: { toast: 'ENDURANCE', focus: 'TIME DILATION', rest: 'CRYO', hi: 'HORIZON', mid: 'DRIFTING', lo: 'ORBIT', emptyTitle: 'Void clear — stay anchored.' }
-    },
-    'damascus-forge': {
-      name: 'Mandalorian Beskar Forge', sub: 'Damascus steel ripples, T-visor bars & forge embers',
-      dot: '#EA580C', sec: '#A1A1AA', bg: '#0E0C0B', animStyle: 'anvil-impact', fx: 'forge-embers',
-      briefing: 'assets/themes/damascus-forge/photos/damascus-forge-briefing.png',
-      texture: 'assets/themes/damascus-forge/photos/damascus-forge-texture.png',
-      wallpaper: 'assets/themes/damascus-forge/photos/damascus-forge-wallpaper.png',
-      video: 'assets/themes/damascus-forge/Video/935073932_1798430183862693.mp4',
-      meta: { toast: 'THE FORGE', focus: 'TEMPERING', rest: 'QUENCH', hi: 'PURE BESKAR', mid: 'FORGING', lo: 'HEATING', emptyTitle: 'This is the Way — zero tasks left.' }
-    },
-    'obsidian-iron': {
-      name: 'Volcanic Obsidian & Iron', sub: 'Cracked basalt stone, magma veins & frost steel',
-      dot: '#DC2626', sec: '#93C5FD', bg: '#09090B', animStyle: 'seismic-heavy', fx: 'magma-ash',
-      briefing: 'assets/themes/obsidian-iron/photos/obsidian-iron-briefing.png',
-      texture: 'assets/themes/obsidian-iron/photos/obsidian-iron-texture.png',
-      wallpaper: 'assets/themes/obsidian-iron/photos/obsidian-iron-wallpaper.png',
-      video: 'assets/themes/obsidian-iron/Video/889366442_1798430194760178.mp4',
-      meta: { toast: 'OBSIDIAN', focus: 'UNBROKEN', rest: 'EMBER REST', hi: 'MOLTEN', mid: 'FORGED', lo: 'COLD', emptyTitle: 'Stone quiet — realm clear.' }
-    },
-    'amber-dune': {
-      name: 'Dune Arrakis', sub: 'Amber ridge dunes, blowing sand & spice dust motes',
-      dot: '#F59E0B', sec: '#D97706', bg: '#140E08', animStyle: 'sand-drift', fx: 'desert-spice',
-      briefing: 'assets/themes/amber-dune/photos/amber-dune-briefing.png',
-      texture: 'assets/themes/amber-dune/photos/amber-dune-texture.png',
-      wallpaper: 'assets/themes/amber-dune/photos/amber-dune-wallpaper.png',
-      video: 'assets/themes/amber-dune/Video/943101150_1798430199738531.mp4',
-      meta: { toast: 'MERIDIAN', focus: 'HIGH SUN', rest: 'SHADE', hi: 'ZENITH', mid: 'RISING', lo: 'DAWN', emptyTitle: 'Dunes calm — horizon clear.' }
-    },
-    'kyoto-bamboo': {
-      name: 'Zen Kyoto Bamboo', sub: 'Washi paper, swaying bamboo shadows & water ripples',
-      dot: '#86EFAC', sec: '#D4C4A8', bg: '#080C09', animStyle: 'zen-ripple', fx: 'bamboo-leaves',
-      briefing: 'assets/themes/kyoto-bamboo/photos/kyoto-bamboo-briefing.png',
-      texture: 'assets/themes/kyoto-bamboo/photos/kyoto-bamboo-texture.png',
-      wallpaper: 'assets/themes/kyoto-bamboo/photos/kyoto-bamboo-wallpaper.png',
-      video: 'assets/themes/kyoto-bamboo/Video/817078262_1798430209336654.mp4',
-      meta: { toast: 'SANCTUARY', focus: 'MINDFUL', rest: 'BREATHE', hi: 'SERENE', mid: 'BALANCED', lo: 'BEGIN', emptyTitle: 'Garden peaceful — nothing pending.' }
-    },
-    'abyssal-monarch': {
-      name: 'Shadow Monarch SYSTEM', sub: 'Obsidian crystal, shadow smoke & [ SYSTEM ] scanlines',
-      dot: '#A855F7', sec: '#22D3EE', bg: '#07050D', animStyle: 'system-arise', fx: 'shadow-smoke',
-      briefing: 'assets/themes/abyssal-monarch/photos/abyssal-monarch-briefing.png',
-      texture: 'assets/themes/abyssal-monarch/photos/abyssal-monarch-texture.png',
-      wallpaper: 'assets/themes/abyssal-monarch/photos/abyssal-monarch-wallpaper.png',
-      video: 'assets/themes/abyssal-monarch/Video/698174980_1798430219390502.mp4',
-      meta: { toast: '[ SYSTEM ]', focus: 'ARISE', rest: 'RECOVERY', hi: 'S-RANK', mid: 'LEVELING', lo: 'QUEST', emptyTitle: '[ SYSTEM ] Daily quests completed.' }
-    }
+    'none': mk('none', 'Palette Pure', 'Minimal obsidian & chosen palette', '', '', '', 'none', 'chime', '', {}),
+    'f1-pitwall': mk('f1-pitwall', 'Apex F1 Pitwall', 'Live track • red smoke • 24-LED RPM • 5-light car launch', '#EF4444', '#FACC15', '#09090B', 'f1-smoke', 'pit', '526631198_1798430050859474',
+      { toast: 'RACE CONTROL', sub: 'PITWALL TELEMETRY', focusBtn: 'LIGHTS OUT', focus: 'STINT LIVE', rest: 'BOX BOX', hi: 'DRS OPEN', mid: 'PUSH LAP', lo: 'WARMUP', emptyTitle: 'Pitlane clear.', sleepTag: 'DRIVER RECOVERY', trophyTitle: 'PODIUM FINISH', shieldMsg: 'Pitlane closed during live stint.', doneToast: 'Fastest sector!', ranks: ['Rookie', 'Reserve', 'Points', 'Podium', 'World Champion'] }),
+    'porsche-gt': mk('porsche-gt', 'Porsche GT Track', 'Alpine mist • Alcantara • 270° Sport-Chrono launch', '#A3E635', '#EF4444', '#0A0C0E', 'alpine-mist', 'pit', '359960753_1798430062308460',
+      { toast: 'DRIVE MODE', sub: 'TRACK TELEMETRY', focusBtn: 'LAUNCH CONTROL', focus: 'TRACK PACE', rest: 'COOL LAP', hi: 'SPORT+', mid: 'SPORT', lo: 'NORMAL', emptyTitle: 'Circuit clear.', sleepTag: 'GARAGE RESET', trophyTitle: 'FASTEST LAP', shieldMsg: 'Track mode active — stay locked.', doneToast: 'Clean apex!', ranks: ['Touring', 'Carrera', 'GT3', 'GT3 RS', 'Track Legend'] }),
+    'f22-stealth': mk('f22-stealth', 'F-22 Stealth Cockpit', 'Radar sweep • Mach-cone jet launch • target lock', '#34D399', '#FBBF24', '#050908', 'radar-blips', 'radar', '509425501_1798430070019691',
+      { toast: 'TAC-ALERT', sub: 'STEALTH OPS', focusBtn: 'ENGAGE SORTIE', focus: 'ENGAGED', rest: 'STANDBY', hi: 'LOCKED', mid: 'TRACKING', lo: 'ARMING', emptyTitle: 'Airspace clear.', sleepTag: 'PILOT REST', trophyTitle: 'SORTIE COMPLETE', shieldMsg: 'Airspace restricted during sortie.', doneToast: 'Target neutralized.', ranks: ['Cadet', 'Wingman', 'Interceptor', 'Raptor', 'Ace'] }),
+    'mission-control': mk('mission-control', 'Mission Control', 'Orbital compass • rocket liftoff • zero-G stars', '#38BDF8', '#E2E8F0', '#040812', 'starfield', 'radar', '486016363_1798430071833706',
+      { toast: 'FLIGHT DECK', sub: 'ORBITAL OPS', focusBtn: 'IGNITION', focus: 'ORBIT BURN', rest: 'COAST', hi: 'ORBIT LOCK', mid: 'NOMINAL', lo: 'IGNITION', emptyTitle: 'Checks nominal.', sleepTag: 'CRYO CYCLE', trophyTitle: 'ORBIT ACHIEVED', shieldMsg: 'Flight deck locked for burn.', doneToast: 'Stage complete.', ranks: ['Cadet', 'Flight Eng', 'Payload', 'Commander', 'Orbital'] }),
+    'spider-man': mk('spider-man', 'Spider-Man Stealth Web', 'Randomized 3D webs everywhere • Spider-Sense', '#EF4444', '#38BDF8', '#08090E', 'web-rain', 'web', '538703893_1798430086724566',
+      { toast: 'SPIDER-SENSE', sub: 'ROOFTOP PATROL', focusBtn: 'WEB UP', focus: 'WEB LOCK', rest: 'PERCH REST', hi: 'CHARGED', mid: 'PATROL', lo: 'READY', emptyTitle: 'City quiet.', sleepTag: 'NIGHT RECHARGE', trophyTitle: 'PEAK AGILITY', shieldMsg: 'Focus web active — stay sharp.', doneToast: 'Target webbed!', ranks: ['Neighborhood', 'Vigilante', 'Web-Slinger', 'Stealth', 'Superior'] }),
+    'crimson-alloy': mk('crimson-alloy', 'Iron Man Stark Alloy', 'Mark 85 Arc Reactor • visor boot • plasma pulse', '#FBBF24', '#38BDF8', '#0E0708', 'stark-motes', 'hud', '323803937_1798430090422131',
+      { toast: 'J.A.R.V.I.S.', sub: 'MARK 85 ONLINE', focusBtn: 'INITIATE SUIT', focus: 'MARK 85', rest: 'RECHARGE', hi: '100% CORE', mid: 'ONLINE', lo: 'BOOTING', emptyTitle: 'Diagnostics green, sir.', sleepTag: 'STANDBY CYCLE', trophyTitle: 'MAX OUTPUT', shieldMsg: 'Distraction locked out, sir.', doneToast: 'Objective clear, sir.', ranks: ['Mark I', 'Mark VII', 'Mark XLII', 'Mark LXXXV', 'Omega'] }),
+    'crimson-tactical': mk('crimson-tactical', 'Deadpool Merc Tactical', 'Machined ammo-clip bars • katana X-slash', '#DC2626', '#E4E4E7', '#0D0709', 'katana-sparks', 'blade', '486070518_1798430112970818',
+      { toast: 'MAX EFFORT', sub: 'FOURTH WALL OFF', focusBtn: 'MAX EFFORT', focus: 'LOCKED IN', rest: 'TACO BREAK', hi: 'GODLIKE', mid: 'SOLID', lo: 'WAKE UP', emptyTitle: 'Zero bounties left.', sleepTag: 'BEAUTY SLEEP', trophyTitle: 'GODLIKE GAINZ', shieldMsg: 'Nice try. Go back and focus.', doneToast: 'Boom. Done.', ranks: ['Merc', 'Brawler', 'Katana Pro', 'Unkillable', 'Max Effort'] }),
+    'noir-kevlar': mk('noir-kevlar', 'WayneTech Batcave', 'Kevlar blast doors • waterfall mist • sonar wave', '#CBD5E1', '#D97706', '#07080B', 'cavern-mist', 'relay', '786119825_1798430120716334',
+      { toast: 'WAYNETECH', sub: 'BATCOMPUTER', focusBtn: 'ENTER CAVE', focus: 'SONAR ON', rest: 'STANDBY', hi: 'SECURED', mid: 'SCANNING', lo: 'DARK', emptyTitle: 'Gotham clear.', sleepTag: 'ALFRED REST', trophyTitle: 'CASE CLOSED', shieldMsg: 'Batcomputer firewall active.', doneToast: 'Sector secured.', ranks: ['Detective', 'Shadow', 'Vengeance', 'Knight', 'Dark Knight'] }),
+    'velvet-coin': mk('velvet-coin', 'Continental Noir', 'Nero marble • 24k gold coin • crimson wax seal', '#C9A86A', '#9F1239', '#0A080B', 'window-rain', 'tick', '29552852_1798430120778544',
+      { toast: 'CONTINENTAL', sub: 'HIGH TABLE', focusBtn: 'OPEN CONTRACT', focus: 'IN SERVICE', rest: 'RECESS', hi: 'EXEMPLARY', mid: 'ALIGNED', lo: 'PENDING', emptyTitle: 'No open contracts.', sleepTag: 'SANCTUARY', trophyTitle: 'CONTRACT MET', shieldMsg: 'No business on Continental grounds.', doneToast: 'Excommunicado avoided.', ranks: ['Initiate', 'Associate', 'Marker', 'Adjudicator', 'High Table'] }),
+    'liquid-obsidian': mk('liquid-obsidian', 'Venom Symbiote', 'Ferrofluid tendrils • stark chrome morph', '#F4F4F5', '#94A3B8', '#030304', 'ferrofluid', 'relay', '919623761_1798430126104008',
+      { toast: 'SYMBIOTE', sub: 'WE ARE FOCUS', focusBtn: 'BOND NOW', focus: 'BONDED', rest: 'DORMANT', hi: 'LETHAL', mid: 'ACTIVE', lo: 'HUNGRY', emptyTitle: 'Path clear.', sleepTag: 'HIBERNATE', trophyTitle: 'LETHAL FORM', shieldMsg: 'We will not be distracted.', doneToast: 'Consumed.', ranks: ['Host', 'Bonded', 'Riot', 'Carnage', 'Lethal'] }),
+    'swiss-horology': mk('swiss-horology', 'Swiss Horology', 'Côtes de Genève • spinning gears • watch hand', '#E2B887', '#A1A1AA', '#0E0C10', 'gold-dust', 'tick', '823639325_1798430147751238',
+      { toast: 'CHRONO', sub: 'CALIBRE V10', focusBtn: 'WIND CALIBER', focus: 'ESCAPEMENT', rest: 'REST WIND', hi: 'FULL WIND', mid: 'CALIBRATED', lo: 'WINDING', emptyTitle: 'Movement clear.', sleepTag: 'POWER RESERVE', trophyTitle: 'COSC CERTIFIED', shieldMsg: 'Precision timing in progress.', doneToast: 'Beat locked.', ranks: ['Apprentice', 'Calibre', 'Chrono', 'Tourbillon', 'Grand Master'] }),
+    'rangefinder-brass': mk('rangefinder-brass', 'Leica Rangefinder', 'Vulcanite leather • 9-blade iris • shutter blink', '#E4E4E7', '#DC2626', '#09090A', 'optical-bokeh', 'shutter', '223685114_1798430149294206',
+      { toast: 'OPTICS', sub: 'RANGEFINDER M', focusBtn: 'OPEN SHUTTER', focus: 'IN FOCUS', rest: 'DARKROOM', hi: 'F/1.4', mid: 'EXPOSED', lo: 'METER', emptyTitle: 'Frame clear.', sleepTag: 'DARKROOM', trophyTitle: 'SHARP FRAME', shieldMsg: 'Exposure locked — stay focused.', doneToast: 'Captured.', ranks: ['35mm', 'Summicron', 'Noctilux', 'Maestro', 'Monochrom'] }),
+    'nixie-lab': mk('nixie-lab', 'Nixie Vacuum Lab', 'Bakelite • flip switches • tungsten tube glow', '#E07A22', '#FBBF24', '#0C0907', 'tube-warmth', 'relay', '498502220_1798430154962063',
+      { toast: 'LAB BENCH', sub: 'ANALOG TUBE', focusBtn: 'FLIP POWER', focus: 'CATHODE ON', rest: 'COOL DOWN', hi: 'PEAK VOLT', mid: 'WARM', lo: 'PREHEAT', emptyTitle: 'Circuits idle.', sleepTag: 'STANDBY HEAT', trophyTitle: 'FULL VOLTAGE', shieldMsg: 'High voltage lab locked.', doneToast: 'Circuit closed.', ranks: ['Filaments', 'Cathode', 'Triode', 'Oscillator', 'Tesla Lab'] }),
+    'titanium-studio': mk('titanium-studio', 'Titanium Studio Pro', 'Brushed Grade-5 titanium • CNC laser sweep', '#F4F4F5', '#3B82F6', '#0E0F13', 'silver-sheen', 'chime', '836804920_1798430168831264',
+      { toast: 'STUDIO PRO', sub: 'GRADE-5 OS', focusBtn: 'BEGIN SPRINT', focus: 'DEEP WORK', rest: 'BREAK', hi: 'OPTIMAL', mid: 'ON TRACK', lo: 'READY', emptyTitle: 'Workspace clear.', sleepTag: 'RECOVERY', trophyTitle: 'PEAK OUTPUT', shieldMsg: 'Deep work studio active.', doneToast: 'Completed.', ranks: ['Core', 'Pro', 'Max', 'Ultra', 'Studio'] }),
+    'event-horizon': mk('event-horizon', 'Gargantua Horizon', 'Accretion disk swirl • time-dilation drift', '#E8A349', '#94A3B8', '#030305', 'accretion-dust', 'system', '91468674_1798430174738044',
+      { toast: 'ENDURANCE', sub: 'RELATIVITY', focusBtn: 'ENTER ORBIT', focus: 'DILATION', rest: 'CRYO', hi: 'HORIZON', mid: 'DRIFTING', lo: 'ORBIT', emptyTitle: 'Void clear.', sleepTag: 'CRYO SLEEP', trophyTitle: 'GRAVITY BEATEN', shieldMsg: 'Time dilation active.', doneToast: 'Trajectory locked.', ranks: ['Ranger', 'Lander', 'Endurance', 'Horizon', 'Singularity'] }),
+    'damascus-forge': mk('damascus-forge', 'Beskar Forge', 'Damascus waves • anvil sparks • rising embers', '#EA580C', '#A1A1AA', '#0C0A09', 'forge-embers', 'blade', '935073932_1798430183862693',
+      { toast: 'THE FORGE', sub: 'THIS IS THE WAY', focusBtn: 'STRIKE IRON', focus: 'TEMPERING', rest: 'QUENCH', hi: 'BESKAR', mid: 'FORGING', lo: 'HEATING', emptyTitle: 'This is the Way.', sleepTag: 'EMBER REST', trophyTitle: 'PURE BESKAR', shieldMsg: 'This is the Way. Stay focused.', doneToast: 'Tempered.', ranks: ['Foundling', 'Armorer', 'Hunter', 'Signet', 'Mandalore'] }),
+    'obsidian-iron': mk('obsidian-iron', 'Obsidian & Iron', 'Magma fissure glow • frost mist • stone slabs', '#DC2626', '#93C5FD', '#08080A', 'magma-ash', 'relay', '889366442_1798430194760178',
+      { toast: 'OBSIDIAN', sub: 'FROST & EMBER', focusBtn: 'IGNITE FORGE', focus: 'UNBROKEN', rest: 'FROST REST', hi: 'MOLTEN', mid: 'FORGED', lo: 'COLD', emptyTitle: 'Realm clear.', sleepTag: 'WINTER REST', trophyTitle: 'UNBROKEN', shieldMsg: 'Realm gates sealed.', doneToast: 'Conquered.', ranks: ['Thrall', 'Warrior', 'Valkyrie', 'Jarl', 'Allfather'] }),
+    'amber-dune': mk('amber-dune', 'Dune Arrakis', 'Sandstorm sweep • sandstone • spice dust', '#F59E0B', '#D97706', '#100B06', 'desert-spice', 'chime', '943101150_1798430199738531',
+      { toast: 'MERIDIAN', sub: 'DEEP DESERT', focusBtn: 'RIDE STORM', focus: 'HIGH SUN', rest: 'SHADE', hi: 'ZENITH', mid: 'RISING', lo: 'DAWN', emptyTitle: 'Dunes calm.', sleepTag: 'STILLSUIT', trophyTitle: 'DESERT POWER', shieldMsg: 'Stillsuit sealed for deep work.', doneToast: 'Path walked.', ranks: ['Walker', 'Fremen', 'Fedaykin', 'Naib', 'Ascendant'] }),
+    'kyoto-bamboo': mk('kyoto-bamboo', 'Zen Kyoto Bamboo', 'Shoji doors • enso ink ring • water ripples', '#86EFAC', '#D4C4A8', '#070B08', 'bamboo-leaves', 'zen', '817078262_1798430209336654',
+      { toast: 'SANCTUARY', sub: 'STILL WATER', focusBtn: 'ENTER STILLNESS', focus: 'MINDFUL', rest: 'BREATHE', hi: 'SERENE', mid: 'BALANCED', lo: 'BEGIN', emptyTitle: 'Garden peaceful.', sleepTag: 'DEEP CALM', trophyTitle: 'HARMONY', shieldMsg: 'Guard your peace.', doneToast: 'Mindful step.', ranks: ['Seed', 'Sprout', 'Bamboo', 'Ronin', 'Zen Master'] }),
+    'abyssal-monarch': mk('abyssal-monarch', 'Shadow Monarch SYSTEM', 'True diamond gauge • shadow flame • ARISE', '#A855F7', '#22D3EE', '#06040C', 'shadow-smoke', 'system', '698174980_1798430219390502',
+      { toast: '[ SYSTEM ]', sub: '[ PLAYER ACTIVE ]', focusBtn: 'ARISE', focus: 'ARISE', rest: 'RECOVERY', hi: 'S-RANK', mid: 'LEVELING', lo: 'QUEST', emptyTitle: '[ SYSTEM ] Cleared.', sleepTag: 'HP RESTORE', trophyTitle: '[ LEVEL UP ]', shieldMsg: '[ SYSTEM ] Penalty blocked. Focus.', doneToast: 'Quest cleared!', ranks: ['E-Rank', 'C-Rank', 'A-Rank', 'S-Rank', 'Shadow Monarch'] })
   };
 
   const getConcept = () => document.documentElement.getAttribute('data-concept') || 'none';
   const getTheme = (c) => THEMES[c || getConcept()] || THEMES.none;
-  const getMeta = (c) => getTheme(c).meta || THEMES.none.meta;
+  const getMeta = (c) => {
+    const voice = document.documentElement.getAttribute('data-voice') || 'immersive';
+    return voice === 'standard' ? STD_META : (getTheme(c).meta || STD_META);
+  };
   const getCatalog = () => Object.entries(THEMES).map(([id, v]) => ({ id, ...v }));
-
   const clamp = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; };
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const rid = () => `ng${Math.random().toString(36).slice(2, 7)}`;
-
-  function polar(cx, cy, r, deg) {
-    const rad = ((deg - 90) * Math.PI) / 180;
-    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
-  }
-  function arc(cx, cy, r, a0, a1) {
+  const seeded = (seed) => { let s = Math.abs(Math.floor(Number(seed) || 1)) % 2147483647 || 137; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; };
+  const polar = (cx, cy, r, deg) => { const a = ((deg - 90) * Math.PI) / 180; return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) }; };
+  const arc = (cx, cy, r, a0, a1) => {
     if (Math.abs(a1 - a0) < 0.4) return '';
-    const end = Math.abs(a1 - a0) >= 360 ? a0 + 359.98 : a1;
-    const s = polar(cx, cy, r, end), e = polar(cx, cy, r, a0);
+    const end = Math.abs(a1 - a0) >= 360 ? a0 + 359.98 : a1, s = polar(cx, cy, r, end), e = polar(cx, cy, r, a0);
     return `M${s.x.toFixed(2)} ${s.y.toFixed(2)} A${r} ${r} 0 ${Math.abs(end - a0) > 180 ? 1 : 0} 0 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+  };
+
+  function buildWebSvg(seed, w = 120, h = 120) {
+    const rnd = seeded(seed), spokes = 6 + Math.floor(rnd() * 4), rings = 3 + Math.floor(rnd() * 3);
+    const maxR = Math.min(w, h) * (0.82 + rnd() * 0.2), angs = [];
+    for (let i = 0; i < spokes; i++) angs.push(Math.max(0, Math.min(92, (i / Math.max(1, spokes - 1)) * 90 + (rnd() - 0.5) * 10)));
+    angs.sort((a, b) => a - b);
+    let out = '';
+    const rPts = Array.from({ length: rings }, (_, r) => {
+      const rb = ((r + 1) / rings) * maxR * (0.82 + rnd() * 0.24);
+      return angs.map((d) => { const rad = (d * Math.PI) / 180, rr = rb * (0.88 + rnd() * 0.16); return { x: Math.cos(rad) * rr, y: Math.sin(rad) * rr }; });
+    });
+    angs.forEach((d) => {
+      const rad = (d * Math.PI) / 180, len = maxR * (0.9 + rnd() * 0.14);
+      out += `<line x1="0" y1="0" x2="${(Math.cos(rad) * len).toFixed(1)}" y2="${(Math.sin(rad) * len).toFixed(1)}" stroke="rgba(241,245,249,${(0.36 + rnd() * 0.26).toFixed(2)})" stroke-width="${(0.6 + rnd() * 0.5).toFixed(2)}"/>`;
+    });
+    rPts.forEach((pts, r) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], pull = 0.66 + rnd() * 0.2;
+        out += `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${(((a.x + b.x) / 2) * pull).toFixed(1)} ${(((a.y + b.y) / 2) * pull).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}" stroke="rgba(226,232,240,${(0.24 + (rings - r) * 0.06 + rnd() * 0.15).toFixed(2)})" stroke-width="${(0.55 + rnd() * 0.4).toFixed(2)}" fill="none"/>`;
+      }
+    });
+    const dp = rPts[1]?.[Math.floor(rnd() * spokes)];
+    if (dp && rnd() > 0.35) out += `<circle cx="${dp.x.toFixed(1)}" cy="${dp.y.toFixed(1)}" r="${(1.1 + rnd() * 1.1).toFixed(1)}" fill="rgba(255,255,255,0.82)"/>`;
+    return `<svg viewBox="0 0 ${w} ${h}" fill="none">${out}</svg>`;
   }
 
-  // --- 20 BESPOKE MULTI-LAYER SVG GAUGES ---
+  function renderCrest(cIn, sz = 22) {
+    const c = cIn || getConcept();
+    const map = {
+      'f1-pitwall': `<path d="M4 17l3-9h10l3 9M8 12h8" stroke="#EF4444" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="12" cy="7" r="1.6" fill="#FACC15"/>`,
+      'porsche-gt': `<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6l7-3z" stroke="#A3E635" stroke-width="1.8" fill="rgba(163,230,53,0.14)"/><path d="M9 12h6M12 8v8" stroke="#EF4444" stroke-width="1.5"/>`,
+      'f22-stealth': `<polygon points="12,2 20,16 12,13 4,16" stroke="#34D399" stroke-width="1.8" fill="rgba(52,211,153,0.18)"/><line x1="12" y1="13" x2="12" y2="21" stroke="#FBBF24" stroke-width="1.6"/>`,
+      'mission-control': `<circle cx="12" cy="12" r="7" stroke="#38BDF8" stroke-width="1.6" fill="none"/><ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-24 12 12)" stroke="#E2E8F0" stroke-width="1.4" fill="none"/>`,
+      'spider-man': `<circle cx="12" cy="12" r="3.4" fill="#EF4444"/><path d="M12 8V3M8.5 10L4 6.5M15.5 10L20 6.5M8.5 14L4 17.5M15.5 14L20 17.5M12 16v5" stroke="#FFF" stroke-width="1.6" stroke-linecap="round"/>`,
+      'crimson-alloy': `<circle cx="12" cy="12" r="8.5" stroke="#FBBF24" stroke-width="1.7" fill="rgba(185,28,28,0.38)"/><polygon points="12,6.5 17,15.5 7,15.5" stroke="#38BDF8" stroke-width="1.6" fill="rgba(56,189,248,0.32)"/>`,
+      'crimson-tactical': `<line x1="4" y1="4" x2="20" y2="20" stroke="#E4E4E7" stroke-width="2" stroke-linecap="round"/><line x1="20" y1="4" x2="4" y2="20" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round"/>`,
+      'noir-kevlar': `<path d="M3 12l4-2 5 3 5-3 4 2-5 3-4 4-4-4z" stroke="#CBD5E1" stroke-width="1.6" fill="rgba(217,119,6,0.22)"/>`,
+      'velvet-coin': `<circle cx="12" cy="12" r="8" stroke="#C9A86A" stroke-width="2" fill="rgba(159,18,57,0.3)"/><circle cx="12" cy="12" r="4.2" stroke="#FDE68A" stroke-width="1" stroke-dasharray="2 2" fill="none"/>`,
+      'liquid-obsidian': `<path d="M12 3c4 2 7 6 7 10a7 7 0 0 1-14 0c0-4 3-8 7-10z" stroke="#FFF" stroke-width="1.7" fill="rgba(255,255,255,0.14)"/>`,
+      'swiss-horology': `<circle cx="12" cy="12" r="8" stroke="#E2B887" stroke-width="1.8" fill="none"/><path d="M12 7v5l3.5 2.5" stroke="#E2B887" stroke-width="1.8" stroke-linecap="round" fill="none"/>`,
+      'rangefinder-brass': `<circle cx="12" cy="12" r="8" stroke="#E4E4E7" stroke-width="1.6" fill="none"/><circle cx="12" cy="12" r="3.2" fill="#DC2626"/>`,
+      'nixie-lab': `<rect x="7" y="4" width="10" height="14" rx="5" stroke="#E07A22" stroke-width="1.8" fill="rgba(224,122,34,0.22)"/><line x1="10" y1="21" x2="14" y2="21" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>`,
+      'titanium-studio': `<rect x="5" y="5" width="14" height="14" rx="4" stroke="#F4F4F5" stroke-width="1.7" fill="rgba(59,130,246,0.2)"/>`,
+      'event-horizon': `<circle cx="12" cy="12" r="4.5" fill="#000" stroke="#E8A349" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="10" ry="3.2" transform="rotate(-15 12 12)" stroke="#FEF3C7" stroke-width="1.4" fill="none"/>`,
+      'damascus-forge': `<path d="M5 5h14l-1.5 3.5H13v10h-2v-10H6.5z" stroke="#EA580C" stroke-width="1.5" fill="rgba(161,161,170,0.2)"/>`,
+      'obsidian-iron': `<polygon points="12,3 20,9 17,20 7,20 4,9" stroke="#93C5FD" stroke-width="1.7" fill="rgba(220,38,38,0.25)"/>`,
+      'amber-dune': `<circle cx="12" cy="10" r="4" fill="#F59E0B"/><path d="M3 18q5-5 9-1t9-2v4H3z" fill="rgba(245,158,11,0.45)"/>`,
+      'kyoto-bamboo': `<path d="M12 20V5M12 12c3-4 6-3 7-3-1 3-3 5-7 3zM12 15c-3-4-6-3-7-3 1 3 3 5 7 3z" stroke="#86EFAC" stroke-width="1.7" fill="rgba(134,239,172,0.25)" stroke-linecap="round"/>`,
+      'abyssal-monarch': `<polygon points="12,2 21,12 12,22 3,12" stroke="#A855F7" stroke-width="2" fill="rgba(34,211,238,0.22)"/><polygon points="12,7 16,12 12,17 8,12" fill="#22D3EE" opacity="0.75"/>`
+    };
+    return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true">${map[c] || `<circle cx="12" cy="12" r="7" stroke="#D4C4A8" stroke-width="1.8" fill="none"/><polyline points="12 8 12 12 15 14" stroke="#8CE0C1" stroke-width="1.8" fill="none" stroke-linecap="round"/>`}</svg>`;
+  }
+
   function renderGauge(pctRaw, opts = {}) {
-    const pct = clamp(pctRaw);
-    const concept = opts.concept || getConcept();
-    const size = opts.size || 108;
-    const meta = getMeta(concept);
+    const pct = clamp(pctRaw), concept = opts.concept || getConcept(), size = opts.size || 112, meta = getMeta(concept), id = rid();
     const txt = esc(opts.centerText !== undefined ? opts.centerText : `${Math.round(pct)}%`);
     const sub = esc(opts.subText !== undefined ? opts.subText : (pct >= 80 ? meta.hi : pct >= 40 ? meta.mid : meta.lo));
-    const id = rid();
-
-    if (concept === 'f1-pitwall') {
-      const lit = Math.round((pct / 100) * 24);
-      let leds = '';
-      for (let i = 0; i < 24; i++) {
-        const a0 = -132 + i * 11, col = i >= 19 ? '#EF4444' : i >= 14 ? '#FACC15' : '#22C55E', on = i < lit;
-        leds += `<path d="${arc(60, 60, 44, a0, a0 + 7.2)}" fill="none" stroke="${on ? col : 'rgba(255,255,255,0.10)'}" stroke-width="${on ? 8.5 : 7}"/>`;
-      }
-      const dArc = arc(60, 60, 32, -125, -125 + 2.5 * pct);
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <circle cx="60" cy="60" r="54" fill="#0D0E12" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
-        <path d="${arc(60, 60, 32, -125, 125)}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="2.6"/>
-        ${dArc ? `<path d="${dArc}" fill="none" stroke="#EF4444" stroke-width="2.6" stroke-linecap="round"/>` : ''}
-        ${leds}
-        <text x="60" y="58" text-anchor="middle" fill="#FFF" font-family="var(--font-mono)" font-style="italic" font-weight="800" font-size="20">${txt}</text>
-        <rect x="31" y="68" width="58" height="14" rx="2.5" fill="${pct >= 80 ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'}" stroke="${pct >= 80 ? '#22C55E' : '#EF4444'}" stroke-width="0.9"/>
-        <text x="60" y="78" text-anchor="middle" fill="${pct >= 80 ? '#4ADE80' : '#FCA5A5'}" font-family="var(--font-mono)" font-weight="700" font-size="7" letter-spacing="0.8">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'porsche-gt') {
-      const ang = -135 + (pct / 100) * 270, tip = polar(60, 60, 37, ang), back = polar(60, 60, 9, ang + 180);
-      let ticks = '';
-      for (let i = 0; i <= 18; i++) {
-        const a = -135 + i * 15, maj = i % 3 === 0, p1 = polar(60, 60, maj ? 41 : 45, a), p2 = polar(60, 60, 50, a);
-        ticks += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${i >= 15 ? '#EF4444' : maj ? '#F4F4F5' : 'rgba(255,255,255,0.28)'}" stroke-width="${maj ? 1.8 : 0.9}"/>`;
-      }
-      const pwr = arc(60, 60, 44, -135, -135 + (pct / 100) * 270);
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <circle cx="60" cy="60" r="54" fill="#0C0F12" stroke="rgba(163,230,53,0.34)" stroke-width="1.2"/>
-        <path d="${arc(60, 60, 44, 75, 135)}" fill="none" stroke="rgba(239,68,68,0.45)" stroke-width="5"/>
-        ${pwr ? `<path d="${pwr}" fill="none" stroke="${pct >= 85 ? '#EF4444' : '#A3E635'}" stroke-width="4" stroke-linecap="round"/>` : ''}
-        ${ticks}
-        <line x1="${back.x.toFixed(1)}" y1="${back.y.toFixed(1)}" x2="${tip.x.toFixed(1)}" y2="${tip.y.toFixed(1)}" stroke="#EF4444" stroke-width="2.6" stroke-linecap="round"/>
-        <circle cx="60" cy="60" r="5" fill="#1A1F24" stroke="#A3E635" stroke-width="1.4"/>
-        <text x="60" y="88" text-anchor="middle" fill="#FFF" font-family="var(--font-mono)" font-weight="800" font-size="14">${txt}</text>
-        <text x="60" y="99" text-anchor="middle" fill="#A3E635" font-family="var(--font-mono)" font-size="6.4" letter-spacing="1">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'f22-stealth') {
-      const va = arc(60, 60, 43, 0, Math.max(2, pct * 3.6)), bl = polar(60, 60, 29, pct * 3.1 + 30);
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <defs><linearGradient id="${id}g" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#34D399" stop-opacity="0.38"/><stop offset="100%" stop-color="#34D399" stop-opacity="0"/></linearGradient></defs>
-        <polygon points="18,6 102,6 114,18 114,102 102,114 18,114 6,102 6,18" fill="rgba(5,12,9,0.94)" stroke="rgba(52,211,153,0.34)" stroke-width="1"/>
-        <circle cx="60" cy="60" r="43" fill="none" stroke="rgba(52,211,153,0.2)"/>
-        <circle cx="60" cy="60" r="30" fill="none" stroke="rgba(52,211,153,0.18)" stroke-dasharray="3 4"/>
-        <line x1="17" y1="60" x2="103" y2="60" stroke="rgba(52,211,153,0.16)" stroke-width="0.9"/>
-        <line x1="60" y1="17" x2="60" y2="103" stroke="rgba(52,211,153,0.16)" stroke-width="0.9"/>
-        <g class="nx-radar-sweep"><path d="M60 60 L60 17 A43 43 0 0 1 98 42 Z" fill="url(#${id}g)"/></g>
-        ${va ? `<path d="${va}" fill="none" stroke="#34D399" stroke-width="3.2"/>` : ''}
-        <circle cx="${bl.x.toFixed(1)}" cy="${bl.y.toFixed(1)}" r="2.8" fill="#FBBF24"/>
-        <text x="60" y="60" text-anchor="middle" fill="#D1FAE5" font-family="var(--font-mono)" font-weight="700" font-size="18">${txt}</text>
-        <text x="60" y="72" text-anchor="middle" fill="#FBBF24" font-family="var(--font-mono)" font-size="6.8" letter-spacing="1">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'mission-control') {
-      let ticks = '';
-      for (let i = 0; i < 36; i++) {
-        const deg = i * 10, maj = i % 9 === 0, p1 = polar(60, 60, maj ? 45 : 49, deg), p2 = polar(60, 60, 53, deg);
-        ticks += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${maj ? '#38BDF8' : 'rgba(226,232,240,0.28)'}" stroke-width="${maj ? 1.6 : 0.8}"/>`;
-      }
-      const cap = polar(60, 60, 39, pct * 3.6), va = arc(60, 60, 39, 0, Math.max(2, pct * 3.6));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <defs><clipPath id="${id}c"><circle cx="60" cy="60" r="33"/></clipPath></defs>
-        <circle cx="60" cy="60" r="54" fill="rgba(5,12,24,0.9)" stroke="rgba(56,189,248,0.25)"/>
-        <g class="nx-orbit-spin">${ticks}</g>
-        <circle cx="60" cy="60" r="39" fill="none" stroke="rgba(56,189,248,0.18)" stroke-width="1.8" stroke-dasharray="3 4"/>
-        <ellipse cx="60" cy="87" rx="44" ry="21" fill="rgba(56,189,248,0.12)" stroke="rgba(56,189,248,0.45)" clip-path="url(#${id}c)"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round"/>` : ''}
-        <polygon points="${cap.x},${cap.y - 4.2} ${cap.x + 4.2},${cap.y} ${cap.x},${cap.y + 4.2} ${cap.x - 4.2},${cap.y}" fill="#FFF" stroke="#38BDF8" stroke-width="1.2"/>
-        <text x="60" y="59" text-anchor="middle" fill="#EDF6FF" font-family="var(--font-mono)" font-weight="700" font-size="19">${txt}</text>
-        <text x="60" y="72" text-anchor="middle" fill="#7DD3FC" font-family="var(--font-mono)" font-size="6.8" letter-spacing="1">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'spider-man') {
-      let spokes = '';
-      for (let i = 0; i < 8; i++) {
-        const p = polar(60, 60, 50, i * 45);
-        spokes += `<line x1="60" y1="60" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="rgba(255,255,255,0.14)" stroke-width="0.9"/>`;
-      }
-      const va = arc(60, 60, 44, 0, Math.max(2, pct * 3.6)), va2 = arc(60, 60, 34, 180, 180 + Math.max(2, pct * 3.0));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <circle cx="60" cy="60" r="53" fill="#0B0B10" stroke="rgba(239,68,68,0.4)" stroke-width="1.2"/>
-        ${spokes}
-        <polygon points="60,22 87,33 98,60 87,87 60,98 33,87 22,60 33,33" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.9"/>
-        <polygon points="60,34 78,42 86,60 78,78 60,86 42,78 34,60 42,42" fill="none" stroke="rgba(56,189,248,0.16)" stroke-width="0.9"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#EF4444" stroke-width="4.5" stroke-linecap="round"/>` : ''}
-        ${va2 ? `<path d="${va2}" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"/>` : ''}
-        <circle cx="60" cy="60" r="24" fill="rgba(11,11,16,0.9)" stroke="rgba(239,68,68,0.35)"/>
-        <text x="60" y="59" text-anchor="middle" fill="#FFF" font-family="var(--font-mono)" font-weight="800" font-size="18">${txt}</text>
-        <text x="60" y="71" text-anchor="middle" fill="#38BDF8" font-family="var(--font-mono)" font-size="6.4" letter-spacing="1">${sub}</text>
-      </svg>`;
-    }
 
     if (concept === 'crimson-alloy') {
-      const va = arc(60, 60, 44, 0, Math.max(2, pct * 3.6));
-      let segs = '';
-      for (let i = 0; i < 10; i++) {
-        const a0 = i * 36 + 4;
-        segs += `<path d="${arc(60, 60, 34, a0, a0 + 24)}" fill="none" stroke="rgba(56,189,248,0.55)" stroke-width="4.2"/>`;
-      }
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <circle cx="60" cy="60" r="54" fill="#13090B" stroke="#FBBF24" stroke-width="1.3" stroke-opacity="0.55"/>
-        <circle cx="60" cy="60" r="44" fill="none" stroke="rgba(251,191,36,0.16)" stroke-width="4.5"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#FBBF24" stroke-width="4.5" stroke-linecap="round"/>` : ''}
-        <g class="nx-orbit-spin">${segs}</g>
-        <polygon points="60,29 88,77 32,77" fill="none" stroke="rgba(56,189,248,0.28)" stroke-width="1.2"/>
-        <circle cx="60" cy="60" r="24" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" stroke-width="1.5"/>
-        <text x="60" y="61" text-anchor="middle" fill="#EFF6FF" font-family="var(--font-mono)" font-weight="800" font-size="18">${txt}</text>
-        <text x="60" y="73" text-anchor="middle" fill="#FBBF24" font-family="var(--font-mono)" font-size="6.4" letter-spacing="1">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'crimson-tactical') {
-      const va = arc(60, 60, 42, 0, Math.max(2, pct * 3.6));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <circle cx="60" cy="60" r="52" fill="#11090B" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="18 6"/>
-        <line x1="22" y1="22" x2="98" y2="98" stroke="rgba(255,255,255,0.12)" stroke-width="3" stroke-linecap="round"/>
-        <line x1="98" y1="22" x2="22" y2="98" stroke="rgba(255,255,255,0.12)" stroke-width="3" stroke-linecap="round"/>
-        <line x1="60" y1="12" x2="60" y2="28" stroke="#DC2626" stroke-width="2"/><line x1="60" y1="92" x2="60" y2="108" stroke="#DC2626" stroke-width="2"/>
-        <line x1="12" y1="60" x2="28" y2="60" stroke="#DC2626" stroke-width="2"/><line x1="92" y1="60" x2="108" y2="60" stroke="#DC2626" stroke-width="2"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#DC2626" stroke-width="5"/>` : ''}
-        <circle cx="60" cy="60" r="27" fill="rgba(17,9,11,0.92)" stroke="rgba(255,255,255,0.18)"/>
-        <text x="60" y="60" text-anchor="middle" fill="#FFF" font-family="var(--font-mono)" font-weight="800" font-size="18">${txt}</text>
-        <text x="60" y="72" text-anchor="middle" fill="#FCA5A5" font-family="var(--font-mono)" font-size="6.4">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'noir-kevlar') {
-      const va = arc(60, 60, 42, 0, Math.max(2, pct * 3.6));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <polygon points="20,8 100,8 112,24 112,96 100,112 20,112 8,96 8,24" fill="#08090C" stroke="rgba(203,213,225,0.28)" stroke-width="1.2"/>
-        <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(203,213,225,0.12)" stroke-width="5"/>
-        <circle cx="60" cy="60" r="30" fill="none" stroke="rgba(217,119,6,0.28)" stroke-width="1" stroke-dasharray="4 6"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#CBD5E1" stroke-width="4.5"/>` : ''}
-        <path d="M38 60 L50 54 L60 62 L70 54 L82 60 L69 66 L60 72 L51 66 Z" fill="rgba(203,213,225,0.11)"/>
-        <text x="60" y="59" text-anchor="middle" fill="#F8FAFC" font-family="var(--font-mono)" font-weight="800" font-size="18">${txt}</text>
-        <text x="60" y="73" text-anchor="middle" fill="#D97706" font-family="var(--font-mono)" font-size="6.4" letter-spacing="1">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'velvet-coin') {
-      const va = arc(60, 60, 44, 0, Math.max(2, pct * 3.6));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <circle cx="60" cy="60" r="54" fill="#0D0B0E" stroke="#C9A86A" stroke-width="1.6"/>
-        <circle cx="60" cy="60" r="49" fill="none" stroke="rgba(201,168,106,0.35)" stroke-width="0.9" stroke-dasharray="2 3"/>
-        <circle cx="60" cy="60" r="36" fill="rgba(159,18,57,0.14)" stroke="rgba(201,168,106,0.3)" stroke-width="0.8"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#C9A86A" stroke-width="4.2" stroke-linecap="round"/>` : ''}
-        <text x="60" y="59" text-anchor="middle" fill="#FEF3C7" font-family="var(--font-serif)" font-weight="700" font-size="22">${txt}</text>
-        <text x="60" y="73" text-anchor="middle" fill="#C9A86A" font-size="6.4" letter-spacing="1.6">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'liquid-obsidian') {
-      const va = arc(60, 60, 42, 0, Math.max(2, pct * 3.6));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <path d="M60 8 C84 12 108 26 110 56 C112 88 86 112 58 110 C28 108 10 86 12 56 C14 28 36 10 60 8 Z" fill="#030304" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
-        <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="6"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#F4F4F5" stroke-width="5.5" stroke-linecap="round"/>` : ''}
-        <text x="60" y="60" text-anchor="middle" fill="#FFF" font-family="var(--font-sans)" font-weight="800" font-size="21">${txt}</text>
-        <text x="60" y="73" text-anchor="middle" fill="#94A3B8" font-size="6.6" letter-spacing="1.4">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'swiss-horology') {
-      let ticks = '';
+      let ticks = '', coils = '', inner = '';
       for (let i = 0; i < 60; i++) {
-        const maj = i % 5 === 0, p1 = polar(60, 60, maj ? 44 : 48, i * 6), p2 = polar(60, 60, 52, i * 6);
-        ticks += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${maj ? '#E2B887' : 'rgba(226,184,135,0.34)'}" stroke-width="${maj ? 1.8 : 0.7}"/>`;
+        const maj = i % 5 === 0, p1 = polar(60, 60, maj ? 49 : 52.2, i * 6), p2 = polar(60, 60, 56, i * 6);
+        ticks += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${maj ? '#FBBF24' : 'rgba(125,211,252,0.38)'}" stroke-width="${maj ? 1.3 : 0.6}"/>`;
       }
-      const handAng = pct * 3.6, tip = polar(60, 60, 41, handAng), back = polar(60, 60, 10, handAng + 180);
-      const va = arc(60, 60, 38, 0, Math.max(2, handAng));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <circle cx="60" cy="60" r="55" fill="#121014" stroke="#E2B887" stroke-width="1.5" stroke-opacity="0.7"/>
-        ${ticks}
-        ${va ? `<path d="${va}" fill="none" stroke="rgba(226,184,135,0.6)" stroke-width="2.5"/>` : ''}
-        <line x1="${back.x.toFixed(1)}" y1="${back.y.toFixed(1)}" x2="${tip.x.toFixed(1)}" y2="${tip.y.toFixed(1)}" stroke="#E2B887" stroke-width="2.2" stroke-linecap="round"/>
-        <circle cx="60" cy="60" r="3.4" fill="#60A5FA" stroke="#E2B887" stroke-width="1"/>
-        <rect x="33" y="67" width="54" height="17" rx="3" fill="rgba(0,0,0,0.6)" stroke="rgba(226,184,135,0.35)" stroke-width="0.7"/>
-        <text x="60" y="79" text-anchor="middle" fill="#F8E7CE" font-family="var(--font-serif)" font-weight="700" font-size="14">${txt}</text>
-      </svg>`;
-    }
-
-    if (concept === 'rangefinder-brass') {
-      // 9-blade camera aperture iris opening/closing based on completion %
-      let blades = '';
-      const openR = 16 + (pct / 100) * 20;
-      for (let i = 0; i < 9; i++) {
-        const p1 = polar(60, 60, 48, i * 40), p2 = polar(60, 60, openR, i * 40 + 42);
-        blades += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="rgba(228,228,231,0.38)" stroke-width="1.3"/>`;
+      const lit = Math.ceil((pct / 100) * 10);
+      for (let i = 0; i < 10; i++) {
+        const a0 = i * 36 + 5, b1 = polar(60, 60, 34.5, i * 36), b2 = polar(60, 60, 47.5, i * 36);
+        coils += `<path d="${arc(60, 60, 41, a0, a0 + 25)}" fill="none" stroke="${i < lit ? `url(#${id}cy)` : 'rgba(56,189,248,0.14)'}" stroke-width="${i < lit ? 8 : 6}"/>` +
+          `<line x1="${b1.x.toFixed(1)}" y1="${b1.y.toFixed(1)}" x2="${b2.x.toFixed(1)}" y2="${b2.y.toFixed(1)}" stroke="#0B0F1A" stroke-width="2.5"/>`;
       }
-      const va = arc(60, 60, 48, 0, Math.max(2, pct * 3.6));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <circle cx="60" cy="60" r="55" fill="#0A0A0B" stroke="#D4A359" stroke-width="1.3" stroke-opacity="0.65"/>
-        <circle cx="60" cy="60" r="48" fill="#121316" stroke="rgba(255,255,255,0.14)"/>
-        ${blades}
-        ${va ? `<path d="${va}" fill="none" stroke="#E4E4E7" stroke-width="3.6" stroke-linecap="round"/>` : ''}
-        <circle cx="60" cy="12" r="2.6" fill="#DC2626"/>
-        <circle cx="60" cy="60" r="24" fill="rgba(10,10,11,0.88)" stroke="rgba(255,255,255,0.16)"/>
-        <text x="60" y="60" text-anchor="middle" fill="#FFF" font-family="var(--font-mono)" font-weight="700" font-size="18">${txt}</text>
-        <text x="60" y="72" text-anchor="middle" fill="#DC2626" font-family="var(--font-mono)" font-size="6.4" letter-spacing="1">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'nixie-lab') {
-      const va = arc(60, 60, 42, -135, -135 + (pct / 100) * 270);
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <circle cx="60" cy="60" r="54" fill="#0D0A08" stroke="#92400E" stroke-width="1.8"/>
-        <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(224,122,34,0.18)" stroke-dasharray="2 3"/>
-        <path d="${arc(60, 60, 42, -135, 135)}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="6" stroke-linecap="round"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#E07A22" stroke-width="6" stroke-linecap="round"/>` : ''}
-        <text x="60" y="61" text-anchor="middle" fill="#FDE68A" font-family="var(--font-mono)" font-weight="700" font-size="21">${txt}</text>
-        <text x="60" y="75" text-anchor="middle" fill="#E07A22" font-family="var(--font-mono)" font-size="6.6" letter-spacing="1.2">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'event-horizon') {
-      const va = arc(60, 60, 43, 0, Math.max(2, pct * 3.6));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <circle cx="60" cy="60" r="54" fill="#020203" stroke="rgba(232,163,73,0.35)" stroke-width="1"/>
-        <ellipse cx="60" cy="60" rx="52" ry="15" transform="rotate(-14 60 60)" fill="none" stroke="#E8A349" stroke-width="2.4" stroke-opacity="0.72"/>
-        <circle cx="60" cy="60" r="36" fill="#000" stroke="rgba(255,255,255,0.16)"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#E8A349" stroke-width="3.6" stroke-linecap="round"/>` : ''}
-        <text x="60" y="60" text-anchor="middle" fill="#FEF3C7" font-family="var(--font-mono)" font-weight="700" font-size="18">${txt}</text>
-        <text x="60" y="72" text-anchor="middle" fill="#E8A349" font-family="var(--font-mono)" font-size="6.2" letter-spacing="1.2">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'damascus-forge') {
-      const va = arc(60, 60, 43, 0, Math.max(2, pct * 3.6));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <polygon points="24,10 96,10 110,48 92,108 28,108 10,48" fill="#0E0C0B" stroke="#A1A1AA" stroke-width="1.4" stroke-opacity="0.5"/>
-        <circle cx="60" cy="60" r="43" fill="none" stroke="rgba(234,88,12,0.18)" stroke-width="5"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#EA580C" stroke-width="5" stroke-linecap="round"/>` : ''}
-        <path d="M34 42 L86 42 L80 50 L64 50 L64 88 L56 88 L56 50 L40 50 Z" fill="rgba(234,88,12,0.15)"/>
-        <text x="60" y="61" text-anchor="middle" fill="#FFF7ED" font-family="var(--font-mono)" font-weight="800" font-size="18">${txt}</text>
-        <text x="60" y="74" text-anchor="middle" fill="#FB923C" font-size="6.4" letter-spacing="1.2">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'obsidian-iron') {
-      const a1 = arc(60, 60, 44, -140, -140 + (pct / 100) * 140), a2 = arc(60, 60, 44, 140 - (pct / 100) * 140, 140);
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <polygon points="60,6 106,26 112,78 76,112 44,112 8,78 14,26" fill="#09090B" stroke="rgba(147,197,253,0.3)" stroke-width="1.3"/>
-        ${a1 ? `<path d="${a1}" fill="none" stroke="#DC2626" stroke-width="5" stroke-linecap="round"/>` : ''}
-        ${a2 ? `<path d="${a2}" fill="none" stroke="#93C5FD" stroke-width="5" stroke-linecap="round"/>` : ''}
-        <text x="60" y="60" text-anchor="middle" fill="#FFF" font-family="var(--font-serif)" font-weight="700" font-size="21">${txt}</text>
-        <text x="60" y="73" text-anchor="middle" fill="#93C5FD" font-size="6.6" letter-spacing="1.4">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'amber-dune') {
-      const va = arc(60, 60, 42, 0, Math.max(2, pct * 3.6));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <circle cx="60" cy="60" r="51" fill="rgba(20,14,8,0.9)" stroke="rgba(245,158,11,0.34)"/>
-        <circle cx="60" cy="60" r="34" fill="rgba(245,158,11,0.06)" stroke="rgba(217,119,6,0.28)"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>` : ''}
-        <circle cx="60" cy="18" r="2.2" fill="#FCD34D"/><circle cx="102" cy="60" r="2.2" fill="#FCD34D"/>
-        <circle cx="60" cy="102" r="2.2" fill="#FCD34D"/><circle cx="18" cy="60" r="2.2" fill="#FCD34D"/>
-        <text x="60" y="60" text-anchor="middle" fill="#FEF3C7" font-family="var(--font-serif)" font-weight="700" font-size="22">${txt}</text>
-        <text x="60" y="73" text-anchor="middle" fill="#F59E0B" font-size="6.6" letter-spacing="1.8">${sub}</text>
-      </svg>`;
-    }
-
-    if (concept === 'kyoto-bamboo') {
-      const len = 276, off = Math.round(len * (1 - pct / 100));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <path d="M60 14 C89 15 107 34 106 62 C105 90 84 108 57 106 C30 104 12 85 14 58 C16 32 35 16 54 15" fill="none" stroke="rgba(134,239,172,0.16)" stroke-width="8" stroke-linecap="round"/>
-        <path d="M60 14 C89 15 107 34 106 62 C105 90 84 108 57 106 C30 104 12 85 14 58 C16 32 35 16 54 15" fill="none" stroke="#86EFAC" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="${len}" stroke-dashoffset="${off}"/>
-        <rect x="56" y="84" width="8" height="8" rx="1.2" fill="#DC2626" opacity="0.88"/>
-        <text x="60" y="59" text-anchor="middle" fill="#ECFDF5" font-family="var(--font-serif)" font-weight="700" font-size="22">${txt}</text>
-        <text x="60" y="72" text-anchor="middle" fill="#D4C4A8" font-size="6.6" letter-spacing="1.6">${sub}</text>
-      </svg>`;
+      for (let i = 0; i < 6; i++) inner += `<path d="${arc(60, 60, 29, i * 60 + 8, i * 60 + 48)}" fill="none" stroke="rgba(251,191,36,0.68)" stroke-width="1.6"/>`;
+      const oa = arc(60, 60, 47.5, -140, -140 + (pct / 100) * 280);
+      return `<svg class="nx-gauge-svg nx-arc-reactor" viewBox="0 0 120 120" width="${size}" height="${size}"><defs><radialGradient id="${id}p"><stop offset="0%" stop-color="#FFF"/><stop offset="45%" stop-color="#BAE6FD"/><stop offset="100%" stop-color="#0284C7" stop-opacity="0"/></radialGradient><linearGradient id="${id}cy" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#E0F2FE"/><stop offset="50%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0369A1"/></linearGradient><filter id="${id}gl"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle cx="60" cy="60" r="57.5" fill="#0A080C" stroke="#991B1B" stroke-width="2.2"/><circle cx="60" cy="60" r="54.5" fill="none" stroke="#FBBF24" stroke-width="0.9" stroke-opacity="0.72"/><g class="nx-orbit-spin">${ticks}</g>${oa ? `<path d="${oa}" fill="none" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round"/>` : ''}<g class="nx-orbit-rev" filter="url(#${id}gl)">${coils}</g><g class="nx-orbit-spin-fast">${inner}</g><polygon points="60,27 90,79 30,79" fill="rgba(14,165,233,0.1)" stroke="#38BDF8" stroke-width="1.4" stroke-linejoin="round"/><polygon points="60,33 84,75 36,75" fill="none" stroke="rgba(251,191,36,0.62)" stroke-width="0.8"/><circle cx="60" cy="60" r="22" fill="url(#${id}p)" class="nx-plasma-pulse" opacity="0.34"/><circle cx="60" cy="60" r="20" fill="rgba(6,12,24,0.86)" stroke="#38BDF8" stroke-width="1.5"/><text x="60" y="59" text-anchor="middle" fill="#F0F9FF" font-family="var(--font-mono)" font-weight="800" font-size="16.5">${txt}</text><text x="60" y="70" text-anchor="middle" fill="#FBBF24" font-family="var(--font-mono)" font-weight="700" font-size="5.6" letter-spacing="0.9">${sub}</text></svg>`;
     }
 
     if (concept === 'abyssal-monarch') {
-      const va = arc(60, 60, 44, 0, Math.max(2, pct * 3.6)), va2 = arc(60, 60, 35, 90, 90 + Math.max(2, pct * 2.8));
-      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-        <polygon points="60,4 114,60 60,116 6,60" fill="#07050D" stroke="rgba(168,85,247,0.45)" stroke-width="1.2"/>
-        ${va ? `<path d="${va}" fill="none" stroke="#A855F7" stroke-width="4.2" stroke-linecap="round"/>` : ''}
-        ${va2 ? `<path d="${va2}" fill="none" stroke="#22D3EE" stroke-width="2.4" stroke-linecap="round"/>` : ''}
-        <text x="60" y="59" text-anchor="middle" fill="#F3E8FF" font-family="var(--font-mono)" font-weight="800" font-size="18">${txt}</text>
-        <text x="60" y="72" text-anchor="middle" fill="#22D3EE" font-family="var(--font-mono)" font-size="6.4" letter-spacing="1.2">${sub}</text>
-      </svg>`;
+      return `<svg class="nx-gauge-svg nx-diamond-gauge" viewBox="0 0 120 120" width="${size}" height="${size}"><defs><linearGradient id="${id}dm" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#A855F7"/><stop offset="55%" stop-color="#6366F1"/><stop offset="100%" stop-color="#22D3EE"/></linearGradient><filter id="${id}dg"><feGaussianBlur stdDeviation="2.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><polygon points="60,4 116,60 60,116 4,60" fill="rgba(7,5,14,0.92)" stroke="rgba(168,85,247,0.42)" stroke-width="1.2"/><polygon points="60,11 109,60 60,109 11,60" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="5.5"/><polygon points="60,11 109,60 60,109 11,60" fill="none" stroke="url(#${id}dm)" stroke-width="5.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - pct).toFixed(2)}" filter="url(#${id}dg)"/><polygon points="60,21 99,60 60,99 21,60" fill="rgba(168,85,247,0.08)" stroke="rgba(34,211,238,0.48)" stroke-width="1.1" stroke-dasharray="6 3"/><polygon points="60,28 92,60 60,92 28,60" fill="rgba(7,5,14,0.9)" stroke="rgba(168,85,247,0.34)" stroke-width="0.9"/><rect x="37" y="67" width="46" height="12" rx="1.5" fill="rgba(168,85,247,0.22)" stroke="rgba(34,211,238,0.68)" stroke-width="0.8"/><text x="60" y="59" text-anchor="middle" fill="#F5F3FF" font-family="var(--font-mono)" font-weight="800" font-size="18">${txt}</text><text x="60" y="75.5" text-anchor="middle" fill="#22D3EE" font-family="var(--font-mono)" font-weight="700" font-size="6" letter-spacing="0.9">${sub}</text></svg>`;
     }
 
-    // Default / Titanium Studio Pro
-    const va = arc(60, 60, 44, 0, Math.max(2, pct * 3.6));
-    return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}">
-      <circle cx="60" cy="60" r="44" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="8"/>
-      <circle cx="60" cy="60" r="35" fill="none" stroke="rgba(var(--primary-rgb),0.18)" stroke-width="1.2" stroke-dasharray="2 5"/>
-      ${va ? `<path d="${va}" fill="none" stroke="var(--accent-primary)" stroke-width="8" stroke-linecap="round"/>` : ''}
-      <text x="60" y="60" text-anchor="middle" fill="var(--ink)" font-family="var(--font-display)" font-weight="700" font-size="22">${txt}</text>
-      <text x="60" y="73" text-anchor="middle" fill="var(--taupe)" font-size="6.8" font-weight="700" letter-spacing="1.2">${sub}</text>
-    </svg>`;
+    if (concept === 'f1-pitwall') {
+      const lit = Math.round((pct / 100) * 24); let leds = '';
+      for (let i = 0; i < 24; i++) { const a0 = -132 + i * 11, col = i >= 19 ? '#EF4444' : i >= 14 ? '#FACC15' : '#22C55E', on = i < lit; leds += `<path d="${arc(60, 60, 44, a0, a0 + 7.2)}" fill="none" stroke="${on ? col : 'rgba(255,255,255,0.12)'}" stroke-width="${on ? 8.8 : 7}" class="${on && i >= 19 ? 'nx-f1-redline' : ''}"/>`; }
+      const da = arc(60, 60, 32, -125, -125 + 2.5 * pct);
+      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}"><circle cx="60" cy="60" r="55" fill="rgba(10,11,15,0.9)" stroke="rgba(239,68,68,0.5)" stroke-width="1.4"/><path d="${arc(60, 60, 32, -125, 125)}" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="2.6"/>${da ? `<path d="${da}" fill="none" stroke="#EF4444" stroke-width="2.6" stroke-linecap="round"/>` : ''}${leds}<text x="60" y="58" text-anchor="middle" fill="#FFF" font-family="var(--font-tech)" font-style="italic" font-weight="800" font-size="22">${txt}</text><rect x="30" y="68" width="60" height="14" rx="2.5" fill="${pct >= 80 ? 'rgba(34,197,94,0.24)' : 'rgba(239,68,68,0.24)'}" stroke="${pct >= 80 ? '#22C55E' : '#EF4444'}" stroke-width="0.9"/><text x="60" y="78" text-anchor="middle" fill="${pct >= 80 ? '#4ADE80' : '#FCA5A5'}" font-family="var(--font-mono)" font-weight="700" font-size="6.8">${sub}</text></svg>`;
+    }
+
+    if (concept === 'spider-man') {
+      let sp = ''; for (let i = 0; i < 10; i++) { const p = polar(60, 60, 52, i * 36); sp += `<line x1="60" y1="60" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>`; }
+      const va = arc(60, 60, 44, 0, Math.max(2, pct * 3.6)), va2 = arc(60, 60, 34, 180, 180 + Math.max(2, pct * 3));
+      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}"><circle cx="60" cy="60" r="54" fill="rgba(8,9,15,0.9)" stroke="rgba(239,68,68,0.48)" stroke-width="1.3"/>${sp}<polygon points="60,18 90,30 102,60 90,90 60,102 30,90 18,60 30,30" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="0.8"/><circle cx="60" cy="60" r="30" fill="none" stroke="rgba(56,189,248,0.3)" class="nx-sense-pulse"/>${va ? `<path d="${va}" fill="none" stroke="#EF4444" stroke-width="4.5" stroke-linecap="round"/>` : ''}${va2 ? `<path d="${va2}" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round"/>` : ''}<circle cx="60" cy="60" r="24" fill="rgba(8,9,15,0.92)" stroke="rgba(239,68,68,0.42)"/><text x="60" y="59" text-anchor="middle" fill="#FFF" font-family="var(--font-tech)" font-weight="800" font-size="19">${txt}</text><text x="60" y="71" text-anchor="middle" fill="#38BDF8" font-family="var(--font-mono)" font-size="6.1">${sub}</text></svg>`;
+    }
+
+    if (concept === 'f22-stealth' || concept === 'noir-kevlar' || concept === 'damascus-forge' || concept === 'obsidian-iron') {
+      const poly = concept === 'damascus-forge' ? '24,10 96,10 110,48 92,108 28,108 10,48' : concept === 'obsidian-iron' ? '60,6 106,26 112,78 76,112 44,112 8,78 14,26' : '20,8 100,8 112,24 112,96 100,112 20,112 8,96 8,24';
+      const col = getTheme(concept).dot || '#34D399';
+      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}"><polygon points="${poly}" fill="rgba(6,8,11,0.92)" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/><polygon points="${poly}" fill="none" stroke="${col}" stroke-width="4.2" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - pct).toFixed(1)}"/>${concept === 'f22-stealth' ? `<g class="nx-radar-sweep"><path d="M60 60 L60 16 A44 44 0 0 1 98 42 Z" fill="rgba(52,211,153,0.22)"/></g>` : ''}<text x="60" y="59" text-anchor="middle" fill="#FFF" font-family="var(--font-mono)" font-weight="800" font-size="18">${txt}</text><text x="60" y="72" text-anchor="middle" fill="${col}" font-family="var(--font-mono)" font-size="6.1">${sub}</text></svg>`;
+    }
+
+    if (concept === 'rangefinder-brass') {
+      let bl = ''; const or = 16 + (pct / 100) * 20;
+      for (let i = 0; i < 9; i++) { const p1 = polar(60, 60, 48, i * 40), p2 = polar(60, 60, or, i * 40 + 44); bl += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="rgba(228,228,231,0.44)" stroke-width="1.4"/>`; }
+      const va = arc(60, 60, 48, 0, Math.max(2, pct * 3.6));
+      return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}"><circle cx="60" cy="60" r="55" fill="#0A0A0B" stroke="#D4A359" stroke-width="1.4"/>${bl}${va ? `<path d="${va}" fill="none" stroke="#E4E4E7" stroke-width="3.6" stroke-linecap="round"/>` : ''}<circle cx="60" cy="11.5" r="2.8" fill="#DC2626"/><circle cx="60" cy="60" r="24" fill="rgba(10,10,11,0.9)" stroke="rgba(255,255,255,0.2)"/><text x="60" y="60" text-anchor="middle" fill="#FFF" font-family="var(--font-mono)" font-weight="700" font-size="18">${txt}</text><text x="60" y="72" text-anchor="middle" fill="#DC2626" font-family="var(--font-mono)" font-size="6">${sub}</text></svg>`;
+    }
+
+    const th = getTheme(concept), fg = th.dot || 'var(--accent-primary)', sc = th.sec || 'var(--accent-secondary)', va = arc(60, 60, 44, 0, Math.max(2, pct * 3.6));
+    let ex = '';
+    if (concept === 'swiss-horology' || concept === 'velvet-coin') { for (let i = 0; i < 60; i += 5) { const p1 = polar(60, 60, 46, i * 6), p2 = polar(60, 60, 52, i * 6); ex += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${fg}" stroke-width="1.4"/>`; } }
+    else if (concept === 'event-horizon') ex = `<g class="nx-orbit-spin"><ellipse cx="60" cy="60" rx="52" ry="15" transform="rotate(-14 60 60)" fill="none" stroke="${fg}" stroke-width="2.4" stroke-opacity="0.72"/></g>`;
+    else if (concept === 'crimson-tactical') ex = `<line x1="22" y1="22" x2="98" y2="98" stroke="rgba(255,255,255,0.16)" stroke-width="2.8"/><line x1="98" y1="22" x2="22" y2="98" stroke="#DC2626" stroke-width="2.4" stroke-opacity="0.4"/>`;
+    else if (concept === 'porsche-gt') { const tip = polar(60, 60, 38, -135 + pct * 2.7); ex = `<line x1="60" y1="60" x2="${tip.x.toFixed(1)}" y2="${tip.y.toFixed(1)}" stroke="#EF4444" stroke-width="2.6" stroke-linecap="round"/>`; }
+    return `<svg class="nx-gauge-svg" viewBox="0 0 120 120" width="${size}" height="${size}"><circle cx="60" cy="60" r="53" fill="rgba(7,8,12,0.82)" stroke="rgba(var(--primary-rgb),0.36)" stroke-width="1.3"/>${ex}<circle cx="60" cy="60" r="44" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="7"/><circle cx="60" cy="60" r="35" fill="none" stroke="${sc}" stroke-opacity="0.26" stroke-width="1.2" stroke-dasharray="3 5"/>${va ? `<path d="${va}" fill="none" stroke="${fg}" stroke-width="7" stroke-linecap="round"/>` : ''}<text x="60" y="60" text-anchor="middle" fill="#FFF" font-family="var(--font-display)" font-weight="700" font-size="20">${txt}</text><text x="60" y="72" text-anchor="middle" fill="${fg}" font-size="6.4" font-weight="700">${sub}</text></svg>`;
   }
 
-  // --- 20 UNIQUE LINEAR PROGRESS BARS ---
-  function renderBar(pctRaw, conceptOverride) {
-    const pct = clamp(pctRaw);
-    const concept = conceptOverride || getConcept();
-
-    if (concept === 'f1-pitwall' || concept === 'porsche-gt') {
-      const cells = 16, lit = Math.round((pct / 100) * cells);
-      let html = '<div class="nx-bar-f1">';
-      for (let i = 0; i < cells; i++) {
-        const cls = i < lit ? (i >= 13 ? 'lit red' : i >= 9 ? 'lit amb' : 'lit') : '';
-        html += `<span class="nx-f1-cell ${cls}"></span>`;
-      }
-      return html + '</div>';
-    }
-    if (concept === 'swiss-horology' || concept === 'rangefinder-brass') {
-      return `<div class="nx-bar-horo"><div class="nx-bar-horo-fill" style="width:${pct}%;"></div><div class="nx-bar-horo-ticks"><span>E</span><span>½</span><span>F</span></div></div>`;
-    }
-    if (concept === 'mission-control' || concept === 'f22-stealth' || concept === 'crimson-alloy') {
-      return `<div class="nx-bar-space"><div class="nx-bar-space-fill" style="width:${pct}%;"></div><span class="nx-bar-caret" style="left:${pct}%;"></span></div>`;
-    }
-    if (concept === 'amber-dune' || concept === 'event-horizon' || concept === 'damascus-forge') {
-      return `<div class="nx-bar-dune"><div class="nx-bar-dune-fill" style="width:${pct}%;"></div><span class="nx-bar-sun" style="left:${pct}%;"></span></div>`;
-    }
-    if (concept === 'spider-man') {
-      return `<div class="nx-bar-web"><div class="nx-bar-web-fill" style="width:${pct}%;"></div><span class="nx-bar-web-node" style="left:${pct}%;"></span></div>`;
-    }
-    if (concept === 'crimson-tactical' || concept === 'abyssal-monarch' || concept === 'noir-kevlar') {
-      const cells = 12, lit = Math.round((pct / 100) * cells);
-      return `<div class="nx-bar-ammo">${Array.from({ length: cells }, (_, i) => `<span class="nx-ammo-cell ${i < lit ? 'lit' : ''}"></span>`).join('')}</div>`;
-    }
-    if (concept === 'nixie-lab' || concept === 'obsidian-iron') {
-      return `<div class="nx-bar-tube"><div class="nx-bar-tube-fill" style="width:${pct}%;"></div></div>`;
-    }
+  function renderBar(pctRaw, cOverride) {
+    const pct = clamp(pctRaw), c = cOverride || getConcept();
+    if (c === 'crimson-tactical') { const n = 10, lit = Math.round((pct / 100) * n); return `<div class="nx-mag-frame">${Array.from({ length: n }, (_, i) => `<span class="nx-mag-round ${i < lit ? (i === lit - 1 ? 'loaded tracer' : 'loaded') : ''}"></span>`).join('')}</div>`; }
+    if (c === 'f1-pitwall' || c === 'porsche-gt') { const n = 16, lit = Math.round((pct / 100) * n); return `<div class="nx-bar-f1">${Array.from({ length: n }, (_, i) => `<span class="nx-f1-cell ${i < lit ? (i >= 13 ? 'lit red' : i >= 9 ? 'lit amb' : 'lit') : ''}"></span>`).join('')}</div>`; }
+    if (c === 'crimson-alloy') { const n = 12, lit = Math.round((pct / 100) * n); return `<div class="nx-bar-stark">${Array.from({ length: n }, (_, i) => `<span class="${i < lit ? 'lit' : ''}"></span>`).join('')}</div>`; }
+    if (c === 'abyssal-monarch') return `<div class="nx-bar-system"><div class="nx-bar-system-fill" style="width:${pct}%;"></div></div>`;
+    if (c === 'spider-man') return `<div class="nx-bar-web"><div class="nx-bar-web-fill" style="width:${pct}%;"></div><span class="nx-bar-web-node" style="left:${pct}%;"></span></div>`;
+    if (c === 'swiss-horology' || c === 'rangefinder-brass' || c === 'velvet-coin') return `<div class="nx-bar-horo"><div class="nx-bar-horo-fill" style="width:${pct}%;"></div><div class="nx-bar-horo-ticks"><span>E</span><span>½</span><span>F</span></div></div>`;
+    if (c === 'mission-control' || c === 'f22-stealth' || c === 'noir-kevlar') return `<div class="nx-bar-space"><div class="nx-bar-space-fill" style="width:${pct}%;"></div><span class="nx-bar-caret" style="left:${pct}%;"></span></div>`;
+    if (c === 'amber-dune' || c === 'event-horizon' || c === 'damascus-forge') return `<div class="nx-bar-dune"><div class="nx-bar-dune-fill" style="width:${pct}%;"></div><span class="nx-bar-sun" style="left:${pct}%;"></span></div>`;
+    if (c === 'nixie-lab' || c === 'obsidian-iron') return `<div class="nx-bar-tube"><div class="nx-bar-tube-fill" style="width:${pct}%;"></div></div>`;
     return `<div class="score-bar-track"><div class="score-bar-fill" style="width:${pct}%;"></div></div>`;
   }
 
-  // --- CARD 3 BLUEPRINT WATERMARKS (Pure SVG line-art like the F1 circuit map) ---
-  function renderBlueprint(conceptOverride) {
-    const c = conceptOverride || getConcept();
-    if (c === 'none') return '';
-    const svgs = {
-      'f1-pitwall': `<svg viewBox="0 0 240 160" fill="none"><path d="M40 120 C20 60 80 20 140 35 C195 48 220 20 215 75 C210 125 155 95 135 125 C115 150 60 148 40 120 Z" stroke="currentColor" stroke-width="4" opacity="0.16"/><path d="M40 120 C20 60 80 20 140 35" stroke="#EF4444" stroke-width="2" stroke-dasharray="6 6" opacity="0.35"/></svg>`,
-      'spider-man': `<svg viewBox="0 0 240 160" fill="none"><g stroke="currentColor" stroke-width="1.2" opacity="0.2"><line x1="180" y1="0" x2="180" y2="160"/><line x1="90" y1="10" x2="240" y2="130"/><line x1="240" y1="10" x2="90" y2="140"/><circle cx="180" cy="70" r="24"/><circle cx="180" cy="70" r="46"/><circle cx="180" cy="70" r="72"/></g></svg>`,
-      'crimson-alloy': `<svg viewBox="0 0 240 160" fill="none"><circle cx="175" cy="80" r="56" stroke="#38BDF8" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.22"/><circle cx="175" cy="80" r="36" stroke="#FBBF24" stroke-width="1.2" opacity="0.22"/><polygon points="175,38 211,100 139,100" stroke="#38BDF8" stroke-width="1" opacity="0.22"/></svg>`,
-      'crimson-tactical': `<svg viewBox="0 0 240 160" fill="none"><line x1="120" y1="15" x2="225" y2="145" stroke="#DC2626" stroke-width="3" opacity="0.22"/><line x1="225" y1="15" x2="120" y2="145" stroke="currentColor" stroke-width="3" opacity="0.16"/><circle cx="172" cy="80" r="34" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.22"/></svg>`,
-      'swiss-horology': `<svg viewBox="0 0 240 160" fill="none"><circle cx="175" cy="85" r="52" stroke="#E2B887" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.22"/><circle cx="135" cy="52" r="28" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 3" opacity="0.18"/></svg>`,
-      'porsche-gt': `<svg viewBox="0 0 240 160" fill="none"><path d="M55 125 Q100 30 165 65 T225 40" stroke="#A3E635" stroke-width="3" opacity="0.2"/><path d="M40 138 Q105 42 170 76 T235 50" stroke="currentColor" stroke-width="1.5" opacity="0.12"/></svg>`
+  function renderBlueprint(cOverride) {
+    const c = cOverride || getConcept(); if (c === 'none') return '';
+    const map = {
+      'f1-pitwall': `<svg viewBox="0 0 240 160" fill="none"><path d="M36 122 C18 62 78 22 140 36 C198 48 222 18 214 78 C206 130 156 96 134 128 C110 152 54 148 36 122 Z" stroke="rgba(255,255,255,0.2)" stroke-width="5"/><path d="M36 122 C18 62 78 22 140 36 C198 48 222 18 214 78 C206 130 156 96 134 128 C110 152 54 148 36 122 Z" stroke="#EF4444" stroke-width="2.4" stroke-dasharray="18 14" class="nx-bp-flow"/></svg>`,
+      'spider-man': buildWebSvg(997, 200, 150),
+      'crimson-alloy': `<svg viewBox="0 0 240 160" fill="none"><circle cx="176" cy="80" r="56" stroke="#38BDF8" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.3"/><circle cx="176" cy="80" r="38" stroke="#FBBF24" stroke-width="1.2" opacity="0.3"/><polygon points="176,34 214,102 138,102" stroke="#38BDF8" stroke-width="1.1" opacity="0.3"/></svg>`,
+      'abyssal-monarch': `<svg viewBox="0 0 240 160" fill="none"><polygon points="176,12 228,80 176,148 124,80" stroke="#A855F7" stroke-width="1.6" opacity="0.32"/><polygon points="176,32 208,80 176,128 144,80" stroke="#22D3EE" stroke-width="1.1" stroke-dasharray="5 4" opacity="0.32"/></svg>`,
+      'crimson-tactical': `<svg viewBox="0 0 240 160" fill="none"><line x1="120" y1="15" x2="225" y2="145" stroke="#DC2626" stroke-width="3" opacity="0.28"/><line x1="225" y1="15" x2="120" y2="145" stroke="rgba(255,255,255,0.2)" stroke-width="3"/></svg>`
     };
-    const defaultSvg = `<svg viewBox="0 0 240 160" fill="none"><circle cx="178" cy="82" r="58" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 5" opacity="0.16"/><path d="M100 130 Q170 40 230 30" stroke="currentColor" stroke-width="2" opacity="0.14"/></svg>`;
-    return `<div class="nx-blueprint-layer">${svgs[c] || defaultSvg}</div>`;
+    return `<div class="nx-blueprint-layer">${map[c] || `<svg viewBox="0 0 240 160" fill="none"><circle cx="178" cy="82" r="58" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" stroke-dasharray="5 5"/><path d="M100 130 Q170 40 230 30" stroke="var(--accent-primary)" stroke-width="1.8" opacity="0.24"/></svg>`}</div>`;
   }
 
-  // --- 3D CORNER PROPS (Hanging Webs, Checkered Flags, Katana Slashes, Bolts, Wax Seals) ---
-  function renderCardProps(conceptOverride) {
-    const c = conceptOverride || getConcept();
+  function renderCardProps(cOverride, seedIn = 1) {
+    const c = cOverride || getConcept();
+    const s = typeof seedIn === 'number' ? seedIn : String(seedIn).split('').reduce((a, ch) => a + ch.charCodeAt(0), 0);
     if (c === 'spider-man') {
-      return `<div class="nx-prop-corner tl"><svg viewBox="0 0 72 72" fill="none"><path d="M0 0 L72 0 M0 0 L0 72 M0 0 L52 52 M0 0 L68 24 M0 0 L24 68" stroke="rgba(255,255,255,0.45)" stroke-width="1.1"/><path d="M0 24 Q14 20 20 0 M0 42 Q26 34 36 0 M0 60 Q40 48 54 0" stroke="rgba(255,255,255,0.34)" stroke-width="1" fill="none"/></svg></div>
-      <div class="nx-prop-hang"><svg viewBox="0 0 20 46" fill="none"><line x1="10" y1="0" x2="10" y2="38" stroke="rgba(255,255,255,0.42)" stroke-width="1"/><circle cx="10" cy="40" r="3" fill="#EF4444"/></svg></div>`;
+      const rnd = seeded(s * 19 + 5), corner = ['tl', 'tr', 'bl', 'br'][Math.floor(rnd() * 4)], sz = 78 + Math.floor(rnd() * 44);
+      const sec = rnd() > 0.42 ? `<div class="nx-prop-corner ${corner === 'tl' ? 'br' : 'tl'}" style="width:${Math.floor(sz * 0.65)}px;height:${Math.floor(sz * 0.65)}px;opacity:0.75;">${buildWebSvg(s * 53 + 17, sz, sz)}</div>` : '';
+      const hang = rnd() > 0.25 ? `<div class="nx-prop-hang" style="right:${12 + Math.floor(rnd() * 68)}px;"><svg viewBox="0 0 16 56" fill="none"><line x1="8" y1="0" x2="8" y2="${34 + Math.floor(rnd() * 14)}" stroke="rgba(255,255,255,0.55)" stroke-width="0.9"/><circle cx="8" cy="${36 + Math.floor(rnd() * 14)}" r="2.6" fill="#EF4444"/></svg></div>` : '';
+      return `<div class="nx-prop-corner ${corner}" style="width:${sz}px;height:${sz}px;">${buildWebSvg(s * 31 + 11, sz, sz)}</div>${sec}${hang}`;
     }
-    if (c === 'f1-pitwall') {
-      return `<div class="nx-prop-flag"></div>`;
-    }
-    if (c === 'crimson-tactical') {
-      return `<div class="nx-prop-slash"></div>`;
-    }
-    if (c === 'velvet-coin') {
-      return `<div class="nx-prop-wax"></div>`;
-    }
-    if (c === 'crimson-alloy' || c === 'noir-kevlar' || c === 'f22-stealth') {
-      return `<div class="nx-prop-brackets"></div>`;
-    }
+    if (c === 'f1-pitwall') return `<div class="nx-prop-flag"></div><div class="nx-prop-kerb"></div>`;
+    if (c === 'crimson-tactical') return `<div class="nx-prop-slash"></div>`;
+    if (c === 'velvet-coin') return `<div class="nx-prop-wax"></div>`;
+    if (c === 'crimson-alloy' || c === 'noir-kevlar' || c === 'f22-stealth' || c === 'abyssal-monarch') return `<div class="nx-prop-brackets"></div>`;
     return '';
   }
 
-  // --- THEME-EXCLUSIVE 120HZ CANVAS FX ENGINE (F1 RED SMOKE, WEBS, EMBERS, RAIN, RADAR, LEAVES) ---
-  let fxRaf = null;
-  let fxTapPulse = [];
-  function mountEffects(conceptOverride) {
-    const canvas = document.getElementById('ambient-fx-canvas');
-    if (!canvas) return;
-    if (fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = null; }
+  // Synthesized Per-Theme Web Audio SFX
+  let sfxCtx = null;
+  function playThemeSfx(kind = 'tap') {
+    try {
+      const th = getTheme(), Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      if (!sfxCtx) sfxCtx = new Ctx(); if (sfxCtx.state === 'suspended') sfxCtx.resume();
+      const now = sfxCtx.currentTime, o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+      o.connect(g); g.connect(sfxCtx.destination);
+      const t = th.sfx || 'chime', p = kind === 'check' ? 1.35 : kind === 'toggle' ? 1.15 : 1;
+      if (t === 'pit') { o.type = 'sawtooth'; o.frequency.setValueAtTime(480 * p, now); o.frequency.exponentialRampToValueAtTime(920 * p, now + 0.06); g.gain.setValueAtTime(0.05, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09); }
+      else if (t === 'web') { o.type = 'triangle'; o.frequency.setValueAtTime(980 * p, now); o.frequency.exponentialRampToValueAtTime(240, now + 0.08); g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09); }
+      else if (t === 'hud') { o.type = 'sine'; o.frequency.setValueAtTime(760 * p, now); o.frequency.exponentialRampToValueAtTime(1180 * p, now + 0.07); g.gain.setValueAtTime(0.05, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.11); }
+      else if (t === 'blade') { o.type = 'sawtooth'; o.frequency.setValueAtTime(1400 * p, now); o.frequency.exponentialRampToValueAtTime(320, now + 0.09); g.gain.setValueAtTime(0.045, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.1); }
+      else if (t === 'system') { o.type = 'sine'; o.frequency.setValueAtTime(520 * p, now); o.frequency.setValueAtTime(780 * p, now + 0.05); g.gain.setValueAtTime(0.055, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16); }
+      else { o.type = 'triangle'; o.frequency.setValueAtTime(560 * p, now); g.gain.setValueAtTime(0.04, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.08); }
+      o.start(now); o.stop(now + 0.17);
+    } catch (_) {}
+  }
 
-    const motionMode = document.documentElement.getAttribute('data-motion') || 'silky';
-    const animOff = document.documentElement.getAttribute('data-anim-ambientOrbs') === 'off';
-    const concept = conceptOverride || getConcept();
-    const theme = getTheme(concept);
+  function triggerTransitionFx(cOverride) {
+    const el = document.getElementById('nx-fx-transition'); if (!el || document.documentElement.getAttribute('data-motion') === 'zero') return;
+    const c = cOverride || getConcept(); el.className = `nx-fx-transition fx-${c}`; void el.offsetWidth; el.classList.add('play');
+    setTimeout(() => { el.className = 'nx-fx-transition hidden'; }, 420);
+  }
 
-    // Sync background wallpaper & video
-    const wpEl = document.getElementById('ambient-theme-wallpaper');
-    const vidEl = document.getElementById('ambient-theme-video');
-    if (wpEl) {
-      wpEl.style.backgroundImage = theme.wallpaper ? `url("${theme.wallpaper}")` : '';
-      wpEl.classList.toggle('active', Boolean(theme.wallpaper));
-    }
-    if (vidEl) {
-      const targetSrc = theme.video && motionMode !== 'zero' ? theme.video : '';
-      if (!targetSrc) {
-        vidEl.pause();
-        vidEl.removeAttribute('src');
-        vidEl.classList.remove('active');
-      } else if (vidEl.getAttribute('data-src') !== targetSrc) {
-        vidEl.setAttribute('data-src', targetSrc);
-        vidEl.src = targetSrc;
-        vidEl.classList.add('active');
-        vidEl.play().catch(() => {});
-      } else {
-        vidEl.classList.add('active');
-        vidEl.play().catch(() => {});
-      }
-    }
+  // ALL 20 3-Stage Focus Launch Sequences (F1 5-Lights -> Cars w/ Tyre Smoke -> Clock!)
+  function playLaunchSequence(onComplete) {
+    const stage = document.getElementById('nx-launch-stage'), c = getConcept(), th = getTheme(c);
+    if (!stage || document.documentElement.getAttribute('data-motion') === 'zero' || c === 'none') { onComplete?.(); return; }
+    stage.className = `nx-launch-stage launch-${c}`; stage.innerHTML = ''; stage.classList.remove('hidden');
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-
-    if (motionMode === 'zero' || animOff || theme.fx === 'none') {
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (c === 'f1-pitwall') {
+      stage.innerHTML = `<div class="nx-f1-gantry"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="nx-f1-pack"><div class="nx-car-wrap c1"><img src="${th.sprite}"/><div class="nx-tyre-smoke"></div></div><div class="nx-car-wrap c2"><img src="${th.sprite}"/><div class="nx-tyre-smoke"></div></div><div class="nx-car-wrap c3"><img src="${th.sprite}"/><div class="nx-tyre-smoke"></div></div></div>`;
+      const lights = stage.querySelectorAll('.nx-f1-gantry span');
+      lights.forEach((sp, i) => setTimeout(() => { sp.classList.add('red'); playThemeSfx('tap'); }, 180 * (i + 1)));
+      setTimeout(() => {
+        lights.forEach((sp) => sp.classList.remove('red'));
+        playThemeSfx('check');
+        stage.classList.add('go-cars');
+      }, 1150);
+      setTimeout(() => { stage.className = 'nx-launch-stage hidden'; stage.innerHTML = ''; onComplete?.(); }, 2150);
       return;
     }
 
-    const W = () => window.innerWidth;
-    const H = () => window.innerHeight;
-    const particles = [];
-    const fxType = theme.fx;
-
-    const count = fxType === 'f1-smoke' || fxType === 'cavern-mist' || fxType === 'shadow-smoke' ? 18
-      : fxType === 'web-rain' || fxType === 'window-rain' ? 38
-      : 26;
-
-    for (let i = 0; i < count; i++) {
-      particles.push({
-        x: Math.random() * W(),
-        y: Math.random() * H(),
-        r: 1.5 + Math.random() * 3.5,
-        vx: (Math.random() - 0.5) * 0.5,
-        vy: fxType === 'forge-embers' || fxType === 'magma-ash' || fxType === 'shadow-smoke' ? -(0.4 + Math.random() * 0.9)
-          : fxType === 'web-rain' || fxType === 'window-rain' || fxType === 'bamboo-leaves' ? (0.8 + Math.random() * 2.2)
-          : (Math.random() - 0.5) * 0.35,
-        a: 0.12 + Math.random() * 0.45,
-        sz: 40 + Math.random() * 90,
-        ph: Math.random() * Math.PI * 2
-      });
+    if (th.sprite) {
+      const label = c === 'mission-control' ? 'T-MINUS IGNITION' : c === 'f22-stealth' ? 'TARGET LOCKED' : 'LAUNCH CONTROL';
+      stage.innerHTML = `<div class="nx-launch-banner">${label}</div><div class="nx-solo-craft"><img src="${th.sprite}"/><div class="nx-craft-trail"></div></div>`;
+      playThemeSfx('tap');
+      setTimeout(() => { stage.classList.add('go-craft'); playThemeSfx('check'); }, 450);
+      setTimeout(() => { stage.className = 'nx-launch-stage hidden'; stage.innerHTML = ''; onComplete?.(); }, 1550);
+      return;
     }
 
-    let lastT = 0;
-    const loop = (ts) => {
-      fxRaf = requestAnimationFrame(loop);
-      if (document.hidden || ts - lastT < 32) return; // Smooth ~30fps atmospheric FX layer = zero battery drain
-      lastT = ts;
-      const w = W(), h = H();
-      ctx.clearRect(0, 0, w, h);
-
-      if (fxType === 'f1-smoke') {
-        // Volumetric red pit-flare smoke drifting near top-right & lower dock
-        particles.forEach((p, idx) => {
-          p.x -= 0.45 + (idx % 3) * 0.15;
-          p.y += Math.sin(ts * 0.001 + p.ph) * 0.25;
-          if (p.x < -p.sz) p.x = w + p.sz;
-          const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.sz * 1.4);
-          g.addColorStop(0, `rgba(239, 68, 68, ${p.a * 0.22})`);
-          g.addColorStop(1, 'rgba(239, 68, 68, 0)');
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.sz * 1.4, 0, Math.PI * 2); ctx.fill();
-        });
-      } else if (fxType === 'web-rain' || fxType === 'window-rain') {
-        ctx.strokeStyle = fxType === 'web-rain' ? 'rgba(186, 230, 253, 0.26)' : 'rgba(201, 168, 106, 0.24)';
-        ctx.lineWidth = 1;
-        particles.forEach((p) => {
-          p.y += p.vy * 3.4; p.x -= 0.35;
-          if (p.y > h) { p.y = -20; p.x = Math.random() * w; }
-          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 2, p.y + 16); ctx.stroke();
-        });
-      } else if (fxType === 'forge-embers' || fxType === 'magma-ash') {
-        particles.forEach((p) => {
-          p.y += p.vy * 1.4; p.x += Math.sin(ts * 0.002 + p.ph) * 0.5;
-          if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
-          ctx.fillStyle = fxType === 'forge-embers' ? `rgba(251, 146, 60, ${p.a + 0.25})` : `rgba(220, 38, 38, ${p.a + 0.2})`;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.75, 0, Math.PI * 2); ctx.fill();
-        });
-      } else if (fxType === 'shadow-smoke' || fxType === 'cavern-mist' || fxType === 'alpine-mist') {
-        const col = fxType === 'shadow-smoke' ? '168, 85, 247' : fxType === 'alpine-mist' ? '163, 230, 53' : '148, 163, 184';
-        particles.forEach((p) => {
-          p.y += fxType === 'shadow-smoke' ? p.vy : 0.15;
-          p.x += Math.cos(ts * 0.0008 + p.ph) * 0.35;
-          if (p.y < -p.sz) p.y = h + p.sz;
-          if (p.y > h + p.sz) p.y = -p.sz;
-          const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.sz);
-          g.addColorStop(0, `rgba(${col}, ${p.a * 0.2})`);
-          g.addColorStop(1, `rgba(${col}, 0)`);
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2); ctx.fill();
-        });
-      } else if (fxType === 'bamboo-leaves') {
-        particles.forEach((p) => {
-          p.y += p.vy * 0.7; p.x += Math.sin(ts * 0.0015 + p.ph) * 0.7;
-          if (p.y > h + 12) { p.y = -12; p.x = Math.random() * w; }
-          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ts * 0.001 + p.ph);
-          ctx.fillStyle = `rgba(134, 239, 172, ${p.a * 0.65})`;
-          ctx.beginPath(); ctx.ellipse(0, 0, 7, 2.2, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-        });
-      } else {
-        // Subtle floating optical / dust / star motes tinted to active theme
-        const col = theme.dot || '#D4C4A8';
-        particles.forEach((p) => {
-          p.x += p.vx; p.y += p.vy;
-          if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
-          if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
-          ctx.globalAlpha = p.a * 0.55;
-          ctx.fillStyle = col;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.65, 0, Math.PI * 2); ctx.fill();
-        });
-        ctx.globalAlpha = 1;
-      }
-
-      // Interactive tap wave / spark burst per theme
-      fxTapPulse = fxTapPulse.filter((t) => ts - t.t0 < 650);
-      fxTapPulse.forEach((tp) => {
-        const pr = (ts - tp.t0) / 650;
-        const rad = 10 + pr * 68;
-        ctx.strokeStyle = theme.dot || '#8CE0C1';
-        ctx.globalAlpha = (1 - pr) * 0.45;
-        ctx.lineWidth = 2 * (1 - pr);
-        ctx.beginPath(); ctx.arc(tp.x, tp.y, rad, 0, Math.PI * 2); ctx.stroke();
-        ctx.globalAlpha = 1;
-      });
+    const titles = {
+      'spider-man': 'WEB UP', 'crimson-alloy': 'J.A.R.V.I.S. • MARK 85', 'crimson-tactical': 'MAXIMUM EFFORT',
+      'abyssal-monarch': '[ SYSTEM : ARISE ]', 'noir-kevlar': 'BATCOMPUTER ENGAGED', 'velvet-coin': 'CONTRACT ACTIVE',
+      'swiss-horology': 'CALIBRE RUNNING', 'rangefinder-brass': 'SHUTTER OPEN', 'damascus-forge': 'THIS IS THE WAY'
     };
-
-    window.removeEventListener('resize', resize);
-    window.addEventListener('resize', resize, { passive: true });
-    fxRaf = requestAnimationFrame(loop);
+    stage.innerHTML = `<div class="nx-launch-fx-layer"></div><div class="nx-launch-banner">${esc(titles[c] || getMeta(c).focus)}</div>`;
+    playThemeSfx('check');
+    setTimeout(() => stage.classList.add('go-fx'), 40);
+    setTimeout(() => { stage.className = 'nx-launch-stage hidden'; stage.innerHTML = ''; onComplete?.(); }, 1150);
   }
 
-  document.addEventListener('pointerdown', (e) => {
-    if (document.documentElement.getAttribute('data-motion') === 'zero') return;
-    fxTapPulse.push({ x: e.clientX, y: e.clientY, t0: performance.now() });
-  }, { passive: true });
+  let lightBound = false;
+  function bindOpticalLight() {
+    if (lightBound) return; lightBound = true;
+    const set = (x, y) => { document.documentElement.style.setProperty('--mx', `${x.toFixed(1)}%`); document.documentElement.style.setProperty('--my', `${y.toFixed(1)}%`); };
+    document.addEventListener('pointermove', (e) => set((e.clientX / window.innerWidth) * 100, (e.clientY / window.innerHeight) * 100), { passive: true });
+    window.addEventListener('deviceorientation', (e) => { if (e.gamma != null && e.beta != null) set(50 + Math.max(-45, Math.min(45, e.gamma)), 50 + Math.max(-45, Math.min(45, e.beta - 45))); }, { passive: true });
+  }
 
-  document.addEventListener('visibilitychange', () => {
-    const vidEl = document.getElementById('ambient-theme-video');
-    if (!vidEl) return;
-    if (document.hidden) vidEl.pause();
-    else if (vidEl.classList.contains('active')) vidEl.play().catch(() => {});
-  });
+  let fxRaf = null, fxPulse = [];
+  function mountEffects(cOverride) {
+    bindOpticalLight();
+    const concept = cOverride || getConcept(), theme = getTheme(concept), motion = document.documentElement.getAttribute('data-motion') || 'cinema';
+    const wpEl = document.getElementById('ambient-theme-wallpaper'), vidEl = document.getElementById('ambient-theme-video'), zenBg = document.getElementById('zen-bg-photo');
+    if (wpEl) { wpEl.style.backgroundImage = theme.wallpaper ? `url("${theme.wallpaper}")` : ''; wpEl.classList.toggle('active', Boolean(theme.wallpaper)); }
+    if (zenBg) zenBg.style.backgroundImage = (theme.zen || theme.wallpaper) ? `url("${theme.zen || theme.wallpaper}")` : '';
+    if (vidEl) {
+      const src = theme.video && motion !== 'zero' ? theme.video : '';
+      if (!src) { vidEl.pause(); vidEl.removeAttribute('src'); vidEl.classList.remove('active'); }
+      else if (vidEl.getAttribute('data-src') !== src) { vidEl.setAttribute('data-src', src); vidEl.src = src; vidEl.classList.add('active'); vidEl.play().catch(() => {}); }
+      else { vidEl.classList.add('active'); vidEl.play().catch(() => {}); }
+    }
+    const orb = document.getElementById('nx-center-orb-icon'); if (orb) orb.innerHTML = renderCrest(concept, 24);
+    const hp = document.getElementById('header-prop-layer'), dp = document.getElementById('dock-prop-layer'), gp = document.getElementById('ambient-global-props');
+    if (hp) hp.innerHTML = concept === 'spider-man' ? `<div class="nx-prop-corner tl" style="width:86px;height:86px;">${buildWebSvg(101, 86, 86)}</div><div class="nx-prop-corner tr" style="width:68px;height:68px;">${buildWebSvg(209, 68, 68)}</div>` : concept === 'f1-pitwall' ? `<div class="nx-prop-flag"></div>` : '';
+    if (dp) dp.innerHTML = concept === 'spider-man' ? `<div class="nx-prop-corner bl" style="width:74px;height:74px;">${buildWebSvg(313, 74, 74)}</div><div class="nx-prop-corner tr" style="width:62px;height:62px;">${buildWebSvg(419, 62, 62)}</div>` : concept === 'f1-pitwall' ? `<div class="nx-dock-chk-l"></div><div class="nx-dock-chk-r"></div>` : '';
+    if (gp) gp.innerHTML = concept === 'spider-man' ? `<div class="nx-global-web tr">${buildWebSvg(521, 180, 180)}</div><div class="nx-global-web bl">${buildWebSvg(631, 160, 160)}</div><div class="nx-global-web mr">${buildWebSvg(743, 130, 130)}</div>` : '';
 
-  window.NexoraThemes = {
-    THEMES,
-    getConcept,
-    getTheme,
-    getMeta,
-    getCatalog,
-    renderGauge,
-    renderBar,
-    renderBlueprint,
-    renderCardProps,
-    mountEffects
-  };
+    const canvas = document.getElementById('ambient-fx-canvas'); if (!canvas) return;
+    if (fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = null; }
+    const ctx = canvas.getContext('2d'); if (!ctx) return;
+    const resize = () => { const dpr = Math.min(window.devicePixelRatio || 1, 1.5); canvas.width = Math.floor(window.innerWidth * dpr); canvas.height = Math.floor(window.innerHeight * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    resize();
+    if (motion === 'zero' || theme.fx === 'none') { ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); return; }
+
+    const fx = theme.fx, n = (fx === 'f1-smoke' || fx === 'shadow-smoke' || fx === 'cavern-mist') ? 20 : (fx === 'web-rain' || fx === 'window-rain') ? 40 : 26;
+    const pts = Array.from({ length: n }, () => ({
+      x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, r: 1.5 + Math.random() * 3.5,
+      vx: (Math.random() - 0.5) * 0.6, vy: (fx === 'forge-embers' || fx === 'magma-ash' || fx === 'shadow-smoke') ? -(0.5 + Math.random()) : (fx === 'web-rain' || fx === 'window-rain' || fx === 'bamboo-leaves') ? (1 + Math.random() * 2.2) : (Math.random() - 0.5) * 0.4,
+      a: 0.16 + Math.random() * 0.48, sz: 55 + Math.random() * 110, ph: Math.random() * 6.28
+    }));
+    let last = 0;
+    const tick = (ts) => {
+      fxRaf = requestAnimationFrame(tick);
+      if (document.hidden || ts - last < 30) return;
+      last = ts; const w = window.innerWidth, h = window.innerHeight; ctx.clearRect(0, 0, w, h);
+      if (fx === 'f1-smoke') {
+        pts.forEach((p, i) => {
+          p.x -= 0.75 + (i % 3) * 0.25; p.y += Math.sin(ts * 0.0012 + p.ph) * 0.35;
+          if (p.x < -p.sz) { p.x = w + p.sz; p.y = Math.random() * h; }
+          const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.sz * 1.45);
+          g.addColorStop(0, `rgba(239,68,68,${p.a * 0.35})`); g.addColorStop(1, 'rgba(239,68,68,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.sz * 1.45, 0, 6.28); ctx.fill();
+        });
+      } else if (fx === 'web-rain' || fx === 'window-rain') {
+        ctx.strokeStyle = fx === 'web-rain' ? 'rgba(186,230,253,0.34)' : 'rgba(201,168,106,0.28)'; ctx.lineWidth = 1.1;
+        pts.forEach((p) => { p.y += p.vy * 4; p.x -= 0.45; if (p.y > h) { p.y = -20; p.x = Math.random() * w; } ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 2.5, p.y + 18); ctx.stroke(); });
+      } else if (fx === 'forge-embers' || fx === 'magma-ash') {
+        pts.forEach((p) => { p.y += p.vy * 1.5; p.x += Math.sin(ts * 0.002 + p.ph) * 0.6; if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; } ctx.fillStyle = fx === 'forge-embers' ? `rgba(251,146,60,${p.a + 0.3})` : `rgba(220,38,38,${p.a + 0.25})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.78, 0, 6.28); ctx.fill(); });
+      } else if (fx === 'shadow-smoke' || fx === 'cavern-mist' || fx === 'alpine-mist') {
+        const col = fx === 'shadow-smoke' ? '168,85,247' : fx === 'alpine-mist' ? '163,230,53' : '148,163,184';
+        pts.forEach((p) => {
+          p.y += fx === 'shadow-smoke' ? p.vy : 0.18; p.x += Math.cos(ts * 0.0009 + p.ph) * 0.4;
+          if (p.y < -p.sz) p.y = h + p.sz; if (p.y > h + p.sz) p.y = -p.sz;
+          const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.sz);
+          g.addColorStop(0, `rgba(${col},${p.a * 0.26})`); g.addColorStop(1, `rgba(${col},0)`);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.sz, 0, 6.28); ctx.fill();
+        });
+      } else if (fx === 'bamboo-leaves') {
+        pts.forEach((p) => { p.y += p.vy * 0.75; p.x += Math.sin(ts * 0.0015 + p.ph) * 0.75; if (p.y > h + 12) { p.y = -12; p.x = Math.random() * w; } ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(ts * 0.001 + p.ph); ctx.fillStyle = `rgba(134,239,172,${p.a * 0.7})`; ctx.beginPath(); ctx.ellipse(0, 0, 7.5, 2.3, 0, 0, 6.28); ctx.fill(); ctx.restore(); });
+      } else {
+        const col = theme.dot || '#D4C4A8';
+        pts.forEach((p) => { p.x += p.vx; p.y += p.vy; if (p.x < 0) p.x = w; if (p.x > w) p.x = 0; if (p.y < 0) p.y = h; if (p.y > h) p.y = 0; ctx.globalAlpha = p.a * 0.55; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.7, 0, 6.28); ctx.fill(); });
+        ctx.globalAlpha = 1;
+      }
+      fxPulse = fxPulse.filter((t) => ts - t.t0 < 600);
+      fxPulse.forEach((tp) => { const pr = (ts - tp.t0) / 600; ctx.strokeStyle = theme.dot || '#8CE0C1'; ctx.globalAlpha = (1 - pr) * 0.55; ctx.lineWidth = 2 * (1 - pr); ctx.beginPath(); ctx.arc(tp.x, tp.y, 10 + pr * 72, 0, 6.28); ctx.stroke(); ctx.globalAlpha = 1; });
+    };
+    window.removeEventListener('resize', resize); window.addEventListener('resize', resize, { passive: true });
+    fxRaf = requestAnimationFrame(tick);
+  }
+
+  document.addEventListener('pointerdown', (e) => { if (document.documentElement.getAttribute('data-motion') !== 'zero') fxPulse.push({ x: e.clientX, y: e.clientY, t0: performance.now() }); }, { passive: true });
+  document.addEventListener('visibilitychange', () => { const v = document.getElementById('ambient-theme-video'); if (v) { if (document.hidden) v.pause(); else if (v.classList.contains('active')) v.play().catch(() => {}); } });
+
+  window.NexoraThemes = { THEMES, getConcept, getTheme, getMeta, getCatalog, renderCrest, renderGauge, renderBar, renderBlueprint, renderCardProps, playThemeSfx, triggerTransitionFx, playLaunchSequence, mountEffects };
 })();
