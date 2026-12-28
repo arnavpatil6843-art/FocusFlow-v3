@@ -37,7 +37,8 @@ import java.util.Set;
 @CapacitorPlugin(
     name = "NexoraNative",
     permissions = {
-        @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notifications")
+        @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notifications"),
+        @Permission(strings = { Manifest.permission.ACTIVITY_RECOGNITION }, alias = "steps")
     }
 )
 public class NexoraNativePlugin extends Plugin {
@@ -79,6 +80,16 @@ public class NexoraNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void getDailySteps(PluginCall call) {
+        try {
+            int steps = NexoraWidgetHelper.getDailySteps(getContext());
+            call.resolve(new JSObject().put("steps", steps));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("steps", 0));
+        }
+    }
+
+    @PluginMethod
     public void updateWidgetStats(PluginCall call) {
         try {
             Context ctx = getContext();
@@ -98,6 +109,7 @@ public class NexoraNativePlugin extends Plugin {
             obj.put("fitnessLabel", call.getString("fitnessLabel", "Move Today"));
             obj.put("fitnessMins7d", call.getInt("fitnessMins7d", 0));
             obj.put("themeWidgets", Boolean.TRUE.equals(call.getBoolean("themeWidgets", true)));
+            obj.put("glassAlpha", call.getInt("glassAlpha", 12));
             obj.put("themeAccent", call.getString("themeAccent", "#D4C4A8"));
             obj.put("themeSecondary", call.getString("themeSecondary", "#55A88B"));
             obj.put("themeBg", call.getString("themeBg", "#101218"));
