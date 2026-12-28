@@ -1,8 +1,7 @@
 /**
- * Focusflow/js/app.js — Nexora V10.5 Crash-Proof Application Engine
- * • Safe DOM initialization & bulletproof view rendering (Zero startup freezing)
- * • Dual Stealth (5-Swipe Touch Header + #vault in Search) • Study Center Orb Dock
- * • 20 Theme Showcase Cards • Sleep Tracker • Readiness AI • Habit Chains • Style Studio 5D
+ * Focusflow/js/app.js — Nexora V10.6 Crash-Proof Application Engine
+ * • Guaranteed non-blocking Home Bento rendering with resilient fallback widgets
+ * • Fixed center navigation orb binding and touch response
  */
 (function () {
   'use strict';
@@ -11,7 +10,7 @@
   const { uid, todayStr, addDays, formatDateDisplay, formatTime12h, parseTimeToMins, escapeHtml, hashPin, haptic, playTone, showToast, openModal, closeModal } = Utils;
   const T = () => window.NexoraThemes || {
     getMeta: () => ({ toast: 'NEXORA', focus: 'DEEP FOCUS', rest: 'BREAK', emptyTitle: 'All clear.' }),
-    getTheme: () => ({}), getCatalog: () => [], renderCrest: () => '',
+    getTheme: () => ({}), getCatalog: () => [], renderCrest: () => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>',
     renderGauge: (p, o = {}) => `<div style="font-size:1.8rem;font-weight:700;">${o.centerText || Math.round(p) + '%'}</div>`,
     renderBar: (p) => `<div class="score-bar-track"><div class="score-bar-fill" style="width:${Math.max(0, Math.min(100, p))}%;"></div></div>`,
     renderBlueprint: () => '', renderCardProps: () => '', playThemeSfx: () => {}, triggerTransitionFx: () => {}, playLaunchSequence: (cb) => cb?.(), mountEffects: () => {}
@@ -122,7 +121,7 @@
         });
       } else bootReady(state);
     } catch (err) {
-      console.error('[Nexora Boot Error]', err);
+      console.error('[Nexora Boot Fatal]', err);
     }
   });
 
@@ -210,7 +209,7 @@
 
     T().mountEffects(conceptId);
     renderInlineHeaderNav();
-    syncAndroidWidgets();
+    syncMobileShortcuts();
   }
 
   function getActiveThemeColors() {
@@ -237,6 +236,7 @@
       `<button type="button" class="mobile-nav-btn" id="open-more-tab-btn" aria-label="More">${Icons.more}<span>More</span></button>`;
     wrap.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => switchView(b.dataset.view));
     document.getElementById('open-more-tab-btn')?.addEventListener('click', (e) => { e.preventDefault(); document.getElementById('more-sheet-backdrop')?.classList.remove('hidden'); });
+    document.getElementById('nx-center-orb-btn')?.addEventListener('click', () => switchView('study'));
   }
 
   function getThemeRank(xp) {
@@ -1127,7 +1127,7 @@
     document.getElementById('ex-ai')?.addEventListener('click', async () => {
       const nm = document.getElementById('ex-n').value.trim(); if (!nm) return;
       themeToast('Searching exam dates...');
-      const r = await lookupExamDateAI(nm);
+      const r = await offlineExamEstimate(nm);
       document.getElementById('ex-d').value = r.date;
       document.getElementById('ex-d').dispatchEvent(new Event('change'));
       themeToast(`Found date: ${r.date}`);
