@@ -1,12 +1,10 @@
 /**
- * Focusflow/js/app.js — Nexora V10.3 Flagship Application Engine
- * • Dual Stealth (5-Touch-Swipe Header + #vault in Search)
- * • 20-Theme Showcase Cards • Sleep Tracker • Readiness AI • Habit Chains
- * • Quick Hub Brain-Dump • Screen-Time Budgets • Theme Ranks & Boss Battles
- * • Style Studio 5D (Profile, Lookbook CPW, Outfits, On-Demand Buy Links)
- * • Offline OCR Scanner & PDF Reader • Encrypted .nexora ZIP Backup
+ * Focusflow/js/app.js — Nexora V10.4 Complete Un-Truncated Application Engine
+ * • Safe initialization & DOM binding (Zero freezing, bulletproof Home view)
+ * • Dual Stealth (5-Swipe Touch Header + #vault in Search) • Study Center Orb Dock
+ * • 20 Theme Showcase Cards • Sleep Tracker • Readiness AI • Habit Chains • Style Studio 5D
  */
- (function () {
+(function () {
   'use strict';
 
   const { Storage, Utils, Icons, Media, Backup } = window.FF;
@@ -20,7 +18,7 @@
   };
 
   let activeView = 'home', isEditingCanvas = false, isStealthActive = true, isPickingExternalFile = false;
-  let timetableFilter = 'all', styleTab = 'wardrobe', styleCategoryFilter = 'All';
+  let timetableFilter = 'all', styleTab = 'wardrobe';
   let settingsPath = { topic: null, subtopic: null };
   let studyTickInterval = null, screenTimeInterval = null, notifCheckInterval = null;
   let pinAttempts = 0, pinLockoutUntil = 0;
@@ -94,7 +92,6 @@
   const heightCls = (w) => { const h = w.height || 'med'; return h === 'short' ? 'bento-h-short' : h === 'tall' ? 'bento-h-tall' : 'bento-h-med'; };
   const sectionHead = (title, extra = '') => `<div class="home-section-header"><div class="section-title-row"><h2 class="home-section-title">${escapeHtml(title)}</h2><div class="section-theme-stripe"></div></div>${extra}</div>`;
 
-  // --- BOOT ENGINE ---
   document.addEventListener('DOMContentLoaded', async () => {
     const state = Storage.getState();
     state.stealth = state.stealth || { pinHash: '', bootHidden: true, autoRelock: true, vaultNotes: [] };
@@ -227,7 +224,7 @@
     const leftShort = shortcuts.slice(0, 2), rightShort = shortcuts.slice(2, 4);
     wrap.innerHTML =
       leftShort.map((v) => `<button type="button" class="mobile-nav-btn ${activeView === v ? 'active' : ''}" data-view="${v}">${Icons[v] || Icons.home}<span>${labels[v] || v}</span></button>`).join('') +
-      `<button type="button" class="mobile-nav-btn center-orb-btn" id="nx-center-orb-btn" data-view="study" aria-label="Focus"><span class="center-orb-ring" id="nx-center-orb-icon">${T().renderCrest(getConcept(), 24)}</span></button>` +
+      `<button type="button" class="mobile-nav-btn center-orb-btn" id="nx-center-orb-btn" data-view="study" aria-label="Study"><span class="center-orb-ring" id="nx-center-orb-icon">${T().renderCrest(getConcept(), 24)}</span></button>` +
       rightShort.map((v) => `<button type="button" class="mobile-nav-btn ${activeView === v ? 'active' : ''}" data-view="${v}">${Icons[v] || Icons.fitness}<span>${labels[v] || v}</span></button>`).join('') +
       `<button type="button" class="mobile-nav-btn" id="open-more-tab-btn" aria-label="More">${Icons.more}<span>More</span></button>`;
     wrap.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => switchView(b.dataset.view));
@@ -235,7 +232,7 @@
   }
 
   function getThemeRank(xp) {
-    const ranks = T().getMeta().ranks || ['Rookie', 'Reserve', 'Points', 'Podium', 'World Champion'];
+    const ranks = T().getMeta().ranks || ['Rookie', 'Focused', 'Consistent', 'Elite', 'Master'];
     const i = xp >= 3500 ? 4 : xp >= 2000 ? 3 : xp >= 1000 ? 2 : xp >= 400 ? 1 : 0;
     return { name: ranks[i], level: i + 1, xp, nextXp: [400, 1000, 2000, 3500, 5000][i] };
   }
@@ -420,7 +417,6 @@
     const fitStreak = window.NexoraFitness?.getStreak?.() || state.fitness?.streak || 0;
     const fitDoneToday = Boolean((window.NexoraFitness?.getLogs?.() || state.fitness?.logs || {})[today]);
 
-    // Cross-Domain Readiness Calculation
     const sleepLog = state.sleep?.logs?.[today] || { hours: state.sleep?.targetHours || 8, quality: 'good' };
     const sleepScore = Math.min(100, Math.round((Number(sleepLog.hours || 8) / Number(state.sleep?.targetHours || 8)) * 100));
     let readinessScore = Math.round(sleepScore * 0.5 + (100 - Math.min(100, screenMins / 3)) * 0.3 + (fitDoneToday ? 20 : 10));
@@ -430,7 +426,7 @@
     return { today, todayTasks, tasksDone, taskPct, habits, habitsDone, habitPct, studyMins, studyTarget, studyPct, score, screenMins, fitStreak, fitDoneToday, sleepLog, readiness: { score: readinessScore, label: readinessLabel } };
   }
 
-  // --- HOME (CRYSTAL 1A CLARITY + 3D DEPTH + WATERMARK + BLUEPRINT) ---
+  // --- HOME BENTO ---
   function exitEditMode() { isEditingCanvas = false; document.getElementById('floating-done-pill')?.remove(); }
   function renderHome() {
     const c = document.getElementById('view-home'); if (!c) return;
@@ -454,7 +450,7 @@
     if (w.type === 'briefing') {
       mediaLayer = `<div class="nx-card-media-layer briefing-fade"></div>`;
       const isEve = new Date().getHours() >= 18;
-      body = `<div style="font-family:var(--font-display);font-size:1.35rem;font-weight:700;">${isEve ? 'Evening Wrap-Up' : 'Morning Briefing'} • <span style="color:var(--accent-primary);">${stats.readiness.label}</span></div><div style="font-size:0.82rem;color:var(--ink-soft);">Score ${stats.score}% • ${stats.todayTasks.length - stats.tasksDone} tasks left • Weather: ${escapeHtml(state.styleStudio?.cachedWeather?.desc || 'Clear')}</div>`;
+      body = `<div style="font-family:var(--font-display);font-size:1.35rem;font-weight:700;">${isEve ? 'Evening Wrap-Up' : 'Morning Briefing'} • <span style="color:var(--accent-primary);">${stats.readiness.label}</span></div><div style="font-size:0.82rem;color:var(--ink-soft);">Score ${stats.score}% • ${stats.todayTasks.length - stats.tasksDone} tasks left.</div>`;
     } else if (w.type === 'daily_score') {
       mediaLayer = `<div class="nx-card-media-layer texture-fill"></div>`;
       body = `<div class="flex-between"><div class="tabular-nums nx-big-score" style="font-family:var(--font-display);font-size:2.3rem;font-weight:700;">${stats.score}</div><span style="font-size:0.8rem;color:var(--taupe);">/100</span></div>${T().renderBar(stats.score)}<div style="font-size:0.74rem;color:var(--ink-soft);">Study ${stats.studyPct}% • Habits ${stats.habitPct}% • Tasks ${stats.taskPct}%</div><button type="button" class="btn btn-ghost btn-sm" data-ha="go_analytics" style="align-self:flex-start;margin-top:0.2rem;">Analytics ↗</button>`;
@@ -537,7 +533,7 @@
     });
   }
 
-  // --- TIMETABLE & OFFLINE CAMERA OCR SCANNER ---
+  // --- TIMETABLE & OCR SCANNER ---
   function renderTimetable() {
     const c = document.getElementById('view-timetable'); if (!c) return;
     const st = Storage.getState(), sd = st.timetable?.selectedDate || todayStr();
@@ -555,10 +551,7 @@
     document.querySelectorAll('[data-ttg]').forEach((b) => b.onclick = () => {
       Storage.updateState((s) => {
         const t = s.timetable.tasks.find((x) => x.id === b.dataset.ttg);
-        if (t) {
-          if (t.repeat && t.repeat !== 'once') { t.completedDates = t.completedDates || {}; t.completedDates[sd] = !t.completedDates[sd]; }
-          else t.done = !t.done;
-        }
+        if (t) { if (t.repeat && t.repeat !== 'once') { t.completedDates = t.completedDates || {}; t.completedDates[sd] = !t.completedDates[sd]; } else t.done = !t.done; }
       });
       T().playThemeSfx('check'); haptic(14); Storage.addXP(40);
       window.dispatchEvent(new CustomEvent('nexora:data-updated')); renderTimetable();
@@ -580,37 +573,30 @@
 
   function openOcrScannerModal() {
     openModal({
-      title: 'Offline Schedule / Notes Scanner',
-      bodyHtml: `<div style="display:flex;flex-direction:column;gap:0.8rem;"><p style="margin:0;font-size:0.82rem;color:var(--ink-soft);">Snap a photo of your printed schedule or handwritten notes. Lines will be converted into tasks.</p><input type="file" id="ocr-f" class="input-field" accept="image/*"/><div id="ocr-st" style="font-size:0.8rem;color:var(--accent-primary);"></div><textarea id="ocr-out" class="input-field" rows="4" placeholder="Extracted text will appear here..."></textarea><button type="button" class="btn btn-primary" id="ocr-add-tasks">Import as Tasks</button></div>`,
+      title: 'Offline Notes Scanner',
+      bodyHtml: `<div style="display:flex;flex-direction:column;gap:0.8rem;"><p style="margin:0;font-size:0.82rem;color:var(--ink-soft);">Snap notes or printed timetables to convert into tasks.</p><input type="file" id="ocr-f" class="input-field" accept="image/*"/><div id="ocr-st" style="font-size:0.8rem;color:var(--accent-primary);"></div><textarea id="ocr-out" class="input-field" rows="4" placeholder="Extracted text..."></textarea><button type="button" class="btn btn-primary" id="ocr-add-tasks">Import as Tasks</button></div>`,
       onOpen: (b) => {
         const out = b.querySelector('#ocr-out'), stEl = b.querySelector('#ocr-st');
         b.querySelector('#ocr-f').onchange = async (e) => {
           const f = e.target.files?.[0]; isPickingExternalFile = false; if (!f) return;
-          stEl.textContent = 'Reading image text offline...';
+          stEl.textContent = 'Reading text offline...';
           try {
-            if (!window.Tesseract) {
-              await new Promise((res, rej) => { const s = document.createElement('script'); s.src = './assets/ocr/tesseract.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-            }
+            if (!window.Tesseract) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = './assets/ocr/tesseract.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
             const res = await window.Tesseract.recognize(f, 'eng', { corePath: './assets/ocr/tesseract-core.wasm.js', workerPath: './assets/ocr/worker.min.js', langPath: './assets/ocr/tessdata' });
-            out.value = res?.data?.text || '';
-            stEl.textContent = 'Done! Edit lines below and tap Import.';
-          } catch (_) {
-            stEl.textContent = 'OCR engine available inside offline APK build.';
-          }
+            out.value = res?.data?.text || ''; stEl.textContent = 'Done!';
+          } catch (_) { stEl.textContent = 'OCR ready in APK build.'; }
         };
         b.querySelector('#ocr-add-tasks').onclick = () => {
           const lines = out.value.split('\n').map((l) => l.trim()).filter((l) => l.length > 2);
           if (!lines.length) return;
-          Storage.updateState((s) => {
-            lines.forEach((l, i) => s.timetable.tasks.unshift({ id: uid('task'), title: l, date: todayStr(), time: `${String(9 + (i % 8)).padStart(2, '0')}:00`, duration: 45, category: 'Study', repeat: 'once', done: false }));
-          });
-          closeModal(); themeToast(`Added ${lines.length} tasks`); renderTimetable();
+          Storage.updateState((s) => { lines.forEach((l, i) => s.timetable.tasks.unshift({ id: uid('task'), title: l, date: todayStr(), time: `${String(9 + (i % 8)).padStart(2, '0')}:00`, duration: 45, category: 'Study', repeat: 'once', done: false })); });
+          closeModal(); themeToast(`Imported ${lines.length} tasks`); renderTimetable();
         };
       }
     });
   }
 
-  // --- STUDY TIMER, ZEN MODE & IN-APP PDF READER ---
+  // --- STUDY TIMER, ZEN & PDF READER ---
   function startTimerEngine() {
     if (studyTickInterval) clearInterval(studyTickInterval);
     studyTickInterval = setInterval(() => {
@@ -638,22 +624,15 @@
   function startStudyTimer() {
     T().playLaunchSequence(() => {
       Storage.updateState((s) => {
-        const t = s.study.timer;
-        if (!t.remainingSeconds) t.remainingSeconds = s.study.studyDurationMinutes * 60;
-        t.endTimestamp = Date.now() + t.remainingSeconds * 1000;
-        t.status = 'running';
+        const t = s.study.timer; if (!t.remainingSeconds) t.remainingSeconds = s.study.studyDurationMinutes * 60;
+        t.endTimestamp = Date.now() + t.remainingSeconds * 1000; t.status = 'running';
       });
       getNative()?.showStudyNotification?.({ title: `${T().getMeta().focus} Active`, body: 'Timer running' }).catch(() => {});
-      if (activeView === 'study') renderStudy();
-      updateFloatingMiniTimer();
+      if (activeView === 'study') renderStudy(); updateFloatingMiniTimer();
     });
   }
   function pauseStudyTimer() {
-    Storage.updateState((s) => {
-      const t = s.study.timer;
-      if (t.endTimestamp) t.remainingSeconds = Math.max(0, Math.ceil((t.endTimestamp - Date.now()) / 1000));
-      t.endTimestamp = null; t.status = 'paused';
-    });
+    Storage.updateState((s) => { const t = s.study.timer; if (t.endTimestamp) t.remainingSeconds = Math.max(0, Math.ceil((t.endTimestamp - Date.now()) / 1000)); t.endTimestamp = null; t.status = 'paused'; });
     getNative()?.clearStudyNotification?.().catch(() => {});
     if (activeView === 'study') renderStudy(); updateFloatingMiniTimer();
   }
@@ -661,16 +640,14 @@
     const st = Storage.getState(), wasS = st.study.timer.phase !== 'break', mins = wasS ? st.study.studyDurationMinutes : 0;
     Storage.updateState((s) => {
       if (wasS) s.study.sessions.unshift({ id: uid('ses'), date: todayStr(), minutes: mins, completedAt: new Date().toISOString() });
-      s.study.timer.phase = wasS ? 'break' : 'study';
-      s.study.timer.status = 'idle'; s.study.timer.endTimestamp = null;
+      s.study.timer.phase = wasS ? 'break' : 'study'; s.study.timer.status = 'idle'; s.study.timer.endTimestamp = null;
       s.study.timer.remainingSeconds = (wasS ? s.study.breakDurationMinutes : s.study.studyDurationMinutes) * 60;
     });
     if (wasS) Storage.addXP(mins * 2);
     getNative()?.clearStudyNotification?.().catch(() => {});
     playTone(); haptic(25); T().playThemeSfx('check');
     themeToast(wasS ? `+${mins}m logged` : 'Break done');
-    window.dispatchEvent(new CustomEvent('nexora:data-updated'));
-    renderActiveView();
+    window.dispatchEvent(new CustomEvent('nexora:data-updated')); renderActiveView();
   }
 
   function renderStudy() {
@@ -775,7 +752,7 @@
     });
   }
 
-  // --- HABITS (TRIGGER CHAINS & MISS REASONS) ---
+  // --- HABITS ---
   function renderHabits() {
     const c = document.getElementById('view-habits'); if (!c) return;
     const st = Storage.getState(), t = todayStr(), items = st.habits?.items || [];
@@ -817,7 +794,7 @@
     });
   }
 
-  // --- STYLE STUDIO 5D (PROFILE, LOOKBOOK CPW, CANVAS ERASER, ON-DEMAND BUY LINKS) ---
+  // --- STYLE STUDIO 5D ---
   async function renderStyleStudio() {
     const c = document.getElementById('view-styleStudio'); if (!c) return;
     const st = Storage.getState(), items = st.styleStudio?.items || [], outfits = st.styleStudio?.outfits || [];
@@ -867,7 +844,6 @@
     } else if (styleTab === 'outfits') {
       sl.innerHTML = `<div class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.6rem;">${outfits.length ? outfits.map((o) => `<div class="tt-item-card"><div><strong>${escapeHtml(o.name)}</strong><div style="font-size:0.72rem;color:var(--taupe);">${escapeHtml(o.occasion || 'Casual')} • Score ${o.harmony || 94}%</div></div></div>`).join('') : `<div style="text-align:center;color:var(--taupe);padding:1rem;">Tap "Outfit" above to build a personalized look.</div>`}</div>`;
     } else {
-      // Photo-first Discover & Buy (links hidden until tapped!)
       sl.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:0.85rem;">
           <div class="widget-label-badge">TAILORED FOR YOUR PROFILE (${prof.undertone} • ${prof.vibe})</div>
@@ -982,11 +958,7 @@
           r.onload = () => {
             pieceUrl = r.result;
             const img = new Image();
-            img.onload = () => {
-              cvs.width = img.width; cvs.height = img.height;
-              cvs.getContext('2d').drawImage(img, 0, 0);
-              cvs.classList.remove('hidden'); aiRow.classList.remove('hidden');
-            };
+            img.onload = () => { cvs.width = img.width; cvs.height = img.height; cvs.getContext('2d').drawImage(img, 0, 0); cvs.classList.remove('hidden'); aiRow.classList.remove('hidden'); };
             img.src = pieceUrl;
           };
           r.readAsDataURL(f);
@@ -1000,9 +972,7 @@
             img.onload = () => { cvs.width = img.width; cvs.height = img.height; cvs.getContext('2d').clearRect(0,0,img.width,img.height); cvs.getContext('2d').drawImage(img, 0, 0); };
             img.src = pieceUrl;
             themeToast('AI Cutout complete!');
-          } catch (_) {
-            themeToast('Offline neural cutout model ready in full APK');
-          }
+          } catch (_) { themeToast('Offline neural cutout model ready in APK'); }
         };
         b.querySelector('#fac').onsubmit = async (e) => {
           e.preventDefault(); const id = uid('piece');
@@ -1023,19 +993,10 @@
     openModal({
       title: 'Generate Personalized Look',
       bodyHtml: `<div style="display:flex;flex-wrap:wrap;gap:0.4rem;">${['Coaching', 'Campus', 'Casual', 'Gym', 'Party'].map((o) => `<button type="button" class="pill-tab" data-occ="${o}">${o}</button>`).join('')}</div><div id="gen-res" style="margin-top:0.75rem;"></div>`,
-      onOpen: (b) => {
-        b.querySelectorAll('[data-occ]').forEach((btn) => btn.onclick = () => {
-          const occ = btn.dataset.occ;
-          const top = occ === 'Coaching' ? (items.find((i) => i.isCoachingShirt) || items[0]) : items[0];
-          b.querySelector('#gen-res').innerHTML = top ? `
-            <div class="outfit-slot-card">
-              <span class="workout-tag-pill">Color Harmony: 94% • ${occ}</span>
-              <strong>${escapeHtml(top.name)}</strong>
-              <div style="font-size:0.75rem;color:var(--taupe);">${escapeHtml(top.category)}</div>
-            </div>
-          ` : 'Add clean wardrobe pieces first!';
-        });
-      }
+      onOpen: (b) => b.querySelectorAll('[data-occ]').forEach((btn) => btn.onclick = () => {
+        const occ = btn.dataset.occ, top = occ === 'Coaching' ? (items.find((i) => i.isCoachingShirt) || items[0]) : items[0];
+        b.querySelector('#gen-res').innerHTML = top ? `<div class="outfit-slot-card"><span class="workout-tag-pill">Color Harmony: 94% • ${occ}</span><strong>${escapeHtml(top.name)}</strong><div style="font-size:0.72rem;color:var(--taupe);">${escapeHtml(top.category)}</div></div>` : 'Add clean wardrobe pieces first!';
+      })
     });
   }
 
@@ -1058,7 +1019,7 @@
     `;
   }
 
-  // --- SETTINGS (PROPERLY ORGANISED 5-TIER HIERARCHY + THEME SHOWCASE CARDS + COMPLETE QUICK GUIDE) ---
+  // --- SETTINGS ---
   function renderSettings() {
     const c = document.getElementById('view-settings'); if (!c) return;
     const topics = [
@@ -1094,7 +1055,6 @@
     let body = '';
 
     if (sub === 'themes') {
-      // Replaces plain color circle with rich Theme Showcase Cards!
       body = `<div style="display:flex;flex-direction:column;gap:0.6rem;">${T().getCatalog().map((th) => `
         <div class="nx-theme-showcase ${s.conceptTheme === th.id ? 'active' : ''}" data-sel-theme="${th.id}">
           <div class="nx-theme-showcase-bg" style="background-image:url(${th.briefing || th.wallpaper});"></div>
@@ -1112,7 +1072,7 @@
         <div class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.8rem;">
           <div class="form-group"><label class="form-label">Live Video Brightness (Current: ${Math.round((s.videoOpacity ?? 0.9) * 100)}%)</label><input type="range" id="vb-rng" min="0.3" max="1" step="0.05" value="${s.videoOpacity ?? 0.9}"/></div>
           <div class="form-group"><label class="form-label">Outside Widget Glass Tint (Translucent Mode: ${s.widgetGlassAlpha ?? 12}%)</label><div class="segmented-pill-row">${[0, 12, 28, 45].map((a) => `<button type="button" class="segmented-pill-item ${(s.widgetGlassAlpha ?? 12) === a ? 'active' : ''}" data-wga="${a}">${a}%</button>`).join('')}</div></div>
-          <div class="app-toggle-row"><div><strong>Apply Theme Colors to Widgets</strong><div style="font-size:0.72rem;color:var(--taupe);">OFF = Smoked translucent glass showing phone wallpaper</div></div><button class="nx-switch ${s.themeWidgets !== false ? 'on' : ''}" id="tw-sw"></button></div>
+          <div class="app-toggle-row"><div><strong>Apply Theme Colors to Widgets</strong><div style="font-size:0.72rem;color:var(--taupe);">OFF = Smoked translucent glass</div></div><button class="nx-switch ${s.themeWidgets !== false ? 'on' : ''}" id="tw-sw"></button></div>
         </div>
       `;
     } else if (sub === 'sleep') {
@@ -1120,7 +1080,7 @@
       body = `<form id="slf" class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.75rem;"><div class="grid-2"><div class="form-group"><label class="form-label">Target Hours</label><input type="number" id="sl-h" class="input-field" value="${sl.targetHours || 8}"/></div><div class="form-group"><label class="form-label">Bedtime</label><input type="time" id="sl-b" value="${sl.bedtime || '23:00'}"/></div></div><button class="btn btn-primary">Save Sleep Settings</button></form>`;
     } else if (sub === 'exam') {
       const ex = p.examGoal || {};
-      body = `<div class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.75rem;"><input id="ex-n" class="input-field" value="${escapeHtml(ex.name || 'JEE 2028')}" placeholder="Exam Goal (e.g. JEE, NEET, GATE)"/><button type="button" class="btn btn-primary btn-sm" id="ex-ai">Find Date with AI</button><input type="date" id="ex-d" value="${escapeHtml(ex.targetDate || addDays(todayStr(), 365))}"/><button type="button" class="btn btn-ghost btn-sm" id="ex-sv">Save Goal</button></div>`;
+      body = `<div class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.75rem;"><input id="ex-n" class="input-field" value="${escapeHtml(ex.name || 'JEE 2028')}" placeholder="Exam Goal (e.g. JEE, NEET)"/><button type="button" class="btn btn-primary btn-sm" id="ex-ai">Find Date with AI</button><input type="date" id="ex-d" value="${escapeHtml(ex.targetDate || addDays(todayStr(), 365))}"/><button type="button" class="btn btn-ghost btn-sm" id="ex-sv">Save Goal</button></div>`;
     } else if (sub === 'identity') {
       body = `<form id="idf" class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.75rem;"><input id="id-n" class="input-field" value="${escapeHtml(p.name)}"/><input id="id-a" class="input-field" value="${escapeHtml(p.appAlias || 'NEXORA')}"/><button class="btn btn-primary">Save</button></form>`;
     } else if (sub === 'layouts') {
@@ -1132,7 +1092,6 @@
     } else if (sub === 'backup') {
       body = `<div class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.6rem;"><p style="margin:0;font-size:0.82rem;color:var(--taupe);">Export a single encrypted .nexora archive containing all your tasks, habits, workouts, AND your private Wardrobe &amp; Vault photos.</p><div class="grid-2"><button type="button" class="btn btn-primary" id="bk-exp">Export .nexora ZIP</button><button type="button" class="btn btn-ghost" id="bk-imp">Restore .nexora</button></div><input type="file" id="bk-file" class="hidden" accept=".zip,.nexora"/></div>`;
     } else {
-      // Complete visual Quick Guide walkthrough
       body = `
         <div style="display:flex;flex-direction:column;gap:0.85rem;">
           <div class="glass-card" style="padding:1rem;"><strong>20 Theme Worlds</strong><p style="margin:0.3rem 0 0;font-size:0.82rem;color:var(--ink-soft);">Every theme changes the live video, briefing photo, card materials, 3D corner props, dials, progress bars, audio SFX, and custom focus launch sequences.</p></div>
@@ -1174,7 +1133,7 @@
     bf?.addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; themeToast('Restoring archive...'); await Backup.importFullZip(f); themeToast('Restored! Reloading...'); setTimeout(() => location.reload(), 1200); });
   }
 
-  // --- SMART COMMAND & SEARCH (INCLUDES SECRET #vault TRIGGER) ---
+  // --- COMMAND SEARCH & QUICK HUB ---
   function openCommandSearchModal() {
     openModal({
       title: 'Smart Command Bar',
@@ -1183,9 +1142,7 @@
         const qEl = b.querySelector('#cq'), rEl = b.querySelector('#cr');
         const draw = () => {
           const q = qEl.value.trim().toLowerCase(), rows = [];
-          if (q === '#vault' || q === 'vault' && !isStealthActive) {
-            closeModal(); triggerStealthUnlock(); return;
-          }
+          if (q === '#vault' || (q === 'vault' && !isStealthActive)) { closeModal(); triggerStealthUnlock(); return; }
           T().getCatalog().forEach((th) => {
             if (q && (th.name.toLowerCase().includes(q) || th.id.includes(q))) {
               rows.push({ l: `Theme: ${th.name}`, f: () => { Storage.updateState((s) => { s.settings.conceptTheme = th.id; }); T().triggerTransitionFx(); applyAllAppearance(); } });
@@ -1202,7 +1159,6 @@
     });
   }
 
-  // --- QUICK BRAIN-DUMP HUB ---
   function openQuickHubModal() {
     openModal({
       title: 'Quick Brain-Dump Hub',
