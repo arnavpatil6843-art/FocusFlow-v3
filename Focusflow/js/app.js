@@ -1,33 +1,27 @@
 /**
- * Focusflow/js/app.js — Nexora V8.0 Application Engine
- * • Pointer-Event 5-Slide Stealth + 1-Slide-2-Tap Panic Hide + Full Private Vault Modal
- * • Bespoke 10-World Instruments & Bars via window.NexoraThemes
- * • AI Auto Exam Date Lookup (Gemini API + Smart Offline Estimator)
- * • Precision Home Widget Inspector (Exact Width, Height, Order, Remove) + Add Widget
- * • Background Android Alarms (Tasks + Habits) & Theme/Translucent Outside Widget Sync
+ * Focusflow/js/app.js — Nexora V9.1 Complete Application Engine
+ * • Bulletproof Stealth Mode (setPointerCapture + header slide tracking + file-picker relock guard)
+ * • All 20 Themes wired (Card 1 Briefing fade, Card 2 Texture, Card 3 Blueprint, 3D Corner Props, Canvas FX)
+ * • Precision Home Widget Inspector, Timetable, Study + Focus Shield, Habits, Style Studio, Analytics, Settings
  */
 (function () {
   'use strict';
 
   const { Storage, Utils, Icons, Media } = window.FF;
-  const { uid, todayStr, addDays, formatDateDisplay, formatTime12h, parseTimeToMins, escapeHtml, hashPin, haptic, playTone, showToast, openModal, closeModal } = Utils;
+  const { uid, todayStr, addDays, formatTime12h, parseTimeToMins, escapeHtml, hashPin, haptic, playTone, showToast, openModal, closeModal } = Utils;
   const T = () => window.NexoraThemes || {
-    getMeta: () => ({ toast: 'NEXORA', focus: 'FOCUS', rest: 'BREAK' }),
+    getMeta: () => ({ toast: 'NEXORA', focus: 'DEEP FOCUS', rest: 'BREAK', emptyTitle: 'All clear.' }),
+    getTheme: () => ({}), getCatalog: () => [],
     renderGauge: (p, o = {}) => `<div style="font-size:1.8rem;font-weight:700;">${o.centerText || Math.round(p) + '%'}</div>`,
-    renderBar: (p) => `<div class="score-bar-track"><div class="score-bar-fill" style="width:${Math.max(0, Math.min(100, p))}%;"></div></div>`
+    renderBar: (p) => `<div class="score-bar-track"><div class="score-bar-fill" style="width:${Math.max(0, Math.min(100, p))}%;"></div></div>`,
+    renderBlueprint: () => '', renderCardProps: () => '', mountEffects: () => {}
   };
 
-  let activeView = 'home';
-  let isEditingCanvas = false;
-  let isStealthActive = true;
-  let timetableFilter = 'all';
-  let styleTab = 'wardrobe';
-  let styleFilterOpen = false;
-  let styleCategoryFilter = 'All';
+  let activeView = 'home', isEditingCanvas = false, isStealthActive = true, isPickingExternalFile = false;
+  let timetableFilter = 'all', styleTab = 'wardrobe', styleCategoryFilter = 'All';
   let settingsPath = { topic: null, subtopic: null };
-  let studyTickInterval = null;
-  let screenTimeInterval = null;
-  let notifCheckInterval = null;
+  let studyTickInterval = null, screenTimeInterval = null, notifCheckInterval = null;
+  let pinAttempts = 0, pinLockoutUntil = 0;
   const firedAlerts = new Set();
 
   const PALETTES = [
@@ -41,20 +35,6 @@
     { id: 'arctic-titanium', name: 'Arctic Titanium', dot: '#E2E8F0', bg: '#0F141C', sec: '#38BDF8', meta: '#090C10' },
     { id: 'sakura-night', name: 'Sakura Night', dot: '#F472B6', bg: '#180C14', sec: '#EC4899', meta: '#0D070B' },
     { id: 'monochrome-leica', name: 'Monochrome Leica', dot: '#FAFAFA', bg: '#0E0E0E', sec: '#EF4444', meta: '#050505' }
-  ];
-
-  const CONCEPTS = [
-    { id: 'none', name: 'Palette Pure', sub: 'Uses selected color palette', dot: '', sec: '', bg: '' },
-    { id: 'f1-pitwall', name: 'Apex F1 Pitwall', sub: 'Dry carbon, chamfer chassis & 24-LED RPM wheel', dot: '#EF4444', sec: '#FACC15', bg: '#0F1014' },
-    { id: 'mission-control', name: 'Mission Control', sub: 'Orbital crosshairs & docking vector compass', dot: '#38BDF8', sec: '#E2E8F0', bg: '#050C18' },
-    { id: 'f22-stealth', name: 'F-22 Stealth Cockpit', sub: 'Radar-absorbent chamfer & live sweep scope', dot: '#34D399', sec: '#FBBF24', bg: '#060B09' },
-    { id: 'swiss-horology', name: 'Swiss Horology', sub: 'Côtes de Genève & analog chronograph dial', dot: '#E2B887', sec: '#A1A1AA', bg: '#121014' },
-    { id: 'neo-tokyo', name: 'Neo-Tokyo Midnight', sub: 'Dual neon rims & holo-core gauge', dot: '#00F2FF', sec: '#F43F5E', bg: '#0B0518' },
-    { id: 'porsche-gt', name: 'Porsche GT Track', sub: 'Alcantara slate & 270° Sport-Chrono tach', dot: '#A3E635', sec: '#EF4444', bg: '#0C0F12' },
-    { id: 'dune-arrakis', name: 'Dune Arrakis', sub: 'Basalt sandstone & solar astrolabe eclipse', dot: '#F59E0B', sec: '#D97706', bg: '#140E08' },
-    { id: 'kyoto-bamboo', name: 'Zen Kyoto Bamboo', sub: 'Washi ink double-frame & brushed Enso ring', dot: '#86EFAC', sec: '#D4C4A8', bg: '#080C09' },
-    { id: 'tron-grid', name: 'Tron Grid Legacy', sub: 'Pure OLED #000 & luminous identity disc', dot: '#00E5FF', sec: '#FF6B00', bg: '#010305' },
-    { id: 'titanium-studio', name: 'Titanium Studio Pro', sub: 'Anodized Grade-5 titanium & activity ring', dot: '#F4F4F5', sec: '#3B82F6', bg: '#111216' }
   ];
 
   const LAYOUTS = [
@@ -77,10 +57,10 @@
   ];
 
   const WIDGET_CATALOG = [
-    { type: 'briefing', title: 'Daily Briefing', desc: 'Readiness & evening rollover', defaultSize: 'full' },
-    { type: 'daily_score', title: 'Daily Progress Score', desc: 'Score, themed bar & breakdown', defaultSize: 'full' },
-    { type: 'focus_hub', title: 'Daily Focus Hub', desc: 'Theme gauge instrument & quick dock', defaultSize: 'full' },
-    { type: 'exam_goal', title: 'Exam Goal', desc: 'AI-found exam date & chapter pace', defaultSize: 'small' },
+    { type: 'briefing', title: 'Daily Briefing', desc: 'Theme photo fade & readiness', defaultSize: 'full' },
+    { type: 'daily_score', title: 'Daily Progress Score', desc: 'Material texture, themed bar & score', defaultSize: 'full' },
+    { type: 'focus_hub', title: 'Daily Focus Hub', desc: 'Blueprint watermark, SVG dial & dock', defaultSize: 'full' },
+    { type: 'exam_goal', title: 'Exam Goal', desc: 'AI-found exam date & countdown', defaultSize: 'small' },
     { type: 'study', title: 'Study Dial', desc: 'Daily hours & active timer', defaultSize: 'small' },
     { type: 'timetable', title: "Today's Timetable", desc: 'Tasks & quick add', defaultSize: 'full' },
     { type: 'fitness', title: 'Fitness & Recovery', desc: 'Streak & workout launch', defaultSize: 'small' },
@@ -92,21 +72,24 @@
 
   const getNative = () => window.Capacitor?.Plugins?.NexoraNative || null;
   const themeToast = (msg, dur = 3200, act = null) => showToast(`${T().getMeta().toast} • ${msg}`, dur, act);
-  const spanCls = (w) => {
-    const s = w.width || (w.size === 'small' || w.size === 'bento-span-4' ? 'half' : 'full');
-    return s === 'half' ? 'bento-span-4' : 'bento-span-12';
-  };
-  const heightCls = (w) => {
-    const h = w.height || 'med';
-    return h === 'short' ? 'bento-h-short' : h === 'tall' ? 'bento-h-tall' : 'bento-h-med';
-  };
-  const sectionHead = (title, extra = '') =>
-    `<div class="home-section-header"><div class="section-title-row"><h2 class="home-section-title">${escapeHtml(title)}</h2><div class="section-theme-stripe"></div></div>${extra}</div>`;
+  const spanCls = (w) => { const s = w.width || (w.size === 'small' || w.size === 'bento-span-4' ? 'half' : 'full'); return s === 'half' ? 'bento-span-4' : 'bento-span-12'; };
+  const heightCls = (w) => { const h = w.height || 'med'; return h === 'short' ? 'bento-h-short' : h === 'tall' ? 'bento-h-tall' : 'bento-h-med'; };
+  const sectionHead = (title, extra = '') => `<div class="home-section-header"><div class="section-title-row"><h2 class="home-section-title">${escapeHtml(title)}</h2><div class="section-theme-stripe"></div></div>${extra}</div>`;
 
   // --- BOOT ---
   document.addEventListener('DOMContentLoaded', async () => {
     const state = Storage.getState();
-    isStealthActive = state.stealth?.bootHidden !== false;
+    state.stealth = state.stealth || { pinHash: '', bootHidden: true, autoRelock: true, vaultNotes: [] };
+    isStealthActive = state.stealth.bootHidden !== false;
+
+    document.addEventListener('click', (e) => {
+      if (e.target?.matches('input[type="file"]')) {
+        isPickingExternalFile = true;
+        setTimeout(() => { isPickingExternalFile = false; }, 120000);
+      }
+    }, true);
+    window.addEventListener('focus', () => setTimeout(() => { isPickingExternalFile = false; }, 800));
+
     applyAllAppearance();
     await loadCustomWallpaper();
     setupNavigation();
@@ -139,7 +122,9 @@
       if (activeView === 'analytics') renderAnalytics();
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && Storage.getState().stealth?.autoRelock !== false && !isStealthActive) engageStealth(false);
+      if (document.hidden && !isPickingExternalFile && Storage.getState().stealth?.autoRelock !== false && !isStealthActive) {
+        engageStealth(false);
+      }
     });
   }
 
@@ -160,8 +145,10 @@
   function applyAllAppearance() {
     const s = Storage.getState().settings, root = document.documentElement;
     const pal = PALETTES.find((p) => p.id === s.palettePreset) || PALETTES[0];
+    const conceptId = s.conceptTheme || 'none', th = T().getTheme(conceptId);
+
     root.setAttribute('data-ui', pal.id);
-    root.setAttribute('data-concept', s.conceptTheme || 'none');
+    root.setAttribute('data-concept', conceptId);
     root.setAttribute('data-layout', s.layoutPreset || 'nebula-bento');
     root.setAttribute('data-glass', s.glassStyle || 'frosted');
     root.setAttribute('data-corners', s.cornerStyle || 'editorial');
@@ -169,11 +156,15 @@
     root.setAttribute('data-density', s.uiDensity || 'balanced');
     root.setAttribute('data-motion', s.motionSpeed || 'silky');
     root.setAttribute('data-ambient', s.ambientStyle || 'orbs');
+
+    root.style.setProperty('--theme-briefing-img', th?.briefing ? `url("../${th.briefing}")` : 'none');
+    root.style.setProperty('--theme-texture-img', th?.texture ? `url("../${th.texture}")` : 'none');
+
     const anims = s.animations || {};
     Storage.ANIMATION_META.forEach((m) => root.setAttribute(`data-anim-${m.key}`, anims[m.key] === false ? 'off' : 'on'));
     try {
       localStorage.setItem('nexora_theme', pal.id);
-      localStorage.setItem('nexora_concept', s.conceptTheme || 'none');
+      localStorage.setItem('nexora_concept', conceptId);
       localStorage.setItem('nexora_layout', s.layoutPreset || 'nebula-bento');
       localStorage.setItem('nexora_glass', s.glassStyle || 'frosted');
       localStorage.setItem('nexora_corners', s.cornerStyle || 'editorial');
@@ -182,16 +173,19 @@
       localStorage.setItem('nexora_motion', s.motionSpeed || 'silky');
       localStorage.setItem('nexora_ambient', s.ambientStyle || 'orbs');
     } catch (_) {}
-    document.getElementById('nx-meta-theme-color')?.setAttribute('content', pal.meta);
+
+    document.getElementById('nx-meta-theme-color')?.setAttribute('content', th?.bg || pal.meta);
+    const zb = document.getElementById('zen-theme-badge');
+    if (zb) zb.textContent = `${T().getMeta(conceptId).toast} • ZEN`;
+
+    T().mountEffects(conceptId);
     renderInlineHeaderNav();
     syncAndroidWidgets();
   }
 
   function getActiveThemeColors() {
-    const s = Storage.getState().settings;
-    const con = CONCEPTS.find((c) => c.id === s.conceptTheme);
-    const pal = PALETTES.find((p) => p.id === s.palettePreset) || PALETTES[0];
-    return (con && con.dot) ? { accent: con.dot, secondary: con.sec, bg: con.bg, concept: con.id } : { accent: pal.dot, secondary: pal.sec, bg: pal.bg, concept: 'none' };
+    const s = Storage.getState().settings, th = T().getTheme(s.conceptTheme), pal = PALETTES.find((p) => p.id === s.palettePreset) || PALETTES[0];
+    return (th && th.dot) ? { accent: th.dot, secondary: th.sec, bg: th.bg, concept: s.conceptTheme } : { accent: pal.dot, secondary: pal.sec, bg: pal.bg, concept: 'none' };
   }
 
   function renderInlineHeaderNav() {
@@ -236,65 +230,52 @@
     if (nano) nano.textContent = `${alias} • ${activeView.toUpperCase()}`;
   }
 
-  // --- STRICT POINTER-EVENT STEALTH (NO DOUBLE-FIRING: 5 REAL SLIDES TO OPEN, 1 SLIDE + 2 REAL TAPS TO CLOSE) ---
+  // --- STEALTH MODE GESTURE ENGINE (5 Horizontal Slides to Unlock • 1 Slide + 2 Taps Panic Hide) ---
   function setupStealthGestures() {
-    const zone = document.getElementById('header-greeting-zone');
-    if (!zone) return;
+    const header = document.getElementById('app-header');
+    if (!header) return;
+    let activePtrId = null, startX = 0, startTime = 0, slideTimes = [], panicSlideTime = 0, panicTaps = [];
 
-    let activePtrId = null;
-    let startX = 0;
-    let startTime = 0;
-    let slideTimes = [];
-    let panicSlideTime = 0;
-    let panicTaps = [];
-
-    zone.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('#header-profile-btn')) return; // let normal avatar tap open profile
+    header.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, a, input, #header-profile-btn')) return;
       if (activePtrId !== null) return;
-      activePtrId = e.pointerId;
-      startX = e.clientX;
-      startTime = Date.now();
+      activePtrId = e.pointerId; startX = e.clientX; startTime = Date.now();
+      try { header.setPointerCapture(e.pointerId); } catch (_) {}
     });
 
-    zone.addEventListener('pointerup', (e) => {
+    const finishPtr = (e) => {
       if (e.pointerId !== activePtrId) return;
-      const dx = e.clientX - startX;
-      const dt = Date.now() - startTime;
-      const now = Date.now();
+      const dx = e.clientX - startX, dt = Date.now() - startTime, now = Date.now();
+      try { header.releasePointerCapture(e.pointerId); } catch (_) {}
       activePtrId = null;
 
-      // Case A: Real completed horizontal slide (at least 38px)
-      if (Math.abs(dx) >= 38 && dt < 1200) {
+      if (Math.abs(dx) >= 26 && dt < 1400) {
         if (isStealthActive) {
-          slideTimes = slideTimes.filter((t) => now - t < 6000);
+          slideTimes = slideTimes.filter((t) => now - t < 8000);
           slideTimes.push(now);
-          if (slideTimes.length >= 5) {
-            slideTimes = [];
-            triggerStealthUnlock();
-          }
+          if (slideTimes.length >= 5) { slideTimes = []; triggerStealthUnlock(); }
         } else {
-          // Record the 1 slide needed before the 2 panic taps
           panicSlideTime = now;
           panicTaps = [];
         }
         return;
       }
 
-      // Case B: Distinct real tap (<14px movement, ignoring hold)
-      if (Math.abs(dx) < 14 && dt < 500 && !isStealthActive && panicSlideTime > 0 && now - panicSlideTime < 4000) {
-        // Guard against any bounce within 110ms
-        if (panicTaps.length && now - panicTaps[panicTaps.length - 1] < 110) return;
-        panicTaps = panicTaps.filter((t) => now - t < 2200);
+      if (Math.abs(dx) < 16 && dt < 500 && !isStealthActive && panicSlideTime > 0 && now - panicSlideTime < 4000) {
+        if (panicTaps.length && now - panicTaps[panicTaps.length - 1] < 90) return;
+        panicTaps = panicTaps.filter((t) => now - t < 2400);
         panicTaps.push(now);
-        if (panicTaps.length >= 2) {
-          panicSlideTime = 0;
-          panicTaps = [];
-          engageStealth(true);
-        }
+        if (panicTaps.length >= 2) { panicSlideTime = 0; panicTaps = []; engageStealth(true); }
+      }
+    };
+
+    header.addEventListener('pointerup', finishPtr);
+    header.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === activePtrId) {
+        try { header.releasePointerCapture(e.pointerId); } catch (_) {}
+        activePtrId = null;
       }
     });
-
-    zone.addEventListener('pointercancel', () => { activePtrId = null; });
   }
 
   function triggerStealthUnlock() {
@@ -304,28 +285,21 @@
         badge: 'PRIVATE SPACE', title: 'Set Private PIN', sub: 'Independent 4-digit passcode',
         setupMode: true, allowCancel: true,
         onSuccess: (pin) => {
-          Storage.updateState((s) => { s.stealth.pinHash = hashPin(pin); });
-          isStealthActive = false; haptic(14);
-          renderActiveView();
-          openStealthVaultModal();
+          Storage.updateState((s) => { s.stealth = s.stealth || { vaultNotes: [] }; s.stealth.pinHash = hashPin(pin); });
+          isStealthActive = false; haptic(14); renderActiveView(); openStealthVaultModal();
         }
       });
     } else {
       openPinOverlay({
         badge: 'PRIVATE SPACE', title: 'Enter Private PIN', sub: 'Independent passcode required',
         expectedHash: existingHash, allowCancel: true,
-        onSuccess: () => {
-          isStealthActive = false; haptic(14);
-          renderActiveView();
-          openStealthVaultModal();
-        }
+        onSuccess: () => { isStealthActive = false; haptic(14); renderActiveView(); openStealthVaultModal(); }
       });
     }
   }
 
   function engageStealth(withHaptic = true) {
-    isStealthActive = true;
-    closeModal();
+    isStealthActive = true; closeModal();
     if (styleTab === 'outfits') styleTab = 'wardrobe';
     if (withHaptic) haptic(10);
     if (activeView === 'styleStudio' || activeView === 'home') renderActiveView();
@@ -333,25 +307,20 @@
 
   async function openStealthVaultModal() {
     if (isStealthActive) return;
-    const st = Storage.getState();
-    const notes = st.stealth?.vaultNotes || [];
-    const keys = await Media.listStealthKeys();
+    const st = Storage.getState(); st.stealth = st.stealth || { pinHash: '', bootHidden: true, autoRelock: true, vaultNotes: [] };
+    const notes = st.stealth.vaultNotes || [], keys = await Media.listStealthKeys();
     openModal({
       title: 'Private Vault & Settings',
       bodyHtml: `
-        <div class="app-toggle-row"><div><strong>Boot Hidden by Default</strong><div style="font-size:0.72rem;color:var(--taupe);">Always launch into Stealth mode</div></div><button type="button" class="nx-switch ${st.stealth?.bootHidden !== false ? 'on' : ''}" id="sv-b"></button></div>
-        <div class="app-toggle-row"><div><strong>Auto-Relock on Minimize</strong><div style="font-size:0.72rem;color:var(--taupe);">Hide immediately when leaving Nexora</div></div><button type="button" class="nx-switch ${st.stealth?.autoRelock !== false ? 'on' : ''}" id="sv-a"></button></div>
+        <div class="app-toggle-row"><div><strong>Boot Hidden by Default</strong><div style="font-size:0.72rem;color:var(--taupe);">Always launch into Stealth mode</div></div><button type="button" class="nx-switch ${st.stealth.bootHidden !== false ? 'on' : ''}" id="sv-b"></button></div>
+        <div class="app-toggle-row"><div><strong>Auto-Relock on Minimize</strong><div style="font-size:0.72rem;color:var(--taupe);">Hide immediately when leaving Nexora</div></div><button type="button" class="nx-switch ${st.stealth.autoRelock !== false ? 'on' : ''}" id="sv-a"></button></div>
         <div class="grid-2"><button type="button" id="sv-cp" class="btn btn-ghost btn-sm">Change Private PIN</button><button type="button" id="sv-l" class="btn btn-primary btn-sm">Lock Now</button></div>
         <div class="form-group">
           <label class="form-label">Private Vault Notes (${notes.length})</label>
           <form id="sv-nf" style="display:flex;gap:0.4rem;"><input id="sv-ni" class="input-field" placeholder="Add private note..." required/><button class="btn btn-primary btn-sm">Add</button></form>
           ${notes.map((n) => `<div class="catalog-widget-card" style="margin-top:0.35rem;"><span style="font-size:0.84rem;">${escapeHtml(n.text)}</span><button type="button" class="btn btn-danger btn-sm" data-svdn="${escapeHtml(n.id)}">×</button></div>`).join('')}
         </div>
-        <div class="form-group">
-          <label class="form-label">Private Vault Photos (${keys.length})</label>
-          <input type="file" id="sv-pf" class="input-field" accept="image/*" />
-          <div id="sv-pg" class="lookbook-grid" style="margin-top:0.45rem;"></div>
-        </div>
+        <div class="form-group"><label class="form-label">Private Vault Photos (${keys.length})</label><input type="file" id="sv-pf" class="input-field" accept="image/*"/><div id="sv-pg" class="lookbook-grid" style="margin-top:0.45rem;"></div></div>
       `,
       onOpen: async (b) => {
         b.querySelector('#sv-b').onclick = () => { Storage.updateState((s) => { s.stealth.bootHidden = s.stealth.bootHidden === false; }); openStealthVaultModal(); };
@@ -361,9 +330,12 @@
           closeModal();
           openPinOverlay({ badge: 'PRIVATE SPACE', title: 'New Private PIN', sub: 'Enter new 4-digit passcode', setupMode: true, allowCancel: true, onSuccess: (pin) => { Storage.updateState((s) => { s.stealth.pinHash = hashPin(pin); }); themeToast('Private PIN updated'); } });
         };
-        b.querySelector('#sv-nf').onsubmit = (e) => { e.preventDefault(); Storage.updateState((s) => { s.stealth.vaultNotes.unshift({ id: uid('vn'), text: b.querySelector('#sv-ni').value.trim() }); }); openStealthVaultModal(); };
+        b.querySelector('#sv-nf').onsubmit = (e) => { e.preventDefault(); Storage.updateState((s) => { s.stealth.vaultNotes = s.stealth.vaultNotes || []; s.stealth.vaultNotes.unshift({ id: uid('vn'), text: b.querySelector('#sv-ni').value.trim() }); }); openStealthVaultModal(); };
         b.querySelectorAll('[data-svdn]').forEach((x) => x.onclick = () => { Storage.updateState((s) => { s.stealth.vaultNotes = s.stealth.vaultNotes.filter((n) => n.id !== x.dataset.svdn); }); openStealthVaultModal(); });
-        b.querySelector('#sv-pf').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { await Media.saveStealthImage(uid('sp'), r.result); openStealthVaultModal(); }; r.readAsDataURL(f); };
+        b.querySelector('#sv-pf').onchange = (e) => {
+          const f = e.target.files?.[0]; isPickingExternalFile = false; if (!f) return;
+          const r = new FileReader(); r.onload = async () => { await Media.saveStealthImage(uid('sp'), r.result); openStealthVaultModal(); }; r.readAsDataURL(f);
+        };
         const grid = b.querySelector('#sv-pg');
         for (const k of keys) {
           const url = await Media.getStealthImage(k); if (!url) continue;
@@ -379,30 +351,43 @@
   function openPinOverlay({ badge, title, sub, expectedHash = '', setupMode = false, allowCancel = true, onSuccess }) {
     const ov = document.getElementById('pin-lock-overlay'); if (!ov) return;
     let entered = '';
+    const subEl = document.getElementById('pin-lock-sub');
     document.getElementById('pin-lock-badge').textContent = badge || 'NEXORA LOCK';
     document.getElementById('pin-lock-title').textContent = title || 'Enter Passcode';
-    document.getElementById('pin-lock-sub').textContent = sub || 'Enter 4-digit PIN';
+    subEl.textContent = sub || 'Enter 4-digit PIN';
     document.getElementById('pin-cancel-btn').style.visibility = allowCancel ? 'visible' : 'hidden';
     const draw = () => document.querySelectorAll('#pin-dots span').forEach((s, i) => s.classList.toggle('filled', i < entered.length));
     const clean = () => { ov.classList.add('hidden'); document.querySelectorAll('#pin-keypad [data-pin-key]').forEach((b) => { b.onclick = null; }); };
     draw(); ov.classList.remove('hidden');
+
     document.querySelectorAll('#pin-keypad [data-pin-key]').forEach((btn) => btn.onclick = () => {
+      if (Date.now() < pinLockoutUntil) {
+        subEl.textContent = `Locked (${Math.ceil((pinLockoutUntil - Date.now()) / 1000)}s)`;
+        haptic(25); return;
+      }
       if (entered.length >= 4) return;
       entered += btn.dataset.pinKey; haptic(6); draw();
       if (entered.length === 4) {
-        if (setupMode || hashPin(entered) === expectedHash) { const ok = entered; clean(); onSuccess(ok); }
-        else { haptic(30); entered = ''; draw(); document.getElementById('pin-lock-sub').textContent = 'Incorrect PIN'; }
+        if (setupMode || hashPin(entered) === expectedHash) {
+          pinAttempts = 0; const ok = entered; clean(); onSuccess(ok);
+        } else {
+          pinAttempts++; entered = ''; draw(); haptic(30);
+          if (pinAttempts >= 5) {
+            pinLockoutUntil = Date.now() + 30000; pinAttempts = 0;
+            subEl.textContent = 'Too many attempts — locked 30s';
+          } else {
+            subEl.textContent = `Incorrect PIN (${5 - pinAttempts} tries left)`;
+          }
+        }
       }
     });
     document.getElementById('pin-back-btn').onclick = () => { entered = entered.slice(0, -1); draw(); };
     document.getElementById('pin-cancel-btn').onclick = () => { if (allowCancel) clean(); };
   }
 
-  // --- AI AUTO EXAM DATE LOOKUP ---
+  // --- AI EXAM DATE LOOKUP ---
   function offlineExamEstimate(name) {
-    const t = String(name || '').toLowerCase();
-    const yrMatch = t.match(/20\d{2}/);
-    const yr = yrMatch ? Number(yrMatch[0]) : (new Date().getFullYear() + 1);
+    const t = String(name || '').toLowerCase(), yrMatch = t.match(/20\d{2}/), yr = yrMatch ? Number(yrMatch[0]) : (new Date().getFullYear() + 1);
     if (/jee\s*adv/.test(t)) return { date: `${yr}-05-24`, chapters: 88, note: 'Estimated (late May)' };
     if (/jee/.test(t)) return { date: `${yr}-01-24`, chapters: 90, note: 'Estimated (late Jan Session 1)' };
     if (/neet/.test(t)) return { date: `${yr}-05-03`, chapters: 96, note: 'Estimated (first Sunday of May)' };
@@ -410,24 +395,19 @@
     if (/upsc|cse/.test(t)) return { date: `${yr}-05-25`, chapters: 110, note: 'Estimated (late May Prelims)' };
     if (/cat/.test(t)) return { date: `${yr}-11-28`, chapters: 48, note: 'Estimated (last Sunday of Nov)' };
     if (/board|cbse|icse/.test(t)) return { date: `${yr}-02-18`, chapters: 60, note: 'Estimated (mid Feb)' };
-    if (/sat/.test(t)) return { date: `${yr}-05-02`, chapters: 40, note: 'Estimated (May cycle)' };
     return { date: `${yr}-05-01`, chapters: 60, note: 'Estimated — refine anytime' };
   }
-
   async function lookupExamDateAI(examName) {
     const key = Storage.getState().styleStudio?.geminiApiKey?.trim();
     if (key) {
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: `Return strict JSON only: {"date":"YYYY-MM-DD","chapters":number,"note":"short source/estimate note"} for the expected next exam date of "${examName}".` }] }] })
+          body: JSON.stringify({ contents: [{ parts: [{ text: `Return strict JSON only: {"date":"YYYY-MM-DD","chapters":number,"note":"short source note"} for the expected next exam date of "${examName}".` }] }] })
         });
         const j = await res.json();
         const m = (j?.candidates?.[0]?.content?.parts?.[0]?.text || '').match(/\{[\s\S]*\}/);
-        if (m) {
-          const parsed = JSON.parse(m[0]);
-          if (/^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) return parsed;
-        }
+        if (m) { const p = JSON.parse(m[0]); if (/^\d{4}-\d{2}-\d{2}$/.test(p.date)) return p; }
       } catch (_) {}
     }
     return offlineExamEstimate(examName);
@@ -509,8 +489,7 @@
   async function syncAndroidWidgets() {
     const n = getNative(); if (!n?.updateWidgetStats) return;
     try {
-      const state = Storage.getState(), stats = getTodayStats(state);
-      const pending = stats.todayTasks.filter((t) => !t.isDoneForDate), next = pending[0];
+      const state = Storage.getState(), stats = getTodayStats(state), pending = stats.todayTasks.filter((t) => !t.isDoneForDate), next = pending[0];
       const wh = Array.from({ length: 7 }, (_, i) => { const ds = addDays(stats.today, i - 6); const d = stats.habits.filter((h) => h.completedDates?.[ds]).length; return stats.habits.length ? Math.round((d / stats.habits.length) * 100) : 0; });
       const ws = Array.from({ length: 7 }, (_, i) => Math.min(100, Math.round((getTodayStudyMinutes(state, addDays(stats.today, i - 6)) / stats.studyTarget) * 100)));
       const tc = getActiveThemeColors();
@@ -526,13 +505,11 @@
     } catch (_) {}
   }
 
-  // --- HELPERS ---
   function getTasksForDate(state, dateStr) {
     const dow = new Date(dateStr + 'T00:00:00').getDay();
     return (state.timetable?.tasks || []).filter((t) => {
       const base = t.date || todayStr();
-      if (base === dateStr) return true;
-      if (base > dateStr) return false;
+      if (base === dateStr) return true; if (base > dateStr) return false;
       if (t.repeat === 'daily') return true;
       if (t.repeat === 'weekdays') return dow >= 1 && dow <= 5;
       if (t.repeat === 'weekly') return new Date(base + 'T00:00:00').getDay() === dow;
@@ -557,7 +534,7 @@
     return { today, todayTasks, tasksDone, taskPct, habits, habitsDone, habitPct, studyMins, studyTarget, studyPct, score, screenMins, fitStreak, fitDoneToday };
   }
 
-  // --- HOME (PRECISION WIDGET INSPECTOR + BESPOKE GAUGES & BARS) ---
+  // --- HOME BENTO ---
   function exitEditMode() { isEditingCanvas = false; document.getElementById('floating-done-pill')?.remove(); }
   function renderHome() {
     const c = document.getElementById('view-home'); if (!c) return;
@@ -567,20 +544,26 @@
       const btn = document.createElement('button'); btn.id = 'floating-done-pill'; btn.type = 'button'; btn.className = 'floating-done-pill';
       btn.innerHTML = `${Icons.check}<span>Done Editing</span>`; btn.onclick = () => { exitEditMode(); renderHome(); }; document.body.appendChild(btn);
     }
-    c.innerHTML = `${sectionHead('Home')}<div class="home-bento-grid ${isEditingCanvas ? 'active-canvas-edit' : ''}">${widgets.map((w) => renderWidgetCard(w, state, stats)).join('')}${isEditingCanvas ? `<button type="button" class="bento-card bento-span-4 bento-add-widget-card" id="btn-add-widget-card"><div class="add-widget-icon">+</div><strong style="color:var(--accent-primary);font-size:0.84rem;">Add Widget</strong></button>` : ''}</div>`;
+    const stealthBtn = !isStealthActive ? `<button type="button" class="btn btn-ghost btn-sm" id="home-vault-pill">Vault</button>` : '';
+    c.innerHTML = `${sectionHead('Home', stealthBtn)}<div class="home-bento-grid ${isEditingCanvas ? 'active-canvas-edit' : ''}">${widgets.map((w) => renderWidgetCard(w, state, stats)).join('')}${isEditingCanvas ? `<button type="button" class="bento-card bento-span-4 bento-add-widget-card" id="btn-add-widget-card"><div class="add-widget-icon">+</div><strong style="color:var(--accent-primary);font-size:0.84rem;">Add Widget</strong></button>` : ''}</div>`;
+    document.getElementById('home-vault-pill')?.addEventListener('click', openStealthVaultModal);
     bindHomeEvents();
   }
 
   function renderWidgetCard(w, state, stats) {
-    const artCls = w.type === 'briefing' ? 'theme-hero-card' : '';
-    let body = '';
+    let mediaLayer = '', extraSvg = '', body = '';
+    const props = T().renderCardProps();
+
     if (w.type === 'briefing') {
+      mediaLayer = `<div class="nx-card-media-layer briefing-fade"></div>`;
       const isEve = new Date().getHours() >= 18;
-      body = `<div style="font-family:var(--font-display);font-size:1.35rem;font-weight:700;">${isEve ? 'Evening Wrap-Up' : 'Morning Briefing'}</div><div style="font-size:0.82rem;color:var(--ink-soft);">Score ${stats.score}% • ${stats.todayTasks.length - stats.tasksDone} pending.</div>`;
+      body = `<div style="font-family:var(--font-display);font-size:1.38rem;font-weight:700;">${isEve ? 'Evening Wrap-Up' : 'Morning Briefing'} • <span style="color:var(--accent-primary);">${stats.score >= 70 ? 'Peak' : 'Steady'}</span></div><div style="font-size:0.82rem;color:var(--ink-soft);">Today's score: ${stats.score}% • ${stats.todayTasks.length - stats.tasksDone} task(s) left.</div>`;
     } else if (w.type === 'daily_score') {
-      body = `<div class="flex-between"><div class="tabular-nums" style="font-family:var(--font-display);font-size:2.2rem;font-weight:700;">${stats.score}</div><span style="font-size:0.78rem;color:var(--taupe);">/ 100</span></div>${T().renderBar(stats.score)}<div style="font-size:0.74rem;color:var(--ink-soft);">Study ${stats.studyPct}% • Habits ${stats.habitPct}% • Tasks ${stats.taskPct}%</div>`;
+      mediaLayer = `<div class="nx-card-media-layer texture-fill"></div>`;
+      body = `<div class="flex-between"><div class="tabular-nums nx-big-score" style="font-family:var(--font-display);font-size:2.3rem;font-weight:700;">${stats.score}</div><span style="font-size:0.8rem;color:var(--taupe);">/100</span></div>${T().renderBar(stats.score)}<div style="font-size:0.74rem;color:var(--ink-soft);">Study ${stats.studyPct}% • Habits ${stats.habitPct}% • Tasks ${stats.taskPct}%</div><button type="button" class="btn btn-ghost btn-sm" data-ha="go_analytics" style="align-self:flex-start;margin-top:0.2rem;">Analytics ↗</button>`;
     } else if (w.type === 'focus_hub') {
-      body = `<div class="focus-hero-inner"><div style="display:flex;align-items:center;gap:0.9rem;">${T().renderGauge(stats.score, { size: 102, centerText: `${stats.score}%` })}<div><div class="tabular-nums" style="font-size:1.08rem;font-weight:700;">${formatStudyHours(stats.studyMins)} / ${formatStudyHours(stats.studyTarget)}</div><div style="font-size:0.74rem;color:var(--taupe);">Study Target</div></div></div></div><div class="bento-action-dock"><button type="button" class="dock-btn" data-ha="add_task">${Icons.timetable}<span>Task</span></button><button type="button" class="dock-btn" data-ha="add_habit">${Icons.habits}<span>Habit</span></button><button type="button" class="dock-btn" data-ha="go_study">${Icons.study}<span>Timer</span></button><button type="button" class="dock-btn" data-ha="go_fitness">${Icons.fitness}<span>Workout</span></button></div>`;
+      extraSvg = T().renderBlueprint();
+      body = `<div class="focus-hero-inner"><div style="display:flex;align-items:center;gap:0.95rem;">${T().renderGauge(stats.score, { size: 106, centerText: `${stats.score}%` })}<div><div class="tabular-nums" style="font-size:1.12rem;font-weight:700;">${formatStudyHours(stats.studyMins)} / ${formatStudyHours(stats.studyTarget)}</div><div style="font-size:0.74rem;color:var(--taupe);">Study Target Achieved</div></div></div></div><div class="bento-action-dock"><button type="button" class="dock-btn" data-ha="add_task">${Icons.timetable}<span>Task</span></button><button type="button" class="dock-btn" data-ha="add_habit">${Icons.habits}<span>Habit</span></button><button type="button" class="dock-btn" data-ha="go_study">${Icons.study}<span>Timer</span></button><button type="button" class="dock-btn" data-ha="go_fitness">${Icons.fitness}<span>Workout</span></button></div>`;
     } else if (w.type === 'exam_goal') {
       const ex = state.profile?.examGoal || { name: 'JEE 2028', targetDate: addDays(stats.today, 365) };
       body = `<div style="font-weight:800;color:var(--accent-primary);font-size:0.88rem;">${escapeHtml(ex.name)}</div><div class="tabular-nums" style="font-family:var(--font-display);font-size:1.85rem;font-weight:700;">${getExamDaysLeft(ex.targetDate)} <span style="font-size:0.72rem;color:var(--taupe);">days</span></div>`;
@@ -598,7 +581,7 @@
       body = `<div style="font-size:0.82rem;color:var(--ink-soft);">${escapeHtml(w.config?.text || 'Stay focused.')}</div>`;
     } else body = `<div style="font-size:1.75rem;font-weight:700;">${getExamDaysLeft(w.config?.targetDate || addDays(stats.today, 30))}d</div>`;
 
-    return `<div class="bento-card ${artCls} ${spanCls(w)} ${heightCls(w)}" data-wc="${escapeHtml(w.id)}"><span class="widget-label-badge">${escapeHtml(w.title)}</span>${body}</div>`;
+    return `<div class="bento-card ${spanCls(w)} ${heightCls(w)}" data-wc="${escapeHtml(w.id)}">${mediaLayer}${extraSvg}${props}<span class="widget-label-badge">${escapeHtml(w.title)}</span>${body}</div>`;
   }
 
   function bindHomeEvents() {
@@ -618,6 +601,7 @@
       const a = b.dataset.ha;
       if (a === 'add_task') openTaskModal(); else if (a === 'add_habit') openHabitModal();
       else if (a === 'go_study') switchView('study'); else if (a === 'go_fitness') switchView('fitness');
+      else if (a === 'go_analytics') switchView('analytics');
     });
   }
 
@@ -668,7 +652,7 @@
     document.getElementById('ttd').onchange = (e) => { if (e.target.value) { Storage.updateState((s) => { s.timetable.selectedDate = e.target.value; }); renderTimetable(); } };
     document.getElementById('ttauto').onclick = () => { Storage.updateState((s) => s.timetable.tasks.push({ id: uid('task'), title: `${s.profile.examGoal?.name || 'Study'} Deep Block`, date: sd, time: '09:00', duration: 60, category: 'Study', priority: 'High', repeat: 'once', done: false })); scheduleNativeReminders(); themeToast('Autopilot slotted'); renderTimetable(); };
     document.querySelectorAll('[data-tf]').forEach((b) => b.onclick = () => { timetableFilter = b.dataset.tf; renderTimetable(); });
-    document.querySelectorAll('[data-ttg]').forEach((b) => b.onclick = () => { Storage.updateState((s) => { const t = s.timetable.tasks.find((x) => x.id === b.dataset.ttg); if (t) t.done = !t.done; }); window.dispatchEvent(new CustomEvent('nexora:data-updated')); renderTimetable(); });
+    document.querySelectorAll('[data-ttg]').forEach((b) => b.onclick = () => { Storage.updateState((s) => { const t = s.timetable.tasks.find((x) => x.id === b.dataset.ttg); if (t) { if (t.repeat && t.repeat !== 'once') { t.completedDates = t.completedDates || {}; t.completedDates[sd] = !t.completedDates[sd]; } else t.done = !t.done; } }); window.dispatchEvent(new CustomEvent('nexora:data-updated')); renderTimetable(); });
     document.querySelectorAll('[data-ttx]').forEach((b) => b.onclick = () => { Storage.updateState((s) => { s.timetable.tasks = s.timetable.tasks.filter((x) => x.id !== b.dataset.ttx); }); renderTimetable(); });
   }
   function openTaskModal(defaultDate) {
@@ -721,7 +705,12 @@
     const tot = (t.phase === 'break' ? st.breakDurationMinutes : st.studyDurationMinutes) * 60;
     const pct = Math.max(0, Math.min(100, ((t.remainingSeconds ?? tot) / Math.max(1, tot)) * 100));
     c.innerHTML = `${sectionHead('Study Timer', `<button class="btn btn-ghost btn-sm" id="sz">Zen</button>`)}<div class="glass-card study-dial-box"><div id="study-gauge-slot">${T().renderGauge(pct, { size: 196, centerText: formatMMSS(t.remainingSeconds ?? tot), subText: t.phase === 'break' ? T().getMeta().rest : T().getMeta().focus })}</div><div style="display:flex;gap:0.5rem;"><button class="btn btn-primary" id="sg">${t.status === 'running' ? 'Pause' : 'Start'}</button><button class="btn btn-ghost" id="sl">Log Now</button></div></div><div class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.75rem;"><div class="flex-between"><strong>Focus Shield (${state.analytics?.blockedToday || 0} blocked)</strong><div style="display:flex;gap:0.35rem;"><button class="btn btn-primary btn-sm" id="sh1">On</button><button class="btn btn-ghost btn-sm" id="sh0">Off</button></div></div><div class="shield-grid-2"><div class="shield-tile"><span>Apps</span><button class="nx-switch ${d.appBlockingEnabled ? 'on' : ''}" id="sa1"></button></div><div class="shield-tile"><span>Web</span><button class="nx-switch ${d.websiteBlockingEnabled ? 'on' : ''}" id="sw1"></button></div></div><button class="btn btn-ghost btn-sm" id="shap">Choose Blocked Apps (${(d.blockedApps || []).length})</button></div>`;
-    document.getElementById('sz').onclick = () => { document.getElementById('zen-curtain')?.classList.remove('hidden'); document.getElementById('zen-exit-btn').onclick = () => document.getElementById('zen-curtain')?.classList.add('hidden'); };
+    document.getElementById('sz').onclick = () => {
+      document.getElementById('zen-curtain')?.classList.remove('hidden');
+      document.getElementById('zen-exit-btn').onclick = () => document.getElementById('zen-curtain')?.classList.add('hidden');
+      document.getElementById('zen-toggle-btn').onclick = () => t.status === 'running' ? pauseStudyTimer() : startStudyTimer();
+      document.getElementById('zen-finish-btn').onclick = () => { document.getElementById('zen-curtain')?.classList.add('hidden'); completeStudyPhase(); };
+    };
     document.getElementById('sg').onclick = () => t.status === 'running' ? pauseStudyTimer() : startStudyTimer();
     document.getElementById('sl').onclick = completeStudyPhase;
     document.getElementById('sa1').onclick = () => { Storage.updateState((s) => { s.study.distraction.appBlockingEnabled = !s.study.distraction.appBlockingEnabled; }); renderStudy(); };
@@ -735,10 +724,21 @@
     if (n?.getInstalledApps) try { apps = (await n.getInstalledApps())?.apps || []; } catch (_) {}
     if (!apps.length) apps = [{ name: 'Instagram', package: 'com.instagram.android' }, { name: 'YouTube', package: 'com.google.android.youtube' }, { name: 'Reddit', package: 'com.reddit.frontpage' }];
     let q = '';
-    openModal({ title: 'Blocked Apps', bodyHtml: `<input id="bq" class="input-field" placeholder="Search apps..."/><div id="bl" style="display:flex;flex-direction:column;gap:0.45rem;"></div>`, onOpen: (b) => { const l = b.querySelector('#bl'); const draw = () => { const blk = new Set(Storage.getState().study.distraction.blockedApps || []); l.innerHTML = apps.filter((a) => !q || a.name.toLowerCase().includes(q)).map((a) => `<div class="app-toggle-row"><div style="display:flex;align-items:center;gap:0.65rem;"><div class="app-monogram">${escapeHtml(a.name[0])}</div><strong>${escapeHtml(a.name)}</strong></div><button class="nx-switch ${blk.has(a.package) ? 'on' : ''}" data-bp="${escapeHtml(a.package)}"></button></div>`).join(''); l.querySelectorAll('[data-bp]').forEach((sw) => sw.onclick = () => { Storage.updateState((s) => { const ar = s.study.distraction.blockedApps || []; const i = ar.indexOf(sw.dataset.bp); if (i >= 0) ar.splice(i, 1); else ar.push(sw.dataset.bp); s.study.distraction.blockedApps = ar; }); draw(); renderStudy(); }); }; b.querySelector('#bq').oninput = (e) => { q = e.target.value.toLowerCase(); draw(); }; draw(); } });
+    openModal({
+      title: 'Blocked Apps', bodyHtml: `<input id="bq" class="input-field" placeholder="Search apps..."/><div id="bl" style="display:flex;flex-direction:column;gap:0.45rem;"></div>`,
+      onOpen: (b) => {
+        const l = b.querySelector('#bl');
+        const draw = () => {
+          const blk = new Set(Storage.getState().study.distraction.blockedApps || []);
+          l.innerHTML = apps.filter((a) => !q || a.name.toLowerCase().includes(q)).map((a) => `<div class="app-toggle-row"><div style="display:flex;align-items:center;gap:0.65rem;"><div class="app-monogram">${escapeHtml(a.name[0])}</div><strong>${escapeHtml(a.name)}</strong></div><button class="nx-switch ${blk.has(a.package) ? 'on' : ''}" data-bp="${escapeHtml(a.package)}"></button></div>`).join('');
+          l.querySelectorAll('[data-bp]').forEach((sw) => sw.onclick = () => { Storage.updateState((s) => { const ar = s.study.distraction.blockedApps || []; const i = ar.indexOf(sw.dataset.bp); if (i >= 0) ar.splice(i, 1); else ar.push(sw.dataset.bp); s.study.distraction.blockedApps = ar; }); draw(); renderStudy(); });
+        };
+        b.querySelector('#bq').oninput = (e) => { q = e.target.value.toLowerCase(); draw(); }; draw();
+      }
+    });
   }
 
-  // --- HABITS, STYLE, ANALYTICS ---
+  // --- HABITS, STYLE STUDIO & ANALYTICS ---
   function renderHabits() {
     const c = document.getElementById('view-habits'); if (!c) return;
     const st = Storage.getState(), t = todayStr(), items = st.habits?.items || [];
@@ -753,10 +753,12 @@
 
   async function renderStyleStudio() {
     const c = document.getElementById('view-styleStudio'); if (!c) return;
-    const st = Storage.getState(), items = st.styleStudio?.items || [], filtered = styleCategoryFilter === 'All' ? items : items.filter((i) => i.category === styleCategoryFilter);
+    const st = Storage.getState(), items = st.styleStudio?.items || [], outfits = st.styleStudio?.outfits || [];
+    const filtered = styleCategoryFilter === 'All' ? items : items.filter((i) => i.category === styleCategoryFilter);
     if (isStealthActive && styleTab === 'outfits') styleTab = 'wardrobe';
     c.innerHTML = `${sectionHead('Style Studio', `<div style="display:flex;gap:0.35rem;"><button class="btn btn-primary btn-sm" id="sgen">Outfit</button><button class="btn btn-ghost btn-sm" id="sadd">+ Add</button>${!isStealthActive ? `<button class="btn btn-ghost btn-sm" id="svlt">Vault</button>` : ''}</div>`)}<div class="segmented-pill-row"><button class="segmented-pill-item ${styleTab === 'wardrobe' ? 'active' : ''}" data-stb="wardrobe">${isStealthActive ? 'Inventory' : 'Lookbook'}</button>${!isStealthActive ? `<button class="segmented-pill-item ${styleTab === 'outfits' ? 'active' : ''}" data-stb="outfits">Outfits</button>` : ''}<button class="segmented-pill-item ${styleTab === 'shop' ? 'active' : ''}" data-stb="shop">Shop</button></div><div id="ssl"></div>`;
     const sl = document.getElementById('ssl');
+
     if (styleTab === 'wardrobe') {
       if (!filtered.length) sl.innerHTML = `<div class="glass-card" style="padding:1.8rem;text-align:center;color:var(--taupe);">${T().getMeta().emptyTitle}</div>`;
       else if (isStealthActive) sl.innerHTML = `<div class="glass-card" style="padding:0.9rem;">${filtered.map((it) => `<div class="tt-item-card"><span><strong>${escapeHtml(it.name)}</strong> • ${escapeHtml(it.category)}</span><span>${it.isCoachingShirt ? 'Coaching' : (it.inLaundry ? 'Wash' : 'Clean')}</span></div>`).join('')}</div>`;
@@ -764,17 +766,41 @@
         sl.innerHTML = `<div class="lookbook-grid">${filtered.map((it) => `<div class="lookbook-card"><div class="lookbook-media" id="lb-${it.id}">${it.isCoachingShirt ? `<span class="coaching-chip">COACHING</span>` : ''}${it.hasFitImg ? `<span class="fit-verified-chip">Fit ✓</span>` : ''}<span>${Icons.styleStudio}</span></div><div class="lookbook-scrim"><strong>${escapeHtml(it.name)}</strong><span style="font-size:0.7rem;color:var(--taupe);">${escapeHtml(it.category)}</span></div></div>`).join('')}</div>`;
         filtered.forEach(async (it) => { if (it.hasPieceImg) { const u = await Media.getImage(`piece_${it.id}`); const b = document.getElementById(`lb-${it.id}`); if (u && b) b.querySelector('span:last-child')?.replaceWith(Object.assign(document.createElement('img'), { src: u })); } });
       }
+    } else if (styleTab === 'outfits') {
+      sl.innerHTML = `<div class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.6rem;">${outfits.length ? outfits.map((o) => `<div class="tt-item-card"><div><strong>${escapeHtml(o.name)}</strong><div style="font-size:0.72rem;color:var(--taupe);">${escapeHtml(o.occasion || 'Casual')}</div></div></div>`).join('') : `<div style="text-align:center;color:var(--taupe);padding:1rem;">Tap "Outfit" above to build a look from your wardrobe.</div>`}</div>`;
     } else if (styleTab === 'shop') {
       sl.innerHTML = `<div class="glass-card" style="padding:1rem;"><div style="display:flex;gap:0.4rem;margin-bottom:0.65rem;"><input id="sq" class="input-field" placeholder="Search black hoodie, crocs..."/><button id="sg0" class="btn btn-primary btn-sm">Find</button></div><div id="slk" style="display:flex;gap:0.4rem;flex-wrap:wrap;"></div></div>`;
       const draw = (q) => { const e = encodeURIComponent(q); document.getElementById('slk').innerHTML = `<a class="pill-tab" target="_blank" href="https://www.amazon.in/s?k=${e}&s=price-asc-rank">Amazon.in</a><a class="pill-tab" target="_blank" href="https://www.flipkart.com/search?q=${e}&sort=price_asc">Flipkart</a><a class="pill-tab" target="_blank" href="https://www.meesho.com/search?q=${e}">Meesho</a><a class="pill-tab" target="_blank" href="https://www.myntra.com/${e.replace(/%20/g, '-')}?sort=price_asc">Myntra</a><a class="pill-tab" target="_blank" href="https://www.ajio.com/search/?text=${e}">Ajio</a>`; };
       draw('white sneakers men'); document.getElementById('sg0').onclick = () => { const v = document.getElementById('sq').value.trim(); if (v) draw(v); };
     }
+
     document.querySelectorAll('[data-stb]').forEach((b) => b.onclick = () => { styleTab = b.dataset.stb; renderStyleStudio(); });
     document.getElementById('svlt')?.addEventListener('click', openStealthVaultModal);
-    document.getElementById('sadd').onclick = () => openModal({ title: 'Add Wardrobe Piece', bodyHtml: `<form id="fac" style="display:flex;flex-direction:column;gap:0.8rem;"><input type="file" id="cp-f" class="input-field" accept="image/*"/><input id="cp-n" class="input-field" placeholder="Name" required/><select id="cp-c">${CLOTH_CATEGORIES.map((x) => `<option>${x}</option>`).join('')}</select><div class="app-toggle-row"><span>Coaching T-Shirt</span><button type="button" class="nx-switch" id="cp-co"></button></div><button class="btn btn-primary">Save</button></form>`, onOpen: (b) => { let isCo = false, pUrl = ''; b.querySelector('#cp-co').onclick = (e) => { isCo = !isCo; e.currentTarget.classList.toggle('on', isCo); }; b.querySelector('#cp-f').onchange = (e) => { const f = e.target.files?.[0]; if (f) { const r = new FileReader(); r.onload = () => { pUrl = r.result; }; r.readAsDataURL(f); } }; b.querySelector('#fac').onsubmit = async (e) => { e.preventDefault(); const id = uid('piece'); if (pUrl) await Media.saveImage(`piece_${id}`, pUrl); Storage.updateState((s) => s.styleStudio.items.unshift({ id, name: b.querySelector('#cp-n').value.trim(), category: b.querySelector('#cp-c').value, isCoachingShirt: isCo, inLaundry: false, hasPieceImg: Boolean(pUrl), hasFitImg: false })); closeModal(); renderStyleStudio(); }; } });
+    document.getElementById('sadd').onclick = () => openModal({
+      title: 'Add Wardrobe Piece',
+      bodyHtml: `<form id="fac" style="display:flex;flex-direction:column;gap:0.8rem;"><input type="file" id="cp-f" class="input-field" accept="image/*"/><input id="cp-n" class="input-field" placeholder="Name" required/><select id="cp-c">${CLOTH_CATEGORIES.map((x) => `<option>${x}</option>`).join('')}</select><div class="app-toggle-row"><span>Coaching T-Shirt</span><button type="button" class="nx-switch" id="cp-co"></button></div><button class="btn btn-primary">Save</button></form>`,
+      onOpen: (b) => {
+        let isCo = false, pUrl = '';
+        b.querySelector('#cp-co').onclick = (e) => { isCo = !isCo; e.currentTarget.classList.toggle('on', isCo); };
+        b.querySelector('#cp-f').onchange = (e) => { isPickingExternalFile = false; const f = e.target.files?.[0]; if (f) { const r = new FileReader(); r.onload = () => { pUrl = r.result; }; r.readAsDataURL(f); } };
+        b.querySelector('#fac').onsubmit = async (e) => {
+          e.preventDefault(); const id = uid('piece');
+          if (pUrl) await Media.saveImage(`piece_${id}`, pUrl);
+          Storage.updateState((s) => s.styleStudio.items.unshift({ id, name: b.querySelector('#cp-n').value.trim(), category: b.querySelector('#cp-c').value, isCoachingShirt: isCo, inLaundry: false, hasPieceImg: Boolean(pUrl), hasFitImg: false }));
+          closeModal(); renderStyleStudio();
+        };
+      }
+    });
     document.getElementById('sgen').onclick = () => {
       const clean = items.filter((i) => !i.inLaundry);
-      openModal({ title: 'Generate Outfit', bodyHtml: `<div style="display:flex;flex-wrap:wrap;gap:0.4rem;">${['Casual', 'Coaching', 'Campus', 'Party', 'Gym'].map((o) => `<button class="pill-tab" data-oc="${o}">${o}</button>`).join('')}</div><div id="gr" style="margin-top:0.5rem;"></div>`, onOpen: (b) => b.querySelectorAll('[data-oc]').forEach((x) => x.onclick = () => { const occ = x.dataset.oc; const top = occ === 'Coaching' ? (clean.find((i) => i.isCoachingShirt) || clean[0]) : clean[0]; b.querySelector('#gr').innerHTML = top ? `<div class="outfit-slot-card"><strong>${escapeHtml(top.name)}</strong><span style="font-size:0.72rem;color:var(--taupe);">${escapeHtml(occ)} Look</span></div>` : 'Add clothes first!'; }) });
+      openModal({
+        title: 'Generate Outfit',
+        bodyHtml: `<div style="display:flex;flex-wrap:wrap;gap:0.4rem;">${['Casual', 'Coaching', 'Campus', 'Party', 'Gym'].map((o) => `<button class="pill-tab" data-oc="${o}">${o}</button>`).join('')}</div><div id="gr" style="margin-top:0.5rem;"></div>`,
+        onOpen: (b) => b.querySelectorAll('[data-oc]').forEach((x) => x.onclick = () => {
+          const occ = x.dataset.oc, top = occ === 'Coaching' ? (clean.find((i) => i.isCoachingShirt) || clean[0]) : clean[0];
+          b.querySelector('#gr').innerHTML = top ? `<div class="outfit-slot-card"><strong>${escapeHtml(top.name)}</strong><span style="font-size:0.72rem;color:var(--taupe);">${escapeHtml(occ)} Look</span></div>` : 'Add clothes first!';
+        })
+      });
     };
   }
 
@@ -784,10 +810,10 @@
     c.innerHTML = `${sectionHead('Analytics')}<div class="grid-2"><div class="glass-card" style="padding:1rem;text-align:center;">${T().renderGauge(stats.score, { size: 120 })}</div><div class="glass-card" style="padding:1rem;display:flex;flex-direction:column;justify-content:center;gap:0.5rem;"><div class="widget-label-badge">Today</div><div>Study: <strong>${formatStudyHours(stats.studyMins)}</strong></div><div>Habits: <strong>${stats.habitPct}%</strong></div><div>Blocked: <strong>${state.analytics?.blockedToday || 0}</strong></div></div></div>`;
   }
 
-  // --- SETTINGS (TOPIC -> SUBTOPIC -> CONTENT + AI EXAM DATE + THEME WIDGETS + 24 ANIMATIONS) ---
+  // --- SETTINGS ---
   function renderSettings() {
     const c = document.getElementById('view-settings'); if (!c) return;
-    const topics = [['profile', 'Profile & AI Exam Goal'], ['appearance', 'Appearance, 10 Themes & Animations'], ['nav', 'Navigation & Phone Alerts'], ['guide', 'Quick Guide'], ['security', 'Security & Data']];
+    const topics = [['profile', 'Profile & AI Exam Goal'], ['appearance', '20 Flagship Themes, Palettes & Animations'], ['nav', 'Navigation & Phone Alerts'], ['guide', 'Quick Guide'], ['security', 'Security & Data']];
     if (!settingsPath.topic) {
       c.innerHTML = `${sectionHead('Settings')}${topics.map(([id, l]) => `<button class="settings-topic-card" data-ot="${id}"><strong>${l}</strong>${Icons.chevronRight}</button>`).join('')}`;
       c.querySelectorAll('[data-ot]').forEach((b) => b.onclick = () => { settingsPath = { topic: b.dataset.ot, subtopic: null }; renderSettings(); });
@@ -795,7 +821,7 @@
     }
     const subs = {
       profile: [['exam', 'AI Exam Goal & Auto-Date'], ['identity', 'Identity & Alias']],
-      appearance: [['concepts', '10 Concept Themes (Full OS)'], ['palettes', '10 Color Palettes'], ['layouts', '10 Whole-App Layouts'], ['widgets_theme', 'Outside Widget Theme / Translucent'], ['animations', '24 Animations']],
+      appearance: [['concepts', '20 Flagship Themes (Videos, 3D UI & FX)'], ['palettes', '10 Color Palettes'], ['layouts', '10 Whole-App Layouts'], ['widgets_theme', 'Outside Widget Theme / Translucent'], ['animations', '24 Animations']],
       nav: [['alerts', 'Outside Phone Notifications'], ['shortcuts', 'Bottom 4 Tabs']],
       guide: [['guide_all', 'Dashboard Quick Guide']],
       security: [['applock', 'App PIN Lock'], ['backup', 'Export / Reset']]
@@ -807,21 +833,21 @@
       return;
     }
 
-    const s = Storage.getState().settings, p = Storage.getState().profile, sub = settingsPath.subtopic;
+    const s = Storage.getState().settings, p = Storage.getState().profile, sub = settingsPath.subtopic, concepts = T().getCatalog();
     let body = '';
     if (sub === 'exam') {
       const ex = p.examGoal || {};
-      body = `<div class="glass-card" style="padding:1.1rem;display:flex;flex-direction:column;gap:0.8rem;"><input id="ex-n" class="input-field" value="${escapeHtml(ex.name || 'JEE 2028')}" placeholder="Any exam (e.g. JEE 2028, NEET 2028, GATE 2027)"/><button type="button" class="btn btn-primary btn-sm" id="ex-ai">Find Date with AI</button><div id="ex-info" style="font-size:0.82rem;color:var(--accent-tertiary);">${ex.targetDate ? `Target: ${ex.targetDate} (${getExamDaysLeft(ex.targetDate)} days left)` : ''}</div><input type="date" id="ex-d" value="${escapeHtml(ex.targetDate || addDays(todayStr(), 365))}"/><button type="button" class="btn btn-ghost btn-sm" id="ex-sv">Save Exam Goal</button></div>`;
+      body = `<div class="glass-card" style="padding:1.1rem;display:flex;flex-direction:column;gap:0.8rem;"><input id="ex-n" class="input-field" value="${escapeHtml(ex.name || 'JEE 2028')}" placeholder="Any exam (e.g. JEE 2028, NEET 2028)"/><button type="button" class="btn btn-primary btn-sm" id="ex-ai">Find Date with AI</button><div id="ex-info" style="font-size:0.82rem;color:var(--accent-tertiary);">${ex.targetDate ? `Target: ${ex.targetDate} (${getExamDaysLeft(ex.targetDate)} days left)` : ''}</div><input type="date" id="ex-d" value="${escapeHtml(ex.targetDate || addDays(todayStr(), 365))}"/><button type="button" class="btn btn-ghost btn-sm" id="ex-sv">Save Exam Goal</button></div>`;
     } else if (sub === 'identity') {
       body = `<form id="id-f" class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.8rem;"><input id="id-n" class="input-field" value="${escapeHtml(p.name)}"/><input id="id-a" class="input-field" value="${escapeHtml(p.appAlias || 'NEXORA')}"/><button class="btn btn-primary btn-sm">Save</button></form>`;
     } else if (sub === 'concepts') {
-      body = CONCEPTS.map((x) => `<button class="settings-topic-card" data-pc="${x.id}"><div><strong>${x.name}</strong><div style="font-size:0.74rem;color:var(--taupe);">${x.sub}</div></div>${s.conceptTheme === x.id ? Icons.check : ''}</button>`).join('');
+      body = concepts.map((x) => `<button class="settings-topic-card" data-pc="${x.id}"><div style="display:flex;align-items:center;gap:0.7rem;"><span class="theme-dot" style="background:${x.dot || '#D4C4A8'};"></span><div><strong>${escapeHtml(x.name)}</strong><div style="font-size:0.74rem;color:var(--taupe);">${escapeHtml(x.sub)}</div></div></div>${s.conceptTheme === x.id ? Icons.check : ''}</button>`).join('');
     } else if (sub === 'palettes') {
       body = `<div class="grid-2">${PALETTES.map((x) => `<button class="theme-swatch-card ${s.palettePreset === x.id ? 'active' : ''}" data-pp="${x.id}"><span class="theme-dot" style="background:${x.dot};"></span>${x.name}</button>`).join('')}</div>`;
     } else if (sub === 'layouts') {
       body = LAYOUTS.map((x) => `<button class="settings-topic-card" data-pl="${x.id}"><div><strong>${x.name}</strong><div style="font-size:0.74rem;color:var(--taupe);">${x.desc}</div></div>${s.layoutPreset === x.id ? Icons.check : ''}</button>`).join('');
     } else if (sub === 'widgets_theme') {
-      body = `<div class="glass-card" style="padding:1rem;"><div class="app-toggle-row"><div><strong>Apply Theme to Android Widgets</strong><div style="font-size:0.74rem;color:var(--taupe);">ON = Active theme colors • OFF = Translucent glass (shows wallpaper)</div></div><button class="nx-switch ${s.themeWidgets !== false ? 'on' : ''}" id="tw-s"></button></div></div>`;
+      body = `<div class="glass-card" style="padding:1rem;"><div class="app-toggle-row"><div><strong>Apply Theme to Android Widgets</strong><div style="font-size:0.74rem;color:var(--taupe);">ON = Active theme colors • OFF = Translucent glass</div></div><button class="nx-switch ${s.themeWidgets !== false ? 'on' : ''}" id="tw-s"></button></div></div>`;
     } else if (sub === 'animations') {
       body = `<div class="glass-card" style="padding:1rem;display:flex;flex-direction:column;gap:0.45rem;">${Storage.ANIMATION_META.map((a) => `<div class="app-toggle-row"><div><strong>${a.label}</strong><div style="font-size:0.7rem;color:var(--taupe);">${a.desc}</div></div><button class="nx-switch ${s.animations?.[a.key] !== false ? 'on' : ''}" data-ta="${a.key}"></button></div>`).join('')}</div>`;
     } else if (sub === 'alerts') {
@@ -834,20 +860,13 @@
     } else if (sub === 'backup') {
       body = `<div class="glass-card" style="padding:1rem;display:flex;gap:0.5rem;"><button class="btn btn-primary btn-sm" id="be">Export JSON</button><button class="btn btn-danger btn-sm" id="br">Reset</button></div>`;
     } else {
-      body = `<div class="glass-card" style="padding:1.1rem;font-size:0.84rem;color:var(--ink-soft);"><strong>Home:</strong> Long-press any widget, then tap it for Precision Width/Height/Order controls.<br><br><strong>Fitness:</strong> Search 876 real exercises or type any custom move — animated start/finish previews load automatically.<br><br><strong>Exam Goal:</strong> Enter any exam name & tap "Find Date with AI".<br><br><strong>Widgets:</strong> Turn "Apply Theme" OFF for translucent wallpaper-visible home widgets.</div>`;
+      body = `<div class="glass-card" style="padding:1.1rem;font-size:0.84rem;color:var(--ink-soft);"><strong>20 Themes:</strong> Each theme transforms the video backdrop, briefing photo, card material textures, 3D corner props, gauges, progress bars, toggles, and animated atmospheric particles.<br><br><strong>Home:</strong> Long-press any widget, then tap it for Precision Width/Height/Order controls.<br><br><strong>Fitness:</strong> Tap any grey/orange anatomical figure to inspect large 2-frame form & muscle cues.<br><br><strong>Widgets:</strong> Turn "Apply Theme" OFF for translucent wallpaper-visible home widgets.</div>`;
     }
 
     c.innerHTML = `${sectionHead('Settings', `<button class="btn btn-ghost btn-sm" id="sb2">${Icons.chevronLeft} Back</button>`)}${body}`;
     Utils.upgradeAllControls();
     document.getElementById('sb2').onclick = () => { settingsPath.subtopic = null; renderSettings(); };
-    document.getElementById('ex-ai')?.addEventListener('click', async () => {
-      const nm = document.getElementById('ex-n').value.trim(); if (!nm) return;
-      document.getElementById('ex-info').textContent = 'Searching exam date...';
-      const r = await lookupExamDateAI(nm);
-      document.getElementById('ex-d').value = r.date;
-      document.getElementById('ex-d').dispatchEvent(new Event('change'));
-      document.getElementById('ex-info').textContent = `${r.date} • ${getExamDaysLeft(r.date)} days left (${r.note})`;
-    });
+    document.getElementById('ex-ai')?.addEventListener('click', async () => { const nm = document.getElementById('ex-n').value.trim(); if (!nm) return; document.getElementById('ex-info').textContent = 'Searching exam date...'; const r = await lookupExamDateAI(nm); document.getElementById('ex-d').value = r.date; document.getElementById('ex-d').dispatchEvent(new Event('change')); document.getElementById('ex-info').textContent = `${r.date} • ${getExamDaysLeft(r.date)} days left (${r.note})`; });
     document.getElementById('ex-sv')?.addEventListener('click', () => { Storage.updateState((st) => { st.profile.examGoal.name = document.getElementById('ex-n').value.trim(); st.profile.examGoal.targetDate = document.getElementById('ex-d').value; }); updateLiveHeader(); themeToast('Exam goal saved'); });
     document.getElementById('id-f')?.addEventListener('submit', (e) => { e.preventDefault(); Storage.updateState((st) => { st.profile.name = document.getElementById('id-n').value.trim(); st.profile.appAlias = document.getElementById('id-a').value.trim() || 'NEXORA'; }); updateLiveHeader(); themeToast('Saved'); });
     document.querySelectorAll('[data-pc]').forEach((b) => b.onclick = () => { Storage.updateState((st) => { st.settings.conceptTheme = b.dataset.pc; }); applyAllAppearance(); renderSettings(); });
@@ -863,7 +882,6 @@
     document.getElementById('br')?.addEventListener('click', () => { localStorage.removeItem('nexora_v1_state'); location.reload(); });
   }
 
-  // --- BACKGROUND NOTIFICATIONS (TASKS + HABITS) ---
   function scheduleNativeReminders() {
     const n = getNative(); if (!n?.scheduleReminder) return;
     const st = Storage.getState(); if (!st.settings?.notificationsMaster) return;
@@ -890,16 +908,57 @@
   }
 
   function openCommandSearchModal() {
-    openModal({ title: 'Command & Search', bodyHtml: `<input id="cq" class="input-field" placeholder='Try "theme f1", "start focus"'/><div id="cr" style="display:flex;flex-direction:column;gap:0.4rem;"></div>`, onOpen: (b) => { const qEl = b.querySelector('#cq'), rEl = b.querySelector('#cr'); const draw = () => { const q = qEl.value.trim().toLowerCase(), rows = []; if (q.includes('f1')) rows.push({ l: 'Activate Apex F1 Pitwall', f: () => { Storage.updateState((s) => { s.settings.conceptTheme = 'f1-pitwall'; }); applyAllAppearance(); } }); ['home', 'timetable', 'study', 'fitness', 'habits', 'styleStudio', 'analytics', 'settings'].forEach((v) => { if (!q || v.toLowerCase().includes(q)) rows.push({ l: `Open ${v}`, f: () => switchView(v) }); }); rEl.innerHTML = rows.map((r, i) => `<button class="ff-select-opt" data-ci="${i}">${escapeHtml(r.l)}</button>`).join(''); rEl.querySelectorAll('[data-ci]').forEach((x) => x.onclick = () => { closeModal(); rows[Number(x.dataset.ci)].f(); }); }; qEl.oninput = draw; draw(); } });
+    openModal({
+      title: 'Command & Search',
+      bodyHtml: `<input id="cq" class="input-field" placeholder='Try "spider", "f1", "iron"'/><div id="cr" style="display:flex;flex-direction:column;gap:0.4rem;"></div>`,
+      onOpen: (b) => {
+        const qEl = b.querySelector('#cq'), rEl = b.querySelector('#cr');
+        const draw = () => {
+          const q = qEl.value.trim().toLowerCase(), rows = [];
+          T().getCatalog().forEach((th) => {
+            if (q && (th.name.toLowerCase().includes(q) || th.id.includes(q))) {
+              rows.push({ l: `Theme: ${th.name}`, f: () => { Storage.updateState((s) => { s.settings.conceptTheme = th.id; }); applyAllAppearance(); } });
+            }
+          });
+          ['home', 'timetable', 'study', 'fitness', 'habits', 'styleStudio', 'analytics', 'settings'].forEach((v) => {
+            if (!q || v.toLowerCase().includes(q)) rows.push({ l: `Open ${v}`, f: () => switchView(v) });
+          });
+          rEl.innerHTML = rows.map((r, i) => `<button class="ff-select-opt" data-ci="${i}">${escapeHtml(r.l)}</button>`).join('');
+          rEl.querySelectorAll('[data-ci]').forEach((x) => x.onclick = () => { closeModal(); rows[Number(x.dataset.ci)].f(); });
+        };
+        qEl.oninput = draw; draw();
+      }
+    });
   }
   function openQuickHubModal() {
-    openModal({ title: 'Quick Hub', bodyHtml: `<div class="more-sheet-grid"><button id="ht">${Icons.timetable}<span>New Task</span></button><button id="hh">${Icons.habits}<span>New Habit</span></button><button id="hs">${Icons.study}<span>Study</span></button><button id="hf">${Icons.fitness}<span>Fitness</span></button></div>`, onOpen: (b) => { b.querySelector('#ht').onclick = () => { closeModal(); openTaskModal(); }; b.querySelector('#hh').onclick = () => { closeModal(); openHabitModal(); }; b.querySelector('#hs').onclick = () => { closeModal(); switchView('study'); }; b.querySelector('#hf').onclick = () => { closeModal(); switchView('fitness'); }; } });
+    openModal({
+      title: 'Quick Hub',
+      bodyHtml: `<div class="more-sheet-grid"><button id="ht">${Icons.timetable}<span>New Task</span></button><button id="hh">${Icons.habits}<span>New Habit</span></button><button id="hs">${Icons.study}<span>Study</span></button><button id="hf">${Icons.fitness}<span>Fitness</span></button></div>`,
+      onOpen: (b) => {
+        b.querySelector('#ht').onclick = () => { closeModal(); openTaskModal(); };
+        b.querySelector('#hh').onclick = () => { closeModal(); openHabitModal(); };
+        b.querySelector('#hs').onclick = () => { closeModal(); switchView('study'); };
+        b.querySelector('#hf').onclick = () => { closeModal(); switchView('fitness'); };
+      }
+    });
   }
   function openOnboardingWizard() {
-    openModal({ title: 'Welcome to Nexora', bodyHtml: `<form id="ob" style="display:flex;flex-direction:column;gap:0.8rem;"><input id="obn" class="input-field" placeholder="Your Name" required/><input id="obe" class="input-field" value="JEE 2028" placeholder="Any Exam Goal"/><button class="btn btn-primary">Launch</button></form>`, onOpen: (b) => b.querySelector('#ob').onsubmit = async (e) => { e.preventDefault(); const ex = b.querySelector('#obe').value.trim(); const est = await lookupExamDateAI(ex); Storage.updateState((s) => { s.setupCompleted = true; s.profile.name = b.querySelector('#obn').value.trim(); s.profile.examGoal = { name: ex, targetDate: est.date, totalChapters: est.chapters, completedChapters: 0 }; }); closeModal(); updateLiveHeader(); renderActiveView(); } });
+    openModal({
+      title: 'Welcome to Nexora',
+      bodyHtml: `<form id="ob" style="display:flex;flex-direction:column;gap:0.8rem;"><input id="obn" class="input-field" placeholder="Your Name" required/><input id="obe" class="input-field" value="JEE 2028" placeholder="Any Exam Goal"/><button class="btn btn-primary">Launch</button></form>`,
+      onOpen: (b) => b.querySelector('#ob').onsubmit = async (e) => {
+        e.preventDefault(); const ex = b.querySelector('#obe').value.trim(), est = await lookupExamDateAI(ex);
+        Storage.updateState((s) => { s.setupCompleted = true; s.profile.name = b.querySelector('#obn').value.trim(); s.profile.examGoal = { name: ex, targetDate: est.date, totalChapters: est.chapters, completedChapters: 0 }; });
+        closeModal(); updateLiveHeader(); renderActiveView();
+      }
+    });
   }
   function startScreenTimeTracker() {
     if (screenTimeInterval) clearInterval(screenTimeInterval);
-    screenTimeInterval = setInterval(() => { if (document.hidden) return; const t = todayStr(); Storage.updateState((s) => { s.analytics.screenTime.sessionMinutesByDate[t] = (s.analytics.screenTime.sessionMinutesByDate[t] || 0) + 1; }); }, 60000);
+    screenTimeInterval = setInterval(() => {
+      if (document.hidden) return;
+      const t = todayStr();
+      Storage.updateState((s) => { s.analytics.screenTime.sessionMinutesByDate[t] = (s.analytics.screenTime.sessionMinutesByDate[t] || 0) + 1; });
+    }, 60000);
   }
 })();
