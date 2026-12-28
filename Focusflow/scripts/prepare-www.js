@@ -18,19 +18,34 @@ function copyRecursive(src, dest) {
   }
 }
 
-// 1. Clean and prepare www folder
-fs.rmSync(www, { recursive: true, force: true });
+console.log('[Nexora Prepare] Cleaning and rebuilding www/ directory...');
+
+// 1. Clean and recreate www folder
+if (fs.existsSync(www)) {
+  fs.rmSync(www, { recursive: true, force: true });
+}
 fs.mkdirSync(www, { recursive: true });
 
+// 2. Copy root web files
 ['index.html', 'manifest.json', 'sw.js'].forEach((f) => {
   const p = path.join(root, f);
-  if (fs.existsSync(p)) fs.copyFileSync(p, path.join(www, f));
+  if (fs.existsSync(p)) {
+    fs.copyFileSync(p, path.join(www, f));
+    console.log(`[Copied Root] ${f}`);
+  }
 });
 
-// Copy all asset, code, and vendor directories to www
-['css', 'js', 'assets'].forEach((d) => copyRecursive(path.join(root, d), path.join(www, d)));
+// 3. Copy asset, stylesheet, script, and vendor folders recursively
+['css', 'js', 'assets'].forEach((d) => {
+  const srcDir = path.join(root, d);
+  const destDir = path.join(www, d);
+  if (fs.existsSync(srcDir)) {
+    copyRecursive(srcDir, destDir);
+    console.log(`[Copied Folder] ${d}/ -> www/${d}/`);
+  }
+});
 
-// 2. Auto-detect master icon safely without self-copy errors
+// 4. Auto-detect master icon safely
 const possibleIconNames = [
   'icon-512.png', 'icon512.png', 'icon-192.png', 'icon192.png', 'logo.png', 'icon.png'
 ];
@@ -52,9 +67,10 @@ if (masterIcon) {
     const dest = path.join(wwwIconsDir, target);
     if (masterIcon !== dest) fs.copyFileSync(masterIcon, dest);
   }
+  console.log('[Nexora Prepare] Master icon synced to www/assets/icons/');
 }
 
-// 3. Configure Android native directories if android platform exists
+// 5. Synchronize with Android Native project structure if present
 const androidMain = path.join(root, 'android', 'app', 'src', 'main');
 if (fs.existsSync(androidMain)) {
   const xmlLocations = [
@@ -85,7 +101,7 @@ if (fs.existsSync(androidMain)) {
   }
 
   if (masterIcon) {
-    const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
+    const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxhdpi'];
     mipmapDirs.forEach((dirName) => {
       const targetDir = path.join(androidMain, 'res', dirName);
       if (fs.existsSync(targetDir)) {
@@ -110,4 +126,4 @@ if (fs.existsSync(androidMain)) {
   }
 }
 
-console.log('[Nexora] www bundle and native Android assets synchronized cleanly.');
+console.log('[Nexora Prepare] www bundle and native Android assets synchronized cleanly.');
