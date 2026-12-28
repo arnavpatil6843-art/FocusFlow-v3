@@ -28,19 +28,23 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Cinzel:wght@600;700&family=Space+Grotesk:wght@500;700&display=swap">
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body class="theme-dark">
 
-  <!-- Dynamic Ambient Backdrop Engine -->
+  <!-- Dynamic Multi-Layer Backdrop & Theme FX Engine -->
   <div class="ambient-lighting-engine" id="ambient-engine" aria-hidden="true">
+    <div class="ambient-theme-wallpaper" id="ambient-theme-wallpaper"></div>
+    <video class="ambient-theme-video" id="ambient-theme-video" autoplay loop muted playsinline preload="metadata"></video>
     <div class="ambient-custom-wallpaper" id="ambient-custom-wallpaper"></div>
+    <div class="ambient-theme-scrim" id="ambient-theme-scrim"></div>
     <div class="ambient-orb ambient-orb-1"></div>
     <div class="ambient-orb ambient-orb-2"></div>
     <div class="ambient-orb ambient-orb-3"></div>
     <div class="ambient-pattern-layer"></div>
     <div class="ambient-concept-art"></div>
+    <canvas id="ambient-fx-canvas" class="ambient-fx-canvas"></canvas>
   </div>
 
   <div id="app-shell" class="app-shell">
@@ -142,7 +146,7 @@
   <!-- Fullscreen Zen Mode Focus Curtain -->
   <div id="zen-curtain" class="zen-curtain hidden" role="dialog" aria-modal="true" aria-label="Zen Focus Mode">
     <div class="zen-top-bar">
-      <span class="zen-badge">ZEN FOCUS</span>
+      <span class="zen-badge" id="zen-theme-badge">ZEN FOCUS</span>
       <button type="button" id="zen-exit-btn" class="btn btn-ghost btn-sm">Exit Zen</button>
     </div>
     <div class="zen-center">
