@@ -1,6 +1,6 @@
 /**
- * Focusflow/js/app.js — Nexora V10.4 Complete Un-Truncated Application Engine
- * • Safe initialization & DOM binding (Zero freezing, bulletproof Home view)
+ * Focusflow/js/app.js — Nexora V10.5 Crash-Proof Application Engine
+ * • Safe DOM initialization & bulletproof view rendering (Zero startup freezing)
  * • Dual Stealth (5-Swipe Touch Header + #vault in Search) • Study Center Orb Dock
  * • 20 Theme Showcase Cards • Sleep Tracker • Readiness AI • Habit Chains • Style Studio 5D
  */
@@ -93,54 +93,62 @@
   const sectionHead = (title, extra = '') => `<div class="home-section-header"><div class="section-title-row"><h2 class="home-section-title">${escapeHtml(title)}</h2><div class="section-theme-stripe"></div></div>${extra}</div>`;
 
   document.addEventListener('DOMContentLoaded', async () => {
-    const state = Storage.getState();
-    state.stealth = state.stealth || { pinHash: '', bootHidden: true, autoRelock: true, vaultNotes: [] };
-    isStealthActive = state.stealth.bootHidden !== false;
+    try {
+      const state = Storage.getState();
+      state.stealth = state.stealth || { pinHash: '', bootHidden: true, autoRelock: true, vaultNotes: [] };
+      isStealthActive = state.stealth.bootHidden !== false;
 
-    document.addEventListener('click', (e) => {
-      if (e.target?.matches('input[type="file"]')) {
-        isPickingExternalFile = true;
-        setTimeout(() => { isPickingExternalFile = false; }, 120000);
-      }
-    }, true);
-    window.addEventListener('focus', () => setTimeout(() => { isPickingExternalFile = false; }, 800));
+      document.addEventListener('click', (e) => {
+        if (e.target?.matches('input[type="file"]')) {
+          isPickingExternalFile = true;
+          setTimeout(() => { isPickingExternalFile = false; }, 120000);
+        }
+      }, true);
+      window.addEventListener('focus', () => setTimeout(() => { isPickingExternalFile = false; }, 800));
 
-    applyAllAppearance();
-    await loadCustomWallpaper();
-    setupNavigation();
-    setupHeaderButtons();
-    setupStealthGestures();
-    setupNativeBridge();
-    updateLiveHeader();
-    syncMobileShortcuts();
+      applyAllAppearance();
+      await loadCustomWallpaper();
+      setupNavigation();
+      setupHeaderButtons();
+      setupStealthGestures();
+      setupNativeBridge();
+      updateLiveHeader();
+      syncMobileShortcuts();
 
-    if (state.settings?.appLockEnabled && state.settings?.appLockHash) {
-      openPinOverlay({
-        badge: 'NEXORA LOCK', title: 'Unlock Nexora', sub: 'Enter 4-digit App Lock PIN',
-        expectedHash: state.settings.appLockHash, allowCancel: false, onSuccess: () => bootReady(state)
-      });
-    } else bootReady(state);
+      if (state.settings?.appLockEnabled && state.settings?.appLockHash) {
+        openPinOverlay({
+          badge: 'NEXORA LOCK', title: 'Unlock Nexora', sub: 'Enter 4-digit App Lock PIN',
+          expectedHash: state.settings.appLockHash, allowCancel: false, onSuccess: () => bootReady(state)
+        });
+      } else bootReady(state);
+    } catch (err) {
+      console.error('[Nexora Boot Error]', err);
+    }
   });
 
   async function bootReady(state) {
-    renderActiveView();
-    startTimerEngine();
-    startScreenTimeTracker();
-    await ensureNotifPermission();
-    startNotificationWatcher();
-    syncAndroidWidgets();
-    if (!state.setupCompleted) openOnboardingWizard();
-
-    window.addEventListener('nexora:data-updated', () => {
+    try {
+      renderActiveView();
+      startTimerEngine();
+      startScreenTimeTracker();
+      await ensureNotifPermission();
+      startNotificationWatcher();
       syncAndroidWidgets();
-      if (activeView === 'home') renderHome();
-      if (activeView === 'analytics') renderAnalytics();
-    });
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && !isPickingExternalFile && Storage.getState().stealth?.autoRelock !== false && !isStealthActive) {
-        engageStealth(false);
-      }
-    });
+      if (!state.setupCompleted) openOnboardingWizard();
+
+      window.addEventListener('nexora:data-updated', () => {
+        syncAndroidWidgets();
+        if (activeView === 'home') renderHome();
+        if (activeView === 'analytics') renderAnalytics();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && !isPickingExternalFile && Storage.getState().stealth?.autoRelock !== false && !isStealthActive) {
+          engageStealth(false);
+        }
+      });
+    } catch (err) {
+      console.error('[Nexora Ready Error]', err);
+    }
   }
 
   async function ensureNotifPermission() {
