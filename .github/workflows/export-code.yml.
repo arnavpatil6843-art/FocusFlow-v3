@@ -1,0 +1,22 @@
+name: Export Code Only
+
+on:
+  workflow_dispatch:
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip source code only
+        run: |
+          zip -r Nexora-code-only.zip . \
+            -x "assets/*" "*/assets/*" \
+               "node_modules/*" "*/node_modules/*" \
+               "www/*" "*/www/*" \
+               ".git/*" \
+               "*.mp4" "*.webm" "*.png" "*.jpg" "*.jpeg" "*.webp" "*.gif" "*.ico" "*.zip" "*.apk" "*.onnx" "*.wasm" "*.task"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexora-code-only
+          path: Nexora-code-only.zip
