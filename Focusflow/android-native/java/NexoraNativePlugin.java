@@ -10,11 +10,15 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.view.Window;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -38,7 +42,8 @@ import java.util.Set;
     name = "NexoraNative",
     permissions = {
         @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notifications"),
-        @Permission(strings = { Manifest.permission.ACTIVITY_RECOGNITION }, alias = "steps")
+        @Permission(strings = { Manifest.permission.ACTIVITY_RECOGNITION }, alias = "steps"),
+        @Permission(strings = { Manifest.permission.CAMERA }, alias = "camera")
     }
 )
 public class NexoraNativePlugin extends Plugin {
@@ -80,6 +85,25 @@ public class NexoraNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void requestStepPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || getPermissionState("steps") == PermissionState.GRANTED) {
+            NexoraWidgetHelper.initStepTracker(getContext());
+            call.resolve(new JSObject().put("granted", true));
+            return;
+        }
+        requestPermissionForAlias("steps", call, "stepPermCallback");
+    }
+
+    @PermissionCallback
+    private void stepPermCallback(PluginCall call) {
+        boolean ok = getPermissionState("steps") == PermissionState.GRANTED;
+        if (ok) {
+            NexoraWidgetHelper.initStepTracker(getContext());
+        }
+        call.resolve(new JSObject().put("granted", ok));
+    }
+
+    @PluginMethod
     public void getDailySteps(PluginCall call) {
         try {
             int steps = NexoraWidgetHelper.getDailySteps(getContext());
@@ -87,6 +111,34 @@ public class NexoraNativePlugin extends Plugin {
         } catch (Throwable e) {
             call.resolve(new JSObject().put("steps", 0));
         }
+    }
+
+    @PluginMethod
+    public void setStatusBarTheme(PluginCall call) {
+        final String colorHex = call.getString("color", "#08090C");
+        final boolean isDark = Boolean.TRUE.equals(call.getBoolean("isDark", true));
+        if (getActivity() == null) {
+            call.resolve(new JSObject().put("applied", false));
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            try {
+                Window window = getActivity().getWindow();
+                if (window != null) {
+                    int parsed = Color.parseColor(colorHex != null && !colorHex.isEmpty() ? colorHex : "#08090C");
+                    window.setStatusBarColor(parsed);
+                    window.setNavigationBarColor(parsed);
+                    WindowInsetsControllerCompat ctrl = WindowCompat.getInsetsController(window, window.getDecorView());
+                    if (ctrl != null) {
+                        ctrl.setAppearanceLightStatusBars(!isDark);
+                        ctrl.setAppearanceLightNavigationBars(!isDark);
+                    }
+                }
+                call.resolve(new JSObject().put("applied", true));
+            } catch (Throwable e) {
+                call.resolve(new JSObject().put("applied", false));
+            }
+        });
     }
 
     @PluginMethod
@@ -109,7 +161,8 @@ public class NexoraNativePlugin extends Plugin {
             obj.put("fitnessLabel", call.getString("fitnessLabel", "Move Today"));
             obj.put("fitnessMins7d", call.getInt("fitnessMins7d", 0));
             obj.put("themeWidgets", Boolean.TRUE.equals(call.getBoolean("themeWidgets", true)));
-            obj.put("glassAlpha", call.getInt("glassAlpha", 12));
+            Integer ga = call.getInt("glassAlpha", 12);
+            obj.put("glassAlpha", ga != null ? Math.max(0, Math.min(60, ga)) : 12);
             obj.put("themeAccent", call.getString("themeAccent", "#D4C4A8"));
             obj.put("themeSecondary", call.getString("themeSecondary", "#55A88B"));
             obj.put("themeBg", call.getString("themeBg", "#101218"));
@@ -154,7 +207,11 @@ public class NexoraNativePlugin extends Plugin {
     @PluginMethod
     public void showStudyNotification(PluginCall call) {
         try {
-            NexoraNotificationHelper.showOngoingStudy(getContext(), call.getString("title", "Deep Focus Active"), call.getString("body", "Stay locked in."));
+            NexoraNotificationHelper.showOngoingStudy(
+                getContext(),
+                call.getString("title", "Deep Focus Active"),
+                call.getString("body", "Stay locked in.")
+            );
             call.resolve(new JSObject().put("shown", true));
         } catch (Throwable e) {
             call.resolve(new JSObject().put("shown", false));
@@ -257,7 +314,13 @@ public class NexoraNativePlugin extends Plugin {
         boolean usage = isUsageAccessGranted(ctx);
         boolean accessibility = isAccessibilityServiceEnabled(ctx, NexoraAccessibilityService.class);
         boolean notifications = Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED;
-        call.resolve(new JSObject().put("overlay", overlay).put("usage", usage).put("accessibility", accessibility).put("notifications", notifications));
+        boolean steps = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || getPermissionState("steps") == PermissionState.GRANTED;
+        call.resolve(new JSObject()
+            .put("overlay", overlay)
+            .put("usage", usage)
+            .put("accessibility", accessibility)
+            .put("notifications", notifications)
+            .put("steps", steps));
     }
 
     private boolean isUsageAccessGranted(Context ctx) {
@@ -329,7 +392,9 @@ public class NexoraNativePlugin extends Plugin {
             editor.putBoolean("appBlock", appBlock);
             editor.putBoolean("webBlock", webBlock);
             editor.putBoolean("strictExit", strictExit);
-            if (warningMessage != null && !warningMessage.isEmpty()) editor.putString("warningMessage", warningMessage);
+            if (warningMessage != null && !warningMessage.isEmpty()) {
+                editor.putString("warningMessage", warningMessage);
+            }
 
             if (appBlock) {
                 Set<String> blockedSet = new HashSet<>();
