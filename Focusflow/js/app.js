@@ -1,10 +1,8 @@
 /**
- * Focusflow/js/app.js — Nexora V10.9 Orchestrator
- * • Stealth/Panic:
- *    - Before setup: type "stealth mode" in Smart Typer header search to open setup (custom code word + 6-digit PIN)
- *    - After setup: type custom code word in Smart Typer header search → 6-digit PIN gate
- *    - Permanent panic lock: 1 swipe + double tap on #app-header immediately locks & hides vault
- * • Home: Long-press (500ms) enables drag-to-swap + corner resize (2x1, 2x2, 4x1, 4x2) with pinned top Done bar
+ * Focusflow/js/app.js — Nexora V10.11 Orchestrator
+ * • Auto-ensures Glass Picker DOM + global MutationObserver hydration for select/date/time
+ * • Smooth 60fps Home widget editing: GPU translate3d drag handle, 1-tap nudge arrows, centered SVG ×
+ * • Stealth/Panic: "stealth mode" in Smart Typer → custom code word + 6-digit PIN; 1 swipe + double tap locks
  */
 (function () {
   'use strict';
@@ -25,12 +23,19 @@
     { key: '4x2', label: '4×2', colSpan: 12, isFull: true }
   ];
 
+  const SVG_X = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+  const SVG_GRIP = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><circle cx="9" cy="7" r="1.5"/><circle cx="15" cy="7" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="17" r="1.5"/><circle cx="15" cy="17" r="1.5"/></svg>';
+  const SVG_PREV = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+  const SVG_NEXT = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
+
   let editHomeMode = false;
   let stealthUnlocked = false;
   let isPickingExternalFile = false;
   let filePickerResetTimer = null;
   let miniTimerIv = null;
   let bootComplete = false;
+  let pickerObserver = null;
+  let pickerHydrateRaf = null;
 
   let pinBuffer = '';
   let pinMode = null;
@@ -66,6 +71,49 @@
   window.addEventListener('unhandledrejection', (e) => {
     S()?.logError?.('unhandledrejection', e?.reason);
   });
+
+  function ensureGlassPickerDom() {
+    let bd = document.getElementById('ff-glass-picker-backdrop');
+    if (!bd) {
+      bd = document.createElement('div');
+      bd.id = 'ff-glass-picker-backdrop';
+      bd.className = 'modal-backdrop hidden';
+      bd.innerHTML = '<div id="ff-glass-picker-dialog" class="ff-glass-picker-dialog glass-card" role="dialog" aria-modal="true"></div>';
+      document.body.appendChild(bd);
+    }
+    bd.style.zIndex = '9999';
+    if (!bd.dataset.nxCloseBound) {
+      bd.dataset.nxCloseBound = '1';
+      bd.addEventListener('click', (e) => {
+        if (e.target === bd) U()?.closeGlassPicker?.();
+      });
+    }
+  }
+
+  function schedulePickerHydration(rootNode) {
+    if (pickerHydrateRaf) cancelAnimationFrame(pickerHydrateRaf);
+    pickerHydrateRaf = requestAnimationFrame(() => {
+      pickerHydrateRaf = null;
+      ensureGlassPickerDom();
+      U()?.hydrateGlassPickers?.(rootNode || document.body);
+    });
+  }
+
+  function setupGlobalPickerHydrator() {
+    ensureGlassPickerDom();
+    if (pickerObserver || typeof MutationObserver === 'undefined') return;
+    pickerObserver = new MutationObserver((mutations) => {
+      for (let i = 0; i < mutations.length; i++) {
+        if (mutations[i].addedNodes && mutations[i].addedNodes.length) {
+          schedulePickerHydration(document.body);
+          break;
+        }
+      }
+    });
+    const targets = [document.querySelector('.main-column'), document.getElementById('modal-body')].filter(Boolean);
+    targets.forEach((t) => pickerObserver.observe(t, { childList: true, subtree: true }));
+    schedulePickerHydration(document.body);
+  }
 
   function hideAllBlockingOverlays() {
     ['nx-launch-stage', 'nx-fx-transition', 'zen-curtain', 'pin-lock-overlay', 'modal-backdrop', 'more-sheet-backdrop', 'ff-glass-picker-backdrop']
@@ -286,8 +334,8 @@
     const search = document.getElementById('header-search-btn');
     const hub = document.getElementById('header-hub-btn');
 
-    if (search && !search.innerHTML) search.innerHTML = FF.Icons?.search || '⌕';
-    if (hub && !hub.innerHTML) hub.innerHTML = FF.Icons?.edit || '✎';
+    if (search) search.innerHTML = FF.Icons?.search || '⌕';
+    if (hub) hub.innerHTML = FF.Icons?.edit || '✎';
 
     if (prof) {
       prof.onclick = () => {
@@ -393,8 +441,13 @@
       bodyHtml: `<form id="exg-form" class="stack-sm"><div class="form-group"><label class="form-label" for="exg-name">Exam</label><input id="exg-name" class="input-field" value="${esc(goal.name)}"></div><div class="grid-2"><button type="button" class="btn btn-ghost btn-sm" id="exg-off">Offline Estimate</button><button type="button" class="btn btn-sage btn-sm" id="exg-ai">AI Date Check</button></div><div id="exg-src-note" class="tiny-note"></div><div class="form-group"><label class="form-label" for="exg-date">Target Date</label><input id="exg-date" type="date" class="input-field" value="${esc(goal.targetDate || todayStr())}"></div><div class="form-row"><div class="form-group"><label class="form-label" for="exg-done">Done</label><input id="exg-done" type="number" min="0" class="input-field" value="${goal.completedChapters || 0}"></div><div class="form-group"><label class="form-label" for="exg-tot">Total</label><input id="exg-tot" type="number" min="1" class="input-field" value="${goal.totalChapters || 90}"></div></div><button type="submit" class="btn btn-primary">Save</button></form>`,
       onOpen: (body) => {
         const note = body.querySelector('#exg-src-note'); const dateEl = body.querySelector('#exg-date'); const nameEl = body.querySelector('#exg-name');
-        body.querySelector('#exg-off').onclick = () => { const est = offlineExamEstimate(nameEl.value.trim()); dateEl.value = est.targetDate; note.textContent = est.source; };
-        body.querySelector('#exg-ai').onclick = async () => { note.textContent = 'Checking...'; const est = await lookupExamDateAI(nameEl.value.trim()); dateEl.value = est.targetDate; note.textContent = est.source; };
+        const syncDateTrig = (val) => {
+          dateEl.value = val;
+          const trig = dateEl.nextElementSibling;
+          if (trig?.classList?.contains('ff-select-trigger')) trig.querySelector('.ff-trig-val').textContent = val;
+        };
+        body.querySelector('#exg-off').onclick = () => { const est = offlineExamEstimate(nameEl.value.trim()); syncDateTrig(est.targetDate); note.textContent = est.source; };
+        body.querySelector('#exg-ai').onclick = async () => { note.textContent = 'Checking...'; const est = await lookupExamDateAI(nameEl.value.trim()); syncDateTrig(est.targetDate); note.textContent = est.source; };
         body.querySelector('#exg-form').onsubmit = (e) => { e.preventDefault(); S().updateState((s) => { s.profile.examGoal = { name: nameEl.value.trim() || 'Exam Goal', targetDate: dateEl.value || U().addDays(todayStr(), 180), completedChapters: Math.max(0, Number(body.querySelector('#exg-done').value) || 0), totalChapters: Math.max(1, Number(body.querySelector('#exg-tot').value) || 90) }; }); U().closeModal(); renderHome(); };
       }
     });
@@ -427,6 +480,43 @@
       h.sizeKey = next.key;
       h.size = next.isFull ? 'full' : 'small';
     });
+    U().haptic?.(8);
+    renderHome();
+  }
+
+  function nudgeWidgetOrder(widgetId, delta) {
+    S().updateState((s) => {
+      const all = s.homeLayout.widgets;
+      const visibleIds = all.filter((w) => w.visible !== false).map((w) => w.id);
+      const vIdx = visibleIds.indexOf(widgetId);
+      const swapIdx = vIdx + delta;
+      if (vIdx < 0 || swapIdx < 0 || swapIdx >= visibleIds.length) return;
+      const targetId = visibleIds[swapIdx];
+      const i = all.findIndex((w) => w.id === widgetId);
+      const j = all.findIndex((w) => w.id === targetId);
+      if (i >= 0 && j >= 0) {
+        const tmp = all[i];
+        all[i] = all[j];
+        all[j] = tmp;
+      }
+    });
+    U().haptic?.(8);
+    renderHome();
+  }
+
+  function swapWidgetsById(idA, idB) {
+    if (!idA || !idB || idA === idB) return;
+    S().updateState((s) => {
+      const arr = s.homeLayout.widgets;
+      const i = arr.findIndex((x) => x.id === idA);
+      const j = arr.findIndex((x) => x.id === idB);
+      if (i >= 0 && j >= 0) {
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+    });
+    U().haptic?.(12);
     renderHome();
   }
 
@@ -438,7 +528,15 @@
     const props = T()?.renderCardProps?.(undefined, w.id) || '';
     const bp = w.type === 'daily_score' ? (T()?.renderBlueprint?.() || '') : '';
     const editControls = editHomeMode
-      ? `<button type="button" class="nx-widget-remove-btn" data-w-hide="${esc(w.id)}" aria-label="Remove widget">×</button><div class="nx-widget-resize-grip" data-w-resize="${esc(w.id)}" title="Tap or drag to resize (${spec.label})"></div>`
+      ? `<div class="nx-edit-bar">
+           <button type="button" class="nx-drag-handle" data-w-drag="${esc(w.id)}" aria-label="Drag to move">${SVG_GRIP}</button>
+           <button type="button" class="nx-size-chip" data-w-resize="${esc(w.id)}" aria-label="Resize widget">${spec.label}</button>
+           <div class="nx-edit-right">
+             <button type="button" class="nx-nudge-btn" data-w-move="${esc(w.id)}" data-w-dir="-1" aria-label="Move back">${SVG_PREV}</button>
+             <button type="button" class="nx-nudge-btn" data-w-move="${esc(w.id)}" data-w-dir="1" aria-label="Move forward">${SVG_NEXT}</button>
+             <button type="button" class="nx-widget-remove-btn" data-w-hide="${esc(w.id)}" aria-label="Remove widget">${SVG_X}</button>
+           </div>
+         </div>`
       : '';
 
     let inner = '';
@@ -476,7 +574,83 @@
       const shieldOn = Boolean(st.study?.distraction?.appBlockingEnabled || st.study?.distraction?.websiteBlockingEnabled);
       inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">SHIELD</span><span class="badge-pill ${shieldOn ? 'badge-sage' : ''}">${shieldOn ? 'ARMED' : 'STANDBY'}</span></div><div class="flex-between"><strong style="font-family:var(--font-mono);font-size:1.25rem;">${Math.floor(scrMins / 60)}h ${scrMins % 60}m</strong><button type="button" class="btn btn-ghost btn-sm" data-hq-go="study">Rules</button></div>${T()?.renderBar?.(Math.min(100, Math.round((scrMins / 240) * 100))) || ''}</div>`;
     }
-    return `<article class="bento-card card-pad ${w.type === 'focus_hub' && boss ? 'boss-card' : ''} ${spanCls}" data-w-id="${esc(w.id)}" style="${minH}">${props}${editControls}${inner}</article>`;
+    return `<article class="bento-card card-pad ${w.type === 'focus_hub' && boss ? 'boss-card' : ''} ${spanCls}" data-w-id="${esc(w.id)}" style="${minH}">${props}${editControls}<div class="nx-widget-body">${inner}</div></article>`;
+  }
+
+  function bindSmoothEditDrag(root) {
+    let activeCard = null;
+    let activeId = null;
+    let startX = 0;
+    let startY = 0;
+    let curX = 0;
+    let curY = 0;
+    let hoveredCard = null;
+    let rafId = null;
+
+    const clearHover = () => {
+      if (hoveredCard) {
+        hoveredCard.classList.remove('nx-drop-target');
+        hoveredCard = null;
+      }
+    };
+
+    const updateFrame = () => {
+      rafId = null;
+      if (!activeCard) return;
+      const dx = curX - startX;
+      const dy = curY - startY;
+      activeCard.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.03)`;
+      const elUnder = document.elementFromPoint(curX, curY)?.closest?.('.bento-card[data-w-id]');
+      if (elUnder && elUnder !== activeCard) {
+        if (hoveredCard !== elUnder) {
+          clearHover();
+          hoveredCard = elUnder;
+          hoveredCard.classList.add('nx-drop-target');
+        }
+      } else {
+        clearHover();
+      }
+    };
+
+    const endDrag = () => {
+      if (!activeCard) return;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      const targetId = hoveredCard?.dataset?.wId || null;
+      const sourceId = activeId;
+      activeCard.classList.remove('nx-dragging-card');
+      activeCard.style.transform = '';
+      clearHover();
+      activeCard = null;
+      activeId = null;
+      if (targetId && targetId !== sourceId) swapWidgetsById(sourceId, targetId);
+    };
+
+    root.querySelectorAll('[data-w-drag]').forEach((handle) => {
+      handle.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const card = handle.closest('.bento-card[data-w-id]');
+        if (!card) return;
+        activeCard = card;
+        activeId = card.dataset.wId;
+        startX = curX = e.clientX;
+        startY = curY = e.clientY;
+        card.classList.add('nx-dragging-card');
+        handle.setPointerCapture?.(e.pointerId);
+        U().haptic?.(8);
+      });
+
+      handle.addEventListener('pointermove', (e) => {
+        if (!activeCard) return;
+        e.preventDefault();
+        curX = e.clientX;
+        curY = e.clientY;
+        if (!rafId) rafId = requestAnimationFrame(updateFrame);
+      });
+
+      handle.addEventListener('pointerup', endDrag);
+      handle.addEventListener('pointercancel', endDrag);
+    });
   }
 
   function renderHome() {
@@ -525,53 +699,33 @@
     root.querySelectorAll('[data-ht-chk]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (!editHomeMode) { FF.Timetable?.toggleTaskComplete?.(b.dataset.htChk, today); syncNativeWidgets(); renderHome(); } }; });
     root.querySelectorAll('[data-hh-chk]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (!editHomeMode) { FF.Habits?.toggleHabit?.(b.dataset.hhChk, today); syncNativeWidgets(); renderHome(); } }; });
 
-    root.querySelectorAll('[data-w-hide]').forEach((b) => {
-      b.onclick = (e) => { e.stopPropagation(); S().updateState((s) => { const h = s.homeLayout.widgets.find((x) => x.id === b.dataset.wHide); if (h) h.visible = false; }); renderHome(); };
-    });
-
-    root.querySelectorAll('[data-w-resize]').forEach((grip) => {
-      grip.onpointerdown = (e) => {
-        e.stopPropagation();
-        cycleWidgetSize(grip.dataset.wResize);
-        U().haptic?.(8);
-      };
-    });
-
-    let dragId = null;
-    root.querySelectorAll('.bento-card[data-w-id]').forEach((card) => {
-      const wid = card.dataset.wId;
-      let holdTimer = null; let sx = 0; let sy = 0;
-      card.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button, .nx-widget-resize-grip')) return;
-        sx = e.clientX; sy = e.clientY;
-        if (!editHomeMode) {
-          holdTimer = setTimeout(() => { editHomeMode = true; U().haptic?.(18); T()?.playThemeSfx?.('toggle'); renderHome(); }, 500);
-        } else {
-          dragId = wid;
-        }
+    if (editHomeMode) {
+      root.querySelectorAll('[data-w-hide]').forEach((b) => {
+        b.onclick = (e) => { e.stopPropagation(); S().updateState((s) => { const h = s.homeLayout.widgets.find((x) => x.id === b.dataset.wHide); if (h) h.visible = false; }); U().haptic?.(8); renderHome(); };
       });
-      card.addEventListener('pointermove', (e) => {
-        if (holdTimer && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) { clearTimeout(holdTimer); holdTimer = null; }
+      root.querySelectorAll('[data-w-resize]').forEach((b) => {
+        b.onclick = (e) => { e.stopPropagation(); cycleWidgetSize(b.dataset.wResize); };
       });
-      card.addEventListener('pointerup', (e) => {
-        clearTimeout(holdTimer); holdTimer = null;
-        if (!editHomeMode || !dragId) return;
-        const target = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.bento-card[data-w-id]');
-        const targetId = target?.dataset?.wId;
-        if (targetId && targetId !== dragId) {
-          S().updateState((s) => {
-            const arr = s.homeLayout.widgets;
-            const i = arr.findIndex((x) => x.id === dragId);
-            const j = arr.findIndex((x) => x.id === targetId);
-            if (i >= 0 && j >= 0) { const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp; }
-          });
-          U().haptic?.(10);
-          renderHome();
-        }
-        dragId = null;
+      root.querySelectorAll('[data-w-move]').forEach((b) => {
+        b.onclick = (e) => { e.stopPropagation(); nudgeWidgetOrder(b.dataset.wMove, Number(b.dataset.wDir) || 0); };
       });
-      card.addEventListener('pointercancel', () => { clearTimeout(holdTimer); holdTimer = null; dragId = null; });
-    });
+      bindSmoothEditDrag(root);
+    } else {
+      root.querySelectorAll('.bento-card[data-w-id]').forEach((card) => {
+        let holdTimer = null; let sx = 0; let sy = 0;
+        card.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button, a, input')) return;
+          sx = e.clientX; sy = e.clientY;
+          holdTimer = setTimeout(() => { editHomeMode = true; U().haptic?.(16); T()?.playThemeSfx?.('toggle'); renderHome(); }, 450);
+        });
+        card.addEventListener('pointermove', (e) => {
+          if (holdTimer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { clearTimeout(holdTimer); holdTimer = null; }
+        });
+        const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+        card.addEventListener('pointerup', cancelHold);
+        card.addEventListener('pointercancel', cancelHold);
+      });
+    }
 
     syncHeaderPersona();
   }
@@ -717,7 +871,7 @@
           <div class="glass-subcard flex-between"><div><strong>Update Code Word</strong><div class="tiny-note">Smart Typer header search</div></div><button type="button" class="btn btn-ghost btn-sm" id="pv-reword">Change</button></div>
           <form id="pv-note-form" class="stack-sm"><textarea id="pv-note-inp" class="input-field" placeholder="Private note..." required></textarea><button type="submit" class="btn btn-primary btn-sm">+ Save Note</button></form>
           <div class="stack-sm">${notes.map((n) => `<div class="glass-subcard flex-between"><span style="font-size:0.84rem;">${esc(n.text)}</span><button type="button" class="icon-btn" style="min-width:26px;height:26px;" data-pv-ndel="${esc(n.id)}">${FF.Icons.close}</button></div>`).join('')}</div>
-          <div class="glass-subcard stack-sm"><div class="flex-between"><strong style="font-size:0.84rem;">Photos (${photos.length})</strong><label class="btn btn-ghost btn-sm" style="cursor:pointer;" for="pv-photo-inp">+ Photo</label><input type="file" id="pv-photo-inp" accept="image/*" class="hidden"></div><div class="grid-2">${photos.map((p) => `<div style="position:relative;border-radius:10px;overflow:hidden;"><img src="${p.data}" alt="" style="width:100%;height:110px;object-fit:cover;display:block;"><button type="button" class="btn btn-danger btn-sm" style="position:absolute;top:4px;right:4px;padding:0.1rem 0.38rem;min-height:22px;" data-pv-pdel="${esc(p.key)}">×</button></div>`).join('')}</div></div>`,
+          <div class="glass-subcard stack-sm"><div class="flex-between"><strong style="font-size:0.84rem;">Photos (${photos.length})</strong><label class="btn btn-ghost btn-sm" style="cursor:pointer;" for="pv-photo-inp">+ Photo</label><input type="file" id="pv-photo-inp" accept="image/*" class="hidden"></div><div class="grid-2">${photos.map((p) => `<div style="position:relative;border-radius:10px;overflow:hidden;"><img src="${p.data}" alt="" style="width:100%;height:110px;object-fit:cover;display:block;"><button type="button" class="nx-widget-remove-btn" style="position:absolute;top:6px;right:6px;" data-pv-pdel="${esc(p.key)}" aria-label="Delete photo">${SVG_X}</button></div>`).join('')}</div></div>`,
         onOpen: (body) => {
           body.querySelector('#pv-lock').onclick = () => lockStealthNow(true);
           body.querySelector('#pv-reword').onclick = () => {
@@ -816,7 +970,7 @@
         habitPct: score.habitPct, habitLabel: `${score.habDone}/${score.habitsTotal}`,
         weekHabitDotsJson: JSON.stringify(weekHabitDots), weekStudyPctJson: JSON.stringify(weekStudyPct),
         screenMins: Number(st.analytics?.screenTime?.sessionMinutesByDate?.[today] || 0), fitnessLabel: score.fitActive ? 'Done' : `${st.fitness?.streak || 0}d`, fitnessMins7d,
-        themeWidgets: st.settings?.themeWidgets !== false, glassAlpha: Number.isFinite(Number(st.settings?.widgetGlassAlpha)) ? Number(st.settings.widgetGlassAlpha) : 12,
+        themeWidgets: st.settings?.themeWidgets !== false, glassAlpha: Number.isFinite(Number(st.settings?.widgetGlassAlpha)) ? Number(st.settings?.widgetGlassAlpha) : 12,
         themeAccent: th.dot || '#C8B48E', themeSecondary: th.sec || '#4D9E81', themeBg: th.bg || '#08090C', themeConcept: concept
       });
     } catch (_) {}
@@ -824,13 +978,25 @@
 
   async function bootApp() {
     try {
-      hideAllBlockingOverlays(); setupExternalFilePickerGuard(); setupPinKeypad();
+      ensureGlassPickerDom();
+      hideAllBlockingOverlays();
+      setupExternalFilePickerGuard();
+      setupPinKeypad();
+
       document.getElementById('modal-close-btn')?.addEventListener('click', () => U().closeModal());
       document.getElementById('modal-backdrop')?.addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') U().closeModal(); });
 
       const st = S().getState();
-      await applyAllAppearance(); renderHeader(); FF.Navigation?.renderNavigation?.(); setupStealthGestures(); renderHome();
-      FF.Study?.syncTimerOnLoad?.(); renderLiveFocusPill(); FF.Notifications?.start?.(); FF.Sync?.init?.();
+      await applyAllAppearance();
+      renderHeader();
+      FF.Navigation?.renderNavigation?.();
+      setupStealthGestures();
+      renderHome();
+      setupGlobalPickerHydrator();
+      FF.Study?.syncTimerOnLoad?.();
+      renderLiveFocusPill();
+      FF.Notifications?.start?.();
+      FF.Sync?.init?.();
 
       if (FF.Native?.isNativeAndroid?.()) {
         FF.Native.getDailySteps?.().then((res) => { if (res?.steps >= 0) { S().updateState((s) => { s.analytics.stepsByDate[todayStr()] = res.steps; }, true); syncNativeWidgets(); } });
