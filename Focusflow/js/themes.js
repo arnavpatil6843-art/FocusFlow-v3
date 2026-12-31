@@ -1,8 +1,7 @@
 /**
- * Focusflow/js/themes.js — Nexora V10.12 20-World Engine
- * • Bespoke layered brushed-metal & obsidian recessed emblems for all 21 worlds
- * • Unique monotonic SVG gradient IDs (zero gradient collisions)
- * • Themed gauges, hardware progress bars, launch sequences & ambient engine
+ * Focusflow/js/themes.js — Nexora V10.13 20-World Engine
+ * • All 21 emblems rendered as multi-layered matte-obsidian & brushed-titanium hardware SVGs
+ * • Zero external icon slicing required; monotonic IDs prevent gradient collisions
  */
 (function () {
   'use strict';
@@ -16,7 +15,7 @@
   });
 
   const CATALOG = [
-    { id: 'none', name: 'Palette Pure', sub: 'Obsidian glass & clean surfaces', bg: '#08090C', dot: '#C8B48E', sec: '#4D9E81', toast: 'NEXORA', focus: 'DEEP FOCUS', rest: 'RECOVERY', focusBtn: 'Start Focus', sleepTag: 'READINESS', emptyTitle: 'Clean slate.' },
+    { id: 'none', name: 'Palette Pure', sub: 'Obsidian glass & champagne prism', bg: '#08090C', dot: '#C8B48E', sec: '#4D9E81', toast: 'NEXORA', focus: 'DEEP FOCUS', rest: 'RECOVERY', focusBtn: 'Start Focus', sleepTag: 'READINESS', emptyTitle: 'Clean slate.' },
     { id: 'f1-pitwall', name: 'Apex Pit Wall', sub: 'Carbon aero, kerb lines & race telemetry', bg: '#08090C', dot: '#D93838', sec: '#D4B44C', toast: 'PIT WALL', focus: 'QUALIFYING LAP', rest: 'PIT STOP', focusBtn: 'Lights Out', sleepTag: 'RACE FIT', emptyTitle: 'Track clear.', ...base('f1-pitwall') },
     { id: 'porsche-gt', name: 'Porsche GT', sub: 'Alcantara cockpit & Weissach chrono', bg: '#090B09', dot: '#93C442', sec: '#C84040', toast: 'WEISSACH', focus: 'TRACK PACE', rest: 'COOL DOWN', focusBtn: 'Launch Control', sleepTag: 'DRIVER READY', emptyTitle: 'Pit lane ready.', ...base('porsche-gt') },
     { id: 'f22-stealth', name: 'F-22 Stealth', sub: 'Hex radar mesh & avionics HUD', bg: '#070B0A', dot: '#39AD85', sec: '#D4A13B', toast: 'RAPTOR HUD', focus: 'INTERCEPT', rest: 'LOITER', focusBtn: 'Engage Sortie', sleepTag: 'FLIGHT READY', emptyTitle: 'Airspace clear.', ...base('f22-stealth') },
@@ -25,7 +24,7 @@
     { id: 'crimson-alloy', name: 'Stark Alloy', sub: 'Machined titanium-gold & arc telemetry', bg: '#0B0808', dot: '#D4A64A', sec: '#5BA9E6', toast: 'MARK OS', focus: 'ARC OUTPUT', rest: 'RECHARGE', focusBtn: 'Power Core', sleepTag: 'DIAGNOSTICS', emptyTitle: 'Workshop clear.', ...base('crimson-alloy') },
     { id: 'crimson-tactical', name: 'Crimson Tactical', sub: 'Ballistic slate & precision reticle', bg: '#090708', dot: '#B83232', sec: '#C7C7CC', toast: 'TACTICAL', focus: 'LOCKED IN', rest: 'STAND DOWN', focusBtn: 'Deploy', sleepTag: 'COMBAT READY', emptyTitle: 'Sector clear.', ...base('crimson-tactical') },
     { id: 'noir-kevlar', name: 'Noir Kevlar', sub: 'Matte weave & shadowed Gotham steel', bg: '#08090B', dot: '#B8C0CA', sec: '#C48231', toast: 'NOIR OPS', focus: 'NIGHT WATCH', rest: 'SAFEHOUSE', focusBtn: 'Go Dark', sleepTag: 'STAMINA', emptyTitle: 'Streets quiet.', ...base('noir-kevlar') },
-    { id: 'velvet-coin', name: 'Velvet Coin', sub: 'Continental gold & burgundy wax seal', bg: '#0B0809', dot: '#C8B48E', sec: '#8F223B', toast: 'CONTINENTAL', focus: 'CONTRACT', rest: 'SANCTUARY', focusBtn: 'Begin', sleepTag: 'POISE', emptyTitle: 'Ledger clear.', ...base('velvet-coin') },
+    { id: 'velvet-coin', name: 'Velvet Coin', sub: 'Continental gold & burgundy medallion', bg: '#0B0809', dot: '#C8B48E', sec: '#8F223B', toast: 'CONTINENTAL', focus: 'CONTRACT', rest: 'SANCTUARY', focusBtn: 'Begin', sleepTag: 'POISE', emptyTitle: 'Ledger clear.', ...base('velvet-coin') },
     { id: 'liquid-obsidian', name: 'Liquid Obsidian', sub: 'Monolith glass & brushed mercury', bg: '#060709', dot: '#E4E4E7', sec: '#8A94A3', toast: 'OBSIDIAN', focus: 'FLOW STATE', rest: 'STILLNESS', focusBtn: 'Enter Flow', sleepTag: 'CLARITY', emptyTitle: 'Pure focus.', ...base('liquid-obsidian') },
     { id: 'swiss-horology', name: 'Swiss Horology', sub: 'Tourbillon brass & sapphire crystal', bg: '#090807', dot: '#D4B48C', sec: '#9898A0', toast: 'CHRONO', focus: 'CALIBRE RUN', rest: 'RESERVE', focusBtn: 'Start Chrono', sleepTag: 'POWER RESERVE', emptyTitle: 'Dial clear.', ...base('swiss-horology') },
     { id: 'rangefinder-brass', name: 'Rangefinder Brass', sub: 'Vintage optics & crimson shutter dot', bg: '#0A0909', dot: '#DCDCE0', sec: '#C43232', toast: 'OPTICS', focus: 'EXPOSURE', rest: 'DARKROOM', focusBtn: 'Open Shutter', sleepTag: 'SHARPNESS', emptyTitle: 'Frame clear.', ...base('rangefinder-brass') },
@@ -33,7 +32,7 @@
     { id: 'titanium-studio', name: 'Titanium Studio', sub: 'Dieter Rams precision & bead-blasted alloy', bg: '#08090B', dot: '#E8E8EC', sec: '#4C84D4', toast: 'STUDIO', focus: 'DEEP WORK', rest: 'PAUSE', focusBtn: 'Start Timer', sleepTag: 'BASELINE', emptyTitle: 'Desk clear.', ...base('titanium-studio') },
     { id: 'event-horizon', name: 'Event Horizon', sub: 'Accretion gold & deep-space gravity', bg: '#060609', dot: '#D49547', sec: '#8A94A3', toast: 'HORIZON', focus: 'SINGULARITY', rest: 'DRIFT', focusBtn: 'Cross Horizon', sleepTag: 'TIME DILATION', emptyTitle: 'Void calm.', ...base('event-horizon') },
     { id: 'damascus-forge', name: 'Damascus Forge', sub: 'Folded carbon steel & ember glow', bg: '#0A0706', dot: '#C85B26', sec: '#9898A0', toast: 'FORGE', focus: 'TEMPERING', rest: 'QUENCH', focusBtn: 'Strike Iron', sleepTag: 'FORGE HEAT', emptyTitle: 'Anvil ready.', ...base('damascus-forge') },
-    { id: 'obsidian-iron', name: 'Obsidian Iron', sub: 'Heavy matte iron & crimson edge', bg: '#08080A', dot: '#B83232', sec: '#7FAAD4', toast: 'IRON WORKS', focus: 'HEAVY SET', rest: 'RESET', focusBtn: 'Lock In', sleepTag: 'RECOVERY', emptyTitle: 'Ready to lift.', ...base('obsidian-iron') },
+    { id: 'obsidian-iron', name: 'Obsidian Iron', sub: 'Heavy matte iron & crimson-ice inlay', bg: '#08080A', dot: '#B83232', sec: '#7FAAD4', toast: 'IRON WORKS', focus: 'HEAVY SET', rest: 'RESET', focusBtn: 'Lock In', sleepTag: 'RECOVERY', emptyTitle: 'Ready to lift.', ...base('obsidian-iron') },
     { id: 'amber-dune', name: 'Amber Dune', sub: 'Desert basalt & warm spice horizon', bg: '#0B0805', dot: '#D49428', sec: '#B46A20', toast: 'ARRAKIS', focus: 'STILLSUIT', rest: 'SHADE', focusBtn: 'Walk Dunes', sleepTag: 'HYDRATION', emptyTitle: 'Horizon calm.', ...base('amber-dune') },
     { id: 'kyoto-bamboo', name: 'Kyoto Bamboo', sub: 'Sumi ink, rain stone & quiet cedar', bg: '#070A08', dot: '#7CB896', sec: '#C8B48E', toast: 'KYOTO ZEN', focus: 'MEDITATION', rest: 'TEA PAUSE', focusBtn: 'Begin Calm', sleepTag: 'SERENITY', emptyTitle: 'Garden still.', ...base('kyoto-bamboo') },
     { id: 'abyssal-monarch', name: 'Abyssal Monarch', sub: 'System HUD violet & monarch cyan', bg: '#07060C', dot: '#9368D9', sec: '#3BAAC2', toast: 'SYSTEM', focus: 'QUEST ACTIVE', rest: 'SAFE ZONE', focusBtn: 'Accept Quest', sleepTag: 'MANA REGEN', emptyTitle: 'Daily quest ready.', ...base('abyssal-monarch') }
@@ -155,7 +154,7 @@
     stage.className = `nx-launch-stage launch-${th.id}`;
     stage.innerHTML = `
       <div class="nx-launch-ring">
-        ${renderCrest(th.id, 46)}
+        ${renderCrest(th.id, 50)}
         <span style="font-family:var(--font-mono);font-size:0.68rem;font-weight:800;letter-spacing:0.14em;color:var(--accent-primary);">${th.toast}</span>
       </div>`;
     stage.classList.remove('hidden');
@@ -166,72 +165,216 @@
     }, motion === 'calm' ? 480 : 760);
   }
 
-  /* -------------------- 21 Bespoke Machined Metallic Emblems -------------------- */
-  function renderCrest(id = 'none', size = 40) {
+  /* -------------------- 21 Photorealistic Hardware SVG Emblems -------------------- */
+  function renderCrest(id = 'none', size = 44) {
     const th = getTheme(id);
+    const u = `nxh_${++svgSeq}`;
     const c1 = th.dot || '#C8B48E';
     const c2 = th.sec || '#4D9E81';
-    const u = `nxc_${++svgSeq}`;
 
     const defs = `
       <defs>
-        <linearGradient id="${u}_bezel" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
-          <stop offset="35%" stop-color="${c1}" stop-opacity="0.58"/>
-          <stop offset="100%" stop-color="#050608" stop-opacity="0.95"/>
+        <linearGradient id="${u}_rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#D4CEC4" stop-opacity="0.82"/>
+          <stop offset="35%" stop-color="#6E6A63" stop-opacity="0.72"/>
+          <stop offset="72%" stop-color="#272930" stop-opacity="0.92"/>
+          <stop offset="100%" stop-color="#8B867D" stop-opacity="0.58"/>
         </linearGradient>
-        <linearGradient id="${u}_plate" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#1E212B"/>
-          <stop offset="55%" stop-color="#0D0F14"/>
-          <stop offset="100%" stop-color="#06070A"/>
+        <linearGradient id="${u}_body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#22242C"/>
+          <stop offset="48%" stop-color="#13151B"/>
+          <stop offset="100%" stop-color="#0A0B0F"/>
         </linearGradient>
-        <radialGradient id="${u}_glow" cx="50%" cy="42%" r="54%">
-          <stop offset="0%" stop-color="${c1}" stop-opacity="0.34"/>
-          <stop offset="70%" stop-color="${c2}" stop-opacity="0.08"/>
+        <radialGradient id="${u}_amb" cx="50%" cy="46%" r="52%">
+          <stop offset="0%" stop-color="${c1}" stop-opacity="0.22"/>
           <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
         </radialGradient>
-        <linearGradient id="${u}_metal" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#FFFFFF"/>
-          <stop offset="38%" stop-color="${c1}"/>
-          <stop offset="100%" stop-color="${c2}"/>
+        <linearGradient id="${u}_steel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#F1F5F9"/>
+          <stop offset="42%" stop-color="#94A3B8"/>
+          <stop offset="100%" stop-color="#334155"/>
         </linearGradient>
-        <linearGradient id="${u}_shine" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
-          <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0"/>
+        <linearGradient id="${u}_gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#F5E6C8"/>
+          <stop offset="45%" stop-color="#C8A972"/>
+          <stop offset="100%" stop-color="#5C4727"/>
         </linearGradient>
+        <linearGradient id="${u}_sheen" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+        </linearGradient>
+        <pattern id="${u}_cf" width="4" height="4" patternUnits="userSpaceOnUse">
+          <rect width="4" height="4" fill="#121419"/>
+          <path d="M0 0h2v2H0zM2 2h2v2H2z" fill="#1E2129"/>
+          <path d="M2 0h2v2H2z" fill="#171920"/>
+        </pattern>
       </defs>`;
 
-    const chassis = `
-      <rect x="1.5" y="1.5" width="37" height="37" rx="10.5" fill="url(#${u}_plate)" stroke="url(#${u}_bezel)" stroke-width="1.2"/>
-      <rect x="3" y="3" width="34" height="34" rx="9" fill="url(#${u}_glow)"/>
-      <path d="M5 10.5A7.5 7.5 0 0 1 12.5 3h15A7.5 7.5 0 0 1 35 10.5v5.5C28 19.5 12 19.5 5 16z" fill="url(#${u}_shine)"/>`;
+    const tile = `
+      <rect x="1.2" y="1.2" width="45.6" height="45.6" rx="12" fill="url(#${u}_rim)"/>
+      <rect x="3" y="3" width="42" height="42" rx="10.4" fill="url(#${u}_body)"/>
+      <rect x="3.5" y="3.5" width="41" height="41" rx="10" fill="url(#${u}_amb)"/>
+      <path d="M5 13A8 8 0 0 1 13 5h22a8 8 0 0 1 8 8v5c-9 3.6-29 3.6-38 0z" fill="url(#${u}_sheen)"/>`;
 
     const art = {
-      'none': `<polygon points="20,9.5 30.5,20 20,30.5 9.5,20" fill="url(#${u}_metal)" fill-opacity="0.18" stroke="url(#${u}_metal)" stroke-width="1.8" stroke-linejoin="round"/><polygon points="20,14.2 25.8,20 20,25.8 14.2,20" fill="url(#${u}_metal)"/>`,
-      'f1-pitwall': `<path d="M9.5 25.5a10.5 10.5 0 1 1 21 0" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="3" stroke-linecap="round"/><path d="M9.5 25.5A10.5 10.5 0 0 1 28.2 19" fill="none" stroke="url(#${u}_metal)" stroke-width="3" stroke-linecap="round"/><path d="M20 25.5l6.8-7.6" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="25.5" r="2.6" fill="${c1}" stroke="#FFFFFF" stroke-width="0.9"/>`,
-      'porsche-gt': `<circle cx="20" cy="21" r="9.5" fill="#0A0C10" stroke="url(#${u}_metal)" stroke-width="2"/><path d="M18 9.2h4M20 9.2v2.4M27.2 13.8l1.6-1.6" stroke="${c1}" stroke-width="1.8" stroke-linecap="round"/><path d="M20 21l4.8-5.4" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round"/><circle cx="20" cy="21" r="2" fill="${c2}"/>`,
-      'f22-stealth': `<polygon points="20,8.5 30.5,28.5 20,24 9.5,28.5" fill="url(#${u}_metal)" fill-opacity="0.24" stroke="url(#${u}_metal)" stroke-width="1.7" stroke-linejoin="round"/><path d="M20 9v15M14.5 24.5l5.5-2.5 5.5 2.5" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.2"/>`,
-      'mission-control': `<ellipse cx="20" cy="20" rx="12.5" ry="5.2" transform="rotate(-24 20 20)" fill="none" stroke="url(#${u}_metal)" stroke-width="1.8"/><circle cx="20" cy="20" r="5" fill="url(#${u}_metal)"/><circle cx="18.4" cy="18.4" r="1.4" fill="#FFFFFF" fill-opacity="0.75"/><circle cx="29.5" cy="15.8" r="1.8" fill="#FFFFFF"/>`,
-      'spider-man': `<circle cx="20" cy="20" r="10" fill="#14090B" stroke="url(#${u}_metal)" stroke-width="1.5"/><path d="M20 10v20M10 20h20M13 13l14 14M27 13L13 27" stroke="rgba(255,255,255,0.42)" stroke-width="1"/><ellipse cx="20" cy="20.5" rx="3.4" ry="4.4" fill="url(#${u}_metal)"/><circle cx="20" cy="15.2" r="1.8" fill="#FFFFFF"/>`,
-      'crimson-alloy': `<circle cx="20" cy="20" r="10.2" fill="none" stroke="url(#${u}_metal)" stroke-width="1.6" stroke-dasharray="5 2.4"/><polygon points="20,12 28,25.5 12,25.5" fill="${c2}" fill-opacity="0.26" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/><circle cx="20" cy="21" r="2.6" fill="#FFFFFF"/>`,
-      'crimson-tactical': `<circle cx="20" cy="20" r="9.5" fill="none" stroke="url(#${u}_metal)" stroke-width="1.7"/><circle cx="20" cy="20" r="4.8" fill="${c1}" fill-opacity="0.20" stroke="#FFFFFF" stroke-width="1.1"/><path d="M20 7.5v5.2M20 27.3v5.2M7.5 20h5.2M27.3 20h5.2" stroke="url(#${u}_metal)" stroke-width="1.8" stroke-linecap="round"/><circle cx="20" cy="20" r="1.8" fill="${c1}"/>`,
-      'noir-kevlar': `<path d="M20 8.5l9.5 4.2v7.2c0 5.5-4 9.5-9.5 11.4-5.5-1.9-9.5-5.9-9.5-11.4v-7.2z" fill="url(#${u}_metal)" fill-opacity="0.18" stroke="url(#${u}_metal)" stroke-width="1.7" stroke-linejoin="round"/><path d="M20 11v17M13.5 16.5l6.5 3 6.5-3" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.3"/>`,
-      'velvet-coin': `<circle cx="20" cy="20" r="10.2" fill="${c2}" fill-opacity="0.34" stroke="url(#${u}_metal)" stroke-width="2"/><circle cx="20" cy="20" r="6.8" fill="none" stroke="${c1}" stroke-width="1" stroke-dasharray="2.5 2"/><polygon points="20,14.5 24.5,20 20,25.5 15.5,20" fill="url(#${u}_metal)"/>`,
-      'liquid-obsidian': `<path d="M20 9c5.8 6.8 8.5 10.6 8.5 14.2a8.5 8.5 0 1 1-17 0C11.5 19.6 14.2 15.8 20 9z" fill="url(#${u}_metal)" fill-opacity="0.22" stroke="url(#${u}_metal)" stroke-width="1.8"/><path d="M16.5 22.8a3.8 3.8 0 0 0 3.5 3.5" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>`,
-      'swiss-horology': `<circle cx="20" cy="20" r="10.4" fill="#0A0908" stroke="url(#${u}_metal)" stroke-width="1.9"/><circle cx="20" cy="20" r="6.5" fill="none" stroke="${c1}" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="1.6 2.5"/><path d="M20 20V13.2M20 20l4.6 2.8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/><circle cx="20" cy="20" r="1.9" fill="${c1}"/>`,
-      'rangefinder-brass': `<circle cx="20" cy="20" r="10.2" fill="#0A0A0D" stroke="url(#${u}_metal)" stroke-width="1.9"/><circle cx="20" cy="20" r="5.6" fill="url(#${u}_metal)" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="1.2"/><circle cx="27.2" cy="12.8" r="2.2" fill="${c2}"/><circle cx="18.2" cy="18.2" r="1.4" fill="#FFFFFF" fill-opacity="0.8"/>`,
-      'nixie-lab': `<rect x="13" y="9.5" width="14" height="20.5" rx="7" fill="${c1}" fill-opacity="0.18" stroke="url(#${u}_metal)" stroke-width="1.7"/><path d="M17.2 24.5l5.6-9.5M17.2 15h5.6" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 30h9" stroke="${c2}" stroke-width="2" stroke-linecap="round"/>`,
-      'titanium-studio': `<rect x="10.5" y="10.5" width="19" height="19" rx="4.5" fill="url(#${u}_metal)" fill-opacity="0.14" stroke="url(#${u}_metal)" stroke-width="1.7"/><circle cx="16.5" cy="16.5" r="2.4" fill="${c2}"/><circle cx="23.5" cy="23.5" r="2.4" fill="#FFFFFF"/><path d="M15 23.5h4.2M20.8 16.5H25" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" stroke-linecap="round"/>`,
-      'event-horizon': `<circle cx="20" cy="20" r="5.4" fill="#000000" stroke="#FFFFFF" stroke-width="1.4"/><ellipse cx="20" cy="20" rx="12.8" ry="4.4" transform="rotate(-14 20 20)" fill="none" stroke="url(#${u}_metal)" stroke-width="2.1"/>`,
-      'damascus-forge': `<path d="M11 26.5c4-4 6-12 9-16.5 3 4.5 5 12.5 9 16.5-4.5 2.5-13.5 2.5-18 0z" fill="url(#${u}_metal)" fill-opacity="0.24" stroke="url(#${u}_metal)" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 23c3-2 9-2 12 0M16 19.5c2-1.4 6-1.4 8 0" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.2" stroke-linecap="round"/>`,
-      'obsidian-iron': `<polygon points="20,8.5 30,14.2 30,25.8 20,31.5 10,25.8 10,14.2" fill="url(#${u}_metal)" fill-opacity="0.18" stroke="url(#${u}_metal)" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 13.5v13M14.5 17l5.5 3 5.5-3" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
-      'amber-dune': `<circle cx="20" cy="16.5" r="5.2" fill="url(#${u}_metal)"/><path d="M8.5 27c4.5-4.2 9.5-5.5 14-3.2 2.8 1.4 5.5 2.4 9 1.6V29a2 2 0 0 1-2 2h-19a2 2 0 0 1-2-2z" fill="${c2}" fill-opacity="0.55" stroke="url(#${u}_metal)" stroke-width="1.4"/>`,
-      'kyoto-bamboo': `<circle cx="20" cy="20" r="9.8" fill="none" stroke="url(#${u}_metal)" stroke-width="1.8" stroke-dasharray="48 12" stroke-linecap="round"/><path d="M17.5 27V13.5M22.5 26.5V15.5M17.5 19l-4-2M22.5 18.5l4-2" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.5" stroke-linecap="round"/>`,
-      'abyssal-monarch': `<polygon points="20,8.5 28.5,20 20,31.5 11.5,20" fill="url(#${u}_metal)" fill-opacity="0.24" stroke="url(#${u}_metal)" stroke-width="1.8" stroke-linejoin="round"/><polygon points="20,14 24.5,20 20,26 15.5,20" fill="#FFFFFF" fill-opacity="0.88"/>`
+      'none': `
+        <polygon points="24,8 39,24 24,40 9,24" fill="#181A20" stroke="url(#${u}_gold)" stroke-width="1.6" stroke-linejoin="round"/>
+        <polygon points="24,8 31.5,24 24,40 16.5,24" fill="url(#${u}_gold)" fill-opacity="0.24"/>
+        <polygon points="24,14.5 32.5,24 24,33.5 15.5,24" fill="#4D7E68" stroke="#D8E8DF" stroke-width="0.9"/>
+        <polygon points="24,14.5 32.5,24 24,24" fill="#9ED8BC" fill-opacity="0.65"/>
+        <polygon points="24,24 32.5,24 24,33.5" fill="#1F3B2F" fill-opacity="0.8"/>`,
+
+      'f1-pitwall': `
+        <circle cx="24" cy="24" r="15.5" fill="#1A1D24" stroke="url(#${u}_steel)" stroke-width="1.8"/>
+        <circle cx="24" cy="24" r="13.2" fill="url(#${u}_cf)"/>
+        <path d="M13 31a13.2 13.2 0 1 1 22 0" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-dasharray="1.4 1.8"/>
+        <path d="M24 12.2a11.8 11.8 0 0 1 10.6 17" fill="none" stroke="#F97316" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M34.2 20a11.8 11.8 0 0 1 .4 9.2" fill="none" stroke="#EF4444" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M24 24l8.8-8.8" stroke="#F8FAFC" stroke-width="2.1" stroke-linecap="round"/>
+        <circle cx="24" cy="24" r="3" fill="url(#${u}_steel)" stroke="#0A0B0F" stroke-width="0.9"/>`,
+
+      'porsche-gt': `
+        <circle cx="24" cy="24" r="15.5" fill="#181A1E" stroke="url(#${u}_steel)" stroke-width="1.6"/>
+        <circle cx="24" cy="24" r="13.4" fill="none" stroke="#84CC16" stroke-width="1.9"/>
+        <circle cx="24" cy="24" r="11.8" fill="#191B21"/>
+        <circle cx="24" cy="24" r="10" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.2" stroke-dasharray="1 4.2"/>
+        <path d="M24 24l8.5-7.2" stroke="#EF4444" stroke-width="2" stroke-linecap="round"/>
+        <path d="M24 24l-2.6 2.2" stroke="#EF4444" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="24" cy="24" r="2.2" fill="#DC2626" stroke="#FFFFFF" stroke-width="0.7"/>`,
+
+      'f22-stealth': `
+        <polygon points="24,8.5 36.5,34 24,29.5 11.5,34" fill="#2A3038" stroke="url(#${u}_steel)" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="24,8.5 36.5,34 24,29.5" fill="#171A20" fill-opacity="0.7"/>
+        <polygon points="24,14.5 29.5,27 24,33.5 18.5,27" fill="#374151" stroke="#64748B" stroke-width="0.9"/>
+        <path d="M20 28.5l4 2.5 4-2.5M18 23.5l2.5 1.8M30 23.5l-2.5 1.8" fill="none" stroke="#34D399" stroke-width="1.5" stroke-linecap="round"/>`,
+
+      'mission-control': `
+        <radialGradient id="${u}_orb" cx="38%" cy="32%" r="68%">
+          <stop offset="0%" stop-color="#E2E8F0"/>
+          <stop offset="45%" stop-color="#64748B"/>
+          <stop offset="100%" stop-color="#0F172A"/>
+        </radialGradient>
+        <circle cx="24" cy="24" r="9.6" fill="url(#${u}_orb)"/>
+        <ellipse cx="24" cy="24" rx="16.5" ry="6.2" transform="rotate(-28 24 24)" fill="none" stroke="#38BDF8" stroke-width="1.8" stroke-opacity="0.9"/>
+        <ellipse cx="24" cy="24" rx="16.5" ry="6.2" transform="rotate(-28 24 24)" fill="none" stroke="#E0F2FE" stroke-width="0.7"/>
+        <circle cx="31.5" cy="25.5" r="2.7" fill="url(#${u}_orb)" stroke="#BAE6FD" stroke-width="0.7"/>`,
+
+      'spider-man': `
+        <circle cx="24" cy="24" r="15.4" fill="#17181E" stroke="url(#${u}_steel)" stroke-width="1.7"/>
+        <circle cx="24" cy="24" r="12.6" fill="#0F1116" stroke="rgba(255,255,255,0.22)" stroke-width="0.9"/>
+        <path d="M24 11.4v25.2M11.4 24h25.2M15 15l18 18M33 15L15 33M18.8 12.6l10.4 22.8M29.2 12.6L18.8 35.4M12.6 18.8l22.8 10.4M12.6 29.2l22.8-10.4" stroke="rgba(203,213,225,0.45)" stroke-width="0.8"/>
+        <polygon points="24,18.2 29.2,21 29.2,27 24,29.8 18.8,27 18.8,21" fill="#B91C1C" stroke="#FCA5A5" stroke-width="1"/>
+        <polygon points="24,18.2 29.2,21 24,24 18.8,21" fill="#EF4444"/>
+        <circle cx="22.8" cy="21.8" r="1.3" fill="#FFFFFF" fill-opacity="0.65"/>`,
+
+      'crimson-alloy': `
+        <circle cx="24" cy="24" r="15" fill="#1A1816" stroke="url(#${u}_gold)" stroke-width="3.6"/>
+        <circle cx="24" cy="24" r="11" fill="#0C141E" stroke="#38BDF8" stroke-width="1.4"/>
+        <path d="M24 8v4M24 36v4M8 24h4M36 24h4" stroke="#1E1B18" stroke-width="2"/>
+        <polygon points="24,33.5 32.5,18.5 15.5,18.5" fill="#38BDF8" fill-opacity="0.35" stroke="#E0F2FE" stroke-width="1.7" stroke-linejoin="round"/>
+        <polygon points="24,29.5 29,20.5 19,20.5" fill="#BAE6FD"/>`,
+
+      'crimson-tactical': `
+        <circle cx="24" cy="24" r="15.2" fill="#15171D" stroke="url(#${u}_steel)" stroke-width="2"/>
+        <circle cx="24" cy="24" r="10.2" fill="none" stroke="rgba(226,232,240,0.45)" stroke-width="1"/>
+        <circle cx="24" cy="24" r="5.5" fill="none" stroke="rgba(226,232,240,0.35)" stroke-width="0.9"/>
+        <path d="M24 9v10M24 29v10M9 24h10M29 24h10" stroke="#E2E8F0" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="24" cy="24" r="3" fill="#DC2626" fill-opacity="0.38"/>
+        <circle cx="24" cy="24" r="1.5" fill="#EF4444"/>`,
+
+      'noir-kevlar': `
+        <path d="M24 9.5L36.5 14.5v9.8c0 7.6-5.2 12.6-12.5 15.2-7.3-2.6-12.5-7.6-12.5-15.2v-9.8z" fill="url(#${u}_cf)" stroke="url(#${u}_steel)" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M24 10v29" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+        <path d="M14.5 24.5l4.2 3.2v6.2M33.5 24.5l-4.2 3.2v6.2" fill="none" stroke="#D97706" stroke-width="1.6" stroke-linecap="round"/>`,
+
+      'velvet-coin': `
+        <circle cx="24" cy="24" r="15.2" fill="#5A1422" stroke="url(#${u}_gold)" stroke-width="2.4"/>
+        <circle cx="24" cy="24" r="11.2" fill="#2A1016" stroke="url(#${u}_gold)" stroke-width="1.1"/>
+        <polygon points="24,13.5 32.5,24 24,34.5 15.5,24" fill="url(#${u}_gold)" stroke="#FFFBEB" stroke-width="0.9"/>
+        <polygon points="24,17.5 28.5,24 24,30.5 19.5,24" fill="#8C6B32" stroke="#F5E6C8" stroke-width="0.8"/>`,
+
+      'liquid-obsidian': `
+        <radialGradient id="${u}_drop" cx="34%" cy="38%" r="65%">
+          <stop offset="0%" stop-color="#64748B"/>
+          <stop offset="38%" stop-color="#1E293B"/>
+          <stop offset="85%" stop-color="#050608"/>
+          <stop offset="100%" stop-color="#94A3B8"/>
+        </radialGradient>
+        <path d="M24 9.5c6.5 9.2 10.5 14.2 10.5 19a10.5 10.5 0 1 1-21 0c0-4.8 4-9.8 10.5-19z" fill="url(#${u}_drop)" stroke="#CBD5E1" stroke-width="1.1"/>
+        <path d="M18.2 29.2a6.4 6.4 0 0 0 5.5 6.4" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.8" stroke-linecap="round"/>
+        <ellipse cx="20.2" cy="23" rx="1.6" ry="3.2" transform="rotate(-14 20.2 23)" fill="#FFFFFF" fill-opacity="0.48"/>`,
+
+      'swiss-horology': `
+        <circle cx="24" cy="24" r="15.4" fill="#181614" stroke="url(#${u}_gold)" stroke-width="2.2"/>
+        <circle cx="24" cy="24" r="12.2" fill="#0F0E0D" stroke="rgba(245,230,200,0.45)" stroke-width="0.8" stroke-dasharray="1.2 3.2"/>
+        <circle cx="28" cy="20" r="4.6" fill="none" stroke="url(#${u}_gold)" stroke-width="1.6" stroke-dasharray="2.2 1.2"/>
+        <circle cx="20.5" cy="27.5" r="4.2" fill="none" stroke="url(#${u}_steel)" stroke-width="1.5" stroke-dasharray="2 1.2"/>
+        <path d="M24 24l7.5-6.5M24 24l-5.5-3.2" stroke="#F8FAFC" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="24" cy="24" r="2" fill="url(#${u}_gold)" stroke="#FFF" stroke-width="0.6"/>`,
+
+      'rangefinder-brass': `
+        <circle cx="24" cy="24" r="14.6" fill="#111318" stroke="url(#${u}_steel)" stroke-width="2"/>
+        <circle cx="24" cy="24" r="11" fill="#0A0D12" stroke="#475569" stroke-width="1.2"/>
+        <radialGradient id="${u}_lens" cx="38%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.38"/>
+          <stop offset="50%" stop-color="#1E1B4B" stop-opacity="0.65"/>
+          <stop offset="100%" stop-color="#050608"/>
+        </radialGradient>
+        <circle cx="24" cy="24" r="8.2" fill="url(#${u}_lens)" stroke="#94A3B8" stroke-width="0.9"/>
+        <circle cx="24" cy="24" r="3.4" fill="#05070A" stroke="#64748B" stroke-width="0.8"/>
+        <circle cx="36.2" cy="11.8" r="2.2" fill="#DC2626" stroke="#FCA5A5" stroke-width="0.6"/>`,
+
+      'nixie-lab': `
+        <rect x="16" y="10" width="16" height="24" rx="8" fill="#1C1410" stroke="url(#${u}_steel)" stroke-width="1.3"/>
+        <rect x="14.5" y="32.5" width="19" height="5.8" rx="2" fill="url(#${u}_steel)"/>
+        <path d="M20.5 16h7M20.5 19.5h7M20.5 23h7M20.5 26.5h7" stroke="#FB923C" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="M20.5 16h7M20.5 19.5h7M20.5 23h7M20.5 26.5h7" stroke="#FEF3C7" stroke-width="0.8" stroke-linecap="round"/>
+        <rect x="18" y="12.5" width="2.2" height="16" rx="1.1" fill="#FFFFFF" fill-opacity="0.22"/>`,
+
+      'titanium-studio': `
+        <rect x="10.5" y="10.5" width="27" height="27" rx="6.5" fill="url(#${u}_steel)" stroke="#F8FAFC" stroke-width="0.9"/>
+        <path d="M15.5 15v18M19.5 15v18M24 23v10M28.5 15v18M32.5 15v18" stroke="#334155" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.65"/>
+        <circle cx="21.5" cy="18.2" r="2.2" fill="#2563EB" stroke="#93C5FD" stroke-width="0.7"/>
+        <circle cx="26.5" cy="18.2" r="2.2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="0.7"/>`,
+
+      'event-horizon': `
+        <ellipse cx="24" cy="24" rx="17" ry="5.2" transform="rotate(-18 24 24)" fill="none" stroke="#F59E0B" stroke-width="2.8" stroke-opacity="0.88"/>
+        <ellipse cx="24" cy="24" rx="17" ry="5.2" transform="rotate(-18 24 24)" fill="none" stroke="#FEF3C7" stroke-width="1"/>
+        <circle cx="24" cy="24" r="9.2" fill="#040507" stroke="#334155" stroke-width="0.9"/>
+        <path d="M10.5 29.2c4.5 2 14.5-1.4 25-6.6" fill="none" stroke="#FDE68A" stroke-width="2.1" stroke-linecap="round"/>`,
+
+      'damascus-forge': `
+        <path d="M9.5 32c5-7 10.5-13.5 16.5-14 4-.3 6 1.8 6.5 4.2-4-1-8 2-12 7.5-3.2 4.4-6.5 7-11 7.3z" fill="url(#${u}_steel)"/>
+        <path d="M9.5 36.5c6-1.5 10.5-5.5 14.5-9.5 4-4 8-5.5 14.5-3.2v4.8c-5.5-2-9.2-.2-13 3.4-4 3.8-8.5 6.8-16 7.5z" fill="#475569" stroke="#CBD5E1" stroke-width="0.8"/>
+        <path d="M12 34c5.5-1.6 10-5.4 13.5-8.8 3.2-3.2 7-4.5 12-3" fill="none" stroke="#F97316" stroke-width="1.6" stroke-linecap="round"/>`,
+
+      'obsidian-iron': `
+        <polygon points="24,9 36.5,16.2 36.5,31.8 24,39 11.5,31.8 11.5,16.2" fill="#1F242D" stroke="url(#${u}_steel)" stroke-width="1.6" stroke-linejoin="round"/>
+        <polygon points="24,15 31.5,19.4 31.5,28.6 24,33 16.5,28.6 16.5,19.4" fill="#111318" stroke="#475569" stroke-width="1"/>
+        <path d="M16.8 19.6v8.8M17.2 29l5.8 3.2" stroke="#38BDF8" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M31.2 19.6v8.8M30.8 19l-5.8-3.2" stroke="#EF4444" stroke-width="1.9" stroke-linecap="round"/>`,
+
+      'amber-dune': `
+        <circle cx="24" cy="17.2" r="6" fill="url(#${u}_gold)" stroke="#FEF3C7" stroke-width="0.8"/>
+        <path d="M7.5 34.5c5.5-5.5 10.5-7.8 16-4.5 5 3 10.5 1 17-3v9.5a4 4 0 0 1-4 4h-25a4 4 0 0 1-4-4z" fill="#4A3520" stroke="url(#${u}_gold)" stroke-width="1.2"/>
+        <path d="M7.5 31.5c5.5-4.8 11-5.8 17-2.2 4.8 2.8 9.8 1.5 16-2" fill="none" stroke="#F5E6C8" stroke-width="1.2" stroke-linecap="round"/>`,
+
+      'kyoto-bamboo': `
+        <circle cx="24" cy="24" r="14.2" fill="none" stroke="#5E9C78" stroke-width="3.4"/>
+        <circle cx="24" cy="24" r="15.8" fill="none" stroke="url(#${u}_gold)" stroke-width="0.9"/>
+        <circle cx="24" cy="24" r="12.5" fill="none" stroke="url(#${u}_gold)" stroke-width="0.9"/>
+        <path d="M21 12.2l1.6 23.6M27 12.2l-1.6 23.6" stroke="url(#${u}_gold)" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M19.8 20.5h3.2M20.4 27.5h3.2M25 20.5h3.2M24.4 27.5h3.2" stroke="#FEF3C7" stroke-width="1.1" stroke-linecap="round"/>`,
+
+      'abyssal-monarch': `
+        <polygon points="24,8 35.5,24 24,40 12.5,24" fill="#181526" stroke="#A855F7" stroke-width="1.9" stroke-linejoin="round"/>
+        <polygon points="24,14.5 30.2,24 24,33.5 17.8,24" fill="#0EA5E9" stroke="#E0F2FE" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="24,14.5 30.2,24 24,24" fill="#BAE6FD" fill-opacity="0.82"/>
+        <polygon points="24,24 30.2,24 24,33.5" fill="#0369A1" fill-opacity="0.85"/>`
     };
 
     const g = art[th.id] || art.none;
-    return `<svg viewBox="0 0 40 40" width="${size}" height="${size}" style="display:block;flex-shrink:0;" aria-hidden="true">${defs}${chassis}${g}</svg>`;
+    return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" style="display:block;flex-shrink:0;" aria-hidden="true">${defs}${tile}${g}</svg>`;
   }
 
   function renderSymbol(kind = 'fitness', id, size = 18) {
