@@ -1,6 +1,6 @@
 /**
- * Focusflow/js/stylestudio.js — Nexora V10.7 Style Studio 5D
- * • 4 Tabs: AI Haircuts | Stylist Chat | Lookbook Canvas | My Capsule
+ * Focusflow/js/stylestudio.js — Nexora V10.8 Style Studio 5D
+ * • 4 Tabs: AI Haircuts (preset list + transform card at bottom) | Stylist Chat | Lookbook Canvas | My Capsule
  * • Offline AI Cutout: explicit ./assets/ai-bg/ publicPath + isnet_quint8 model
  * • Stylist Chat: zero store links by default; links strictly on request
  */
@@ -339,16 +339,21 @@
     if (activeTab === 'haircuts') {
       const cur = HAIR_PRESETS.find((h) => h.id === selectedHairId) || HAIR_PRESETS[0];
       body.innerHTML = `
-        <div class="glass-card card-pad stack-sm">
-          <div class="flex-between"><span class="badge-pill">SIMULATED PREVIEW</span><span class="tiny-note">${esc(cur.match)} match</span></div>
-          <div class="ss-hair-stage"><canvas id="ss-hair-cvs"></canvas></div>
-          <div class="flex-between" style="gap:0.5rem;">
-            <label class="btn btn-ghost btn-sm" style="cursor:pointer;flex:1;" for="ss-selfie-inp">Upload Selfie<input id="ss-selfie-inp" type="file" accept="image/*" class="hidden"></label>
-            <input id="ss-hair-tone" type="color" value="${hairToneHex}" style="width:42px;height:32px;border:none;background:transparent;cursor:pointer;">
+        <div class="glass-card card-pad stack-md">
+          <div class="stack-sm">
+            <div class="flex-between"><span class="badge-pill">HAIRSTYLE LIST</span><span class="tiny-note">${esc(cur.match)} match</span></div>
+            <div class="grid-2">${HAIR_PRESETS.map((h) => `<button type="button" class="palette-swatch-card ${selectedHairId === h.id ? 'active' : ''}" data-hair-id="${h.id}"><strong>${esc(h.label)}</strong><span class="tiny-note">${esc(h.match)} • ${esc(h.note)}</span></button>`).join('')}</div>
           </div>
-          <div class="stack-sm"><div class="flex-between"><span class="tiny-note">Before / After Split</span><span class="tiny-note tabular-nums">${hairSplitPct}%</span></div><input type="range" id="ss-hair-split" min="15" max="85" value="${hairSplitPct}" style="width:100%;accent-color:var(--accent-primary);"></div>
-          <div class="grid-2">${HAIR_PRESETS.map((h) => `<button type="button" class="palette-swatch-card ${selectedHairId === h.id ? 'active' : ''}" data-hair-id="${h.id}"><strong>${esc(h.label)}</strong><span class="tiny-note">${esc(h.match)}</span></button>`).join('')}</div>
-          <div class="tiny-note">${esc(cur.note)} • Local Canvas approximation.</div>
+          <div class="glass-subcard stack-sm">
+            <div class="flex-between"><span class="badge-pill">SIMULATED TRANSFORM</span><span class="tiny-note">${esc(cur.label)}</span></div>
+            <div class="ss-hair-stage"><canvas id="ss-hair-cvs"></canvas></div>
+            <div class="flex-between" style="gap:0.5rem;">
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer;flex:1;" for="ss-selfie-inp">Upload Selfie<input id="ss-selfie-inp" type="file" accept="image/*" class="hidden"></label>
+              <input id="ss-hair-tone" type="color" value="${hairToneHex}" style="width:42px;height:32px;border:none;background:transparent;cursor:pointer;">
+            </div>
+            <div class="stack-sm"><div class="flex-between"><span class="tiny-note">Before / After Split</span><span class="tiny-note tabular-nums">${hairSplitPct}%</span></div><input type="range" id="ss-hair-split" min="15" max="85" value="${hairSplitPct}" style="width:100%;accent-color:var(--accent-primary);"></div>
+            <div class="tiny-note">Simulated Canvas approximation — not a real-time salon render.</div>
+          </div>
         </div>`;
       renderHairPreviewCanvas(body.querySelector('#ss-hair-cvs'));
       body.querySelector('#ss-selfie-inp').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { hairSelfieData = r.result; render(); }; r.readAsDataURL(f); };
