@@ -1,7 +1,7 @@
 /**
- * Focusflow/js/app.js — Nexora V10.11 Orchestrator
- * • Auto-ensures Glass Picker DOM + global MutationObserver hydration for select/date/time
- * • Smooth 60fps Home widget editing: GPU translate3d drag handle, 1-tap nudge arrows, centered SVG ×
+ * Focusflow/js/app.js — Nexora V10.12 Orchestrator
+ * • Cached-rect 60fps GPU translate3d Home widget drag + 1-tap nudge + centered SVG ×
+ * • Zero duplicate picker triggers (explicit hydration via FF.Utils.openModal & settings.js)
  * • Stealth/Panic: "stealth mode" in Smart Typer → custom code word + 6-digit PIN; 1 swipe + double tap locks
  */
 (function () {
@@ -34,8 +34,6 @@
   let filePickerResetTimer = null;
   let miniTimerIv = null;
   let bootComplete = false;
-  let pickerObserver = null;
-  let pickerHydrateRaf = null;
 
   let pinBuffer = '';
   let pinMode = null;
@@ -71,49 +69,6 @@
   window.addEventListener('unhandledrejection', (e) => {
     S()?.logError?.('unhandledrejection', e?.reason);
   });
-
-  function ensureGlassPickerDom() {
-    let bd = document.getElementById('ff-glass-picker-backdrop');
-    if (!bd) {
-      bd = document.createElement('div');
-      bd.id = 'ff-glass-picker-backdrop';
-      bd.className = 'modal-backdrop hidden';
-      bd.innerHTML = '<div id="ff-glass-picker-dialog" class="ff-glass-picker-dialog glass-card" role="dialog" aria-modal="true"></div>';
-      document.body.appendChild(bd);
-    }
-    bd.style.zIndex = '9999';
-    if (!bd.dataset.nxCloseBound) {
-      bd.dataset.nxCloseBound = '1';
-      bd.addEventListener('click', (e) => {
-        if (e.target === bd) U()?.closeGlassPicker?.();
-      });
-    }
-  }
-
-  function schedulePickerHydration(rootNode) {
-    if (pickerHydrateRaf) cancelAnimationFrame(pickerHydrateRaf);
-    pickerHydrateRaf = requestAnimationFrame(() => {
-      pickerHydrateRaf = null;
-      ensureGlassPickerDom();
-      U()?.hydrateGlassPickers?.(rootNode || document.body);
-    });
-  }
-
-  function setupGlobalPickerHydrator() {
-    ensureGlassPickerDom();
-    if (pickerObserver || typeof MutationObserver === 'undefined') return;
-    pickerObserver = new MutationObserver((mutations) => {
-      for (let i = 0; i < mutations.length; i++) {
-        if (mutations[i].addedNodes && mutations[i].addedNodes.length) {
-          schedulePickerHydration(document.body);
-          break;
-        }
-      }
-    });
-    const targets = [document.querySelector('.main-column'), document.getElementById('modal-body')].filter(Boolean);
-    targets.forEach((t) => pickerObserver.observe(t, { childList: true, subtree: true }));
-    schedulePickerHydration(document.body);
-  }
 
   function hideAllBlockingOverlays() {
     ['nx-launch-stage', 'nx-fx-transition', 'zen-curtain', 'pin-lock-overlay', 'modal-backdrop', 'more-sheet-backdrop', 'ff-glass-picker-backdrop']
@@ -441,13 +396,9 @@
       bodyHtml: `<form id="exg-form" class="stack-sm"><div class="form-group"><label class="form-label" for="exg-name">Exam</label><input id="exg-name" class="input-field" value="${esc(goal.name)}"></div><div class="grid-2"><button type="button" class="btn btn-ghost btn-sm" id="exg-off">Offline Estimate</button><button type="button" class="btn btn-sage btn-sm" id="exg-ai">AI Date Check</button></div><div id="exg-src-note" class="tiny-note"></div><div class="form-group"><label class="form-label" for="exg-date">Target Date</label><input id="exg-date" type="date" class="input-field" value="${esc(goal.targetDate || todayStr())}"></div><div class="form-row"><div class="form-group"><label class="form-label" for="exg-done">Done</label><input id="exg-done" type="number" min="0" class="input-field" value="${goal.completedChapters || 0}"></div><div class="form-group"><label class="form-label" for="exg-tot">Total</label><input id="exg-tot" type="number" min="1" class="input-field" value="${goal.totalChapters || 90}"></div></div><button type="submit" class="btn btn-primary">Save</button></form>`,
       onOpen: (body) => {
         const note = body.querySelector('#exg-src-note'); const dateEl = body.querySelector('#exg-date'); const nameEl = body.querySelector('#exg-name');
-        const syncDateTrig = (val) => {
-          dateEl.value = val;
-          const trig = dateEl.nextElementSibling;
-          if (trig?.classList?.contains('ff-select-trigger')) trig.querySelector('.ff-trig-val').textContent = val;
-        };
-        body.querySelector('#exg-off').onclick = () => { const est = offlineExamEstimate(nameEl.value.trim()); syncDateTrig(est.targetDate); note.textContent = est.source; };
-        body.querySelector('#exg-ai').onclick = async () => { note.textContent = 'Checking...'; const est = await lookupExamDateAI(nameEl.value.trim()); syncDateTrig(est.targetDate); note.textContent = est.source; };
+        const setDate = (val) => { dateEl.value = val; U().syncPickerTrigger?.(dateEl); };
+        body.querySelector('#exg-off').onclick = () => { const est = offlineExamEstimate(nameEl.value.trim()); setDate(est.targetDate); note.textContent = est.source; };
+        body.querySelector('#exg-ai').onclick = async () => { note.textContent = 'Checking...'; const est = await lookupExamDateAI(nameEl.value.trim()); setDate(est.targetDate); note.textContent = est.source; };
         body.querySelector('#exg-form').onsubmit = (e) => { e.preventDefault(); S().updateState((s) => { s.profile.examGoal = { name: nameEl.value.trim() || 'Exam Goal', targetDate: dateEl.value || U().addDays(todayStr(), 180), completedChapters: Math.max(0, Number(body.querySelector('#exg-done').value) || 0), totalChapters: Math.max(1, Number(body.querySelector('#exg-tot').value) || 90) }; }); U().closeModal(); renderHome(); };
       }
     });
@@ -528,9 +479,11 @@
     const props = T()?.renderCardProps?.(undefined, w.id) || '';
     const bp = w.type === 'daily_score' ? (T()?.renderBlueprint?.() || '') : '';
     const editControls = editHomeMode
-      ? `<div class="nx-edit-bar">
-           <button type="button" class="nx-drag-handle" data-w-drag="${esc(w.id)}" aria-label="Drag to move">${SVG_GRIP}</button>
-           <button type="button" class="nx-size-chip" data-w-resize="${esc(w.id)}" aria-label="Resize widget">${spec.label}</button>
+      ? `<div class="nx-edit-bar" data-w-drag-zone="${esc(w.id)}">
+           <div class="nx-edit-left">
+             <button type="button" class="nx-drag-handle" data-w-drag="${esc(w.id)}" aria-label="Drag to move">${SVG_GRIP}</button>
+             <button type="button" class="nx-size-chip" data-w-resize="${esc(w.id)}" aria-label="Resize widget">${spec.label}</button>
+           </div>
            <div class="nx-edit-right">
              <button type="button" class="nx-nudge-btn" data-w-move="${esc(w.id)}" data-w-dir="-1" aria-label="Move back">${SVG_PREV}</button>
              <button type="button" class="nx-nudge-btn" data-w-move="${esc(w.id)}" data-w-dir="1" aria-label="Move forward">${SVG_NEXT}</button>
@@ -562,7 +515,7 @@
       inner = `<div class="stack-sm" style="align-items:center;text-align:center;"><span class="badge-pill">STUDY DIAL</span>${T()?.renderGauge?.(score.studyPct, { size: 96, centerText: `${hrs}h`, subText: `/ ${tgt}h` }) || ''}<div class="tiny-note tabular-nums">${score.studyPct}% of goal</div></div>`;
     } else if (w.type === 'timetable') {
       const tasks = (st.timetable?.tasks || []).filter((t) => (t.date || today) === today).slice(0, 4);
-      inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">SCHEDULE</span><button type="button" class="btn btn-ghost btn-sm" data-hq-go="timetable">All</button></div>${tasks.length ? tasks.map((t) => { const done = Boolean(t.completedDates?.[today]); return `<div class="glass-subcard flex-between" style="padding:0.5rem 0.68rem;"><div class="flex-center" style="min-width:0;flex:1;"><button type="button" class="tt-check-circle ${done ? 'checked' : ''}" data-ht-chk="${esc(t.id)}">${done ? FF.Icons.check : ''}</button><div style="min-width:0;"><div style="font-weight:700;font-size:0.84rem;${done ? 'text-decoration:line-through;opacity:0.55;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.title)}</div><div class="tiny-note tabular-nums">${esc(t.startTime || '')} – ${esc(t.endTime || '')}</div></div></div></div>`; }).join('') : `<div class="tiny-note">${esc(meta.emptyTitle)}</div>`}</div>`;
+      inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">SCHEDULE</span><button type="button" class="btn btn-ghost btn-sm" data-hq-go="timetable">All</button></div>${tasks.length ? tasks.map((t) => { const done = Boolean(t.completedDates?.[today]); return `<div class="glass-subcard flex-between" style="padding:0.5rem 0.68rem;"><div class="flex-center" style="min-width:0;flex:1;"><button type="button" class="tt-check-circle ${done ? 'checked' : ''}" data-ht-chk="${esc(t.id)}">${done ? FF.Icons.check : ''}</button><div style="min-width:0;"><div style="font-weight:700;font-size:0.84rem;${done ? 'text-decoration:line-through;opacity:0.55;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.title)}</div><div class="tiny-note tabular-nums">${esc(U().formatTime12h(t.startTime))} – ${esc(U().formatTime12h(t.endTime))}</div></div></div></div>`; }).join('') : `<div class="tiny-note">${esc(meta.emptyTitle)}</div>`}</div>`;
     } else if (w.type === 'fitness') {
       const streak = st.fitness?.streak || 0; const done = Boolean(st.fitness?.logs?.[today]); const goal = st.analytics?.stepGoal || 8000;
       inner = `<div class="stack-sm"><div class="flex-center"><span class="nx-symbol-chip">${T()?.renderSymbol?.('fitness', undefined, 18) || ''}</span><span class="badge-pill">FITNESS</span></div><strong style="font-size:1.05rem;">${done ? 'Logged' : `${streak}d Streak`}</strong><div class="tiny-note tabular-nums">${steps.toLocaleString()}/${goal.toLocaleString()} steps</div>${T()?.renderBar?.(Math.min(100, Math.round((steps / Math.max(1, goal)) * 100))) || ''}</div>`;
@@ -585,6 +538,7 @@
     let curX = 0;
     let curY = 0;
     let hoveredCard = null;
+    let cachedRects = [];
     let rafId = null;
 
     const clearHover = () => {
@@ -597,18 +551,22 @@
     const updateFrame = () => {
       rafId = null;
       if (!activeCard) return;
-      const dx = curX - startX;
-      const dy = curY - startY;
-      activeCard.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.03)`;
-      const elUnder = document.elementFromPoint(curX, curY)?.closest?.('.bento-card[data-w-id]');
-      if (elUnder && elUnder !== activeCard) {
-        if (hoveredCard !== elUnder) {
-          clearHover();
-          hoveredCard = elUnder;
+      activeCard.style.transform = `translate3d(${curX - startX}px, ${curY - startY}px, 0) scale(1.025)`;
+      let hit = null;
+      for (let i = 0; i < cachedRects.length; i++) {
+        const r = cachedRects[i];
+        if (r.id === activeId) continue;
+        if (curX >= r.left && curX <= r.right && curY >= r.top && curY <= r.bottom) {
+          hit = r.el;
+          break;
+        }
+      }
+      if (hit !== hoveredCard) {
+        clearHover();
+        if (hit) {
+          hoveredCard = hit;
           hoveredCard.classList.add('nx-drop-target');
         }
-      } else {
-        clearHover();
       }
     };
 
@@ -622,6 +580,7 @@
       clearHover();
       activeCard = null;
       activeId = null;
+      cachedRects = [];
       if (targetId && targetId !== sourceId) swapWidgetsById(sourceId, targetId);
     };
 
@@ -635,6 +594,10 @@
         activeId = card.dataset.wId;
         startX = curX = e.clientX;
         startY = curY = e.clientY;
+        cachedRects = Array.from(root.querySelectorAll('.bento-card[data-w-id]')).map((el) => {
+          const rect = el.getBoundingClientRect();
+          return { id: el.dataset.wId, el, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+        });
         card.classList.add('nx-dragging-card');
         handle.setPointerCapture?.(e.pointerId);
         U().haptic?.(8);
@@ -978,7 +941,6 @@
 
   async function bootApp() {
     try {
-      ensureGlassPickerDom();
       hideAllBlockingOverlays();
       setupExternalFilePickerGuard();
       setupPinKeypad();
@@ -992,7 +954,6 @@
       FF.Navigation?.renderNavigation?.();
       setupStealthGestures();
       renderHome();
-      setupGlobalPickerHydrator();
       FF.Study?.syncTimerOnLoad?.();
       renderLiveFocusPill();
       FF.Notifications?.start?.();
