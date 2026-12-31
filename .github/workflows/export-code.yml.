@@ -9,13 +9,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Zip source code only
+        shell: python
         run: |
-          zip -r Nexora-code-only.zip . \
-            -x "assets/*" "*/assets/*" \
-               "node_modules/*" "*/node_modules/*" \
-               "www/*" "*/www/*" \
-               ".git/*" \
-               "*.mp4" "*.webm" "*.png" "*.jpg" "*.jpeg" "*.webp" "*.gif" "*.ico" "*.zip" "*.apk" "*.onnx" "*.wasm" "*.task"
+          import os, zipfile
+          exts = {'.html', '.css', '.js', '.json', '.java', '.xml', '.yml', '.yaml', '.gradle', '.md', '.txt', '.properties'}
+          skip = {'assets', 'node_modules', 'www', '.git', 'build', 'dist'}
+          with zipfile.ZipFile('Nexora-code-only.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+              for root, dirs, files in os.walk('.'):
+                  dirs[:] = [d for d in dirs if d not in skip]
+                  for f in files:
+                      if os.path.splitext(f)[1].lower() in exts:
+                          p = os.path.join(root, f)
+                          z.write(p, os.path.relpath(p, '.'))
       - uses: actions/upload-artifact@v4
         with:
           name: Nexora-code-only
