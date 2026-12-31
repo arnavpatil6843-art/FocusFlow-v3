@@ -1,8 +1,7 @@
 /**
- * Focusflow/js/navigation.js — Nexora V10.9 Non-Shuffling 5-Slot Dock
- * • Smart Typer (header search bar):
- *    - Before setup: type "stealth mode" to open Stealth Setup
- *    - After setup: type your custom code word → 6-digit PIN gate
+ * Focusflow/js/navigation.js — Nexora V10.10 Non-Shuffling 5-Slot Dock
+ * • Adds Study Tracker into More sheet & desktop navigation
+ * • Smart Typer: "stealth mode" before setup → custom code word + 6-digit PIN after setup
  */
 (function () {
   'use strict';
@@ -15,6 +14,7 @@
       home: { label: 'Home', short: 'Home', icon: I.home || '' },
       timetable: { label: 'Timetable', short: 'Schedule', icon: I.timetable || '' },
       study: { label: 'Study Timer', short: 'Study', icon: I.study || '' },
+      studyTracker: { label: 'Study Tracker', short: 'Tracker', icon: I.analytics || I.study || '' },
       fitness: { label: 'Fitness', short: 'Fitness', icon: I.fitness || '' },
       habits: { label: 'Habits', short: 'Habits', icon: I.habits || '' },
       styleStudio: { label: 'Style Studio', short: 'Style', icon: I.styleStudio || '' },
@@ -74,6 +74,7 @@
       if (currentView === 'home') FF.App?.renderHome?.();
       else if (currentView === 'timetable') FF.Timetable?.render?.();
       else if (currentView === 'study') FF.Study?.render?.();
+      else if (currentView === 'studyTracker') FF.StudyTracker?.render?.();
       else if (currentView === 'fitness') (window.NexoraFitness?.render || window.NexoraFitness?.init)?.();
       else if (currentView === 'habits') FF.Habits?.render?.();
       else if (currentView === 'styleStudio') FF.StyleStudio?.render?.();
