@@ -1,5 +1,5 @@
 /**
- * Focusflow/js/navigation.js — Nexora V10.12 Non-Shuffling 5-Slot Dock
+ * Focusflow/js/navigation.js — Nexora V10.13 Non-Shuffling 5-Slot Dock
  * • Wired to Study Tracker in More sheet & sidebar
  * • Zero duplicate picker re-hydration
  * • Smart Typer: "stealth mode" before setup → custom code word + 6-digit PIN after setup
