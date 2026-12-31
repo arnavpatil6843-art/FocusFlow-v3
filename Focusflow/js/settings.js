@@ -1,5 +1,7 @@
 /**
- * Focusflow/js/settings.js — Nexora V10.8 5-Tier Settings, Explicit Dock & Field Manual
+ * Focusflow/js/settings.js — Nexora V10.12 5-Tier Settings, Explicit Dock & Field Manual
+ * • Renders 40x40 machined metallic emblems in 20 Worlds without double-boxing
+ * • Hydrates Settings <select> controls cleanly via FF.Utils.hydrateGlassPickers
  */
 (function () {
   'use strict';
@@ -16,6 +18,7 @@
   const SIDE_TABS = [
     { id: 'home', label: 'Home' },
     { id: 'timetable', label: 'Timetable' },
+    { id: 'studyTracker', label: 'Study Tracker' },
     { id: 'fitness', label: 'Fitness' },
     { id: 'habits', label: 'Habits' },
     { id: 'styleStudio', label: 'Style Studio' },
@@ -87,14 +90,15 @@
   ];
 
   const FIELD_MANUAL = [
-    { id: 'home', title: 'Home Command Deck', tag: 'Overview', summary: 'Daily briefing, score index, readiness, exam countdown, and customizable bento tiles.', controls: 'Long-press (500ms) any tile to drag-swap or tap the bottom-right corner grip to cycle 2×1 / 2×2 / 4×1 / 4×2. Done bar stays pinned at top.' },
-    { id: 'timetable', title: 'Timetable & OCR', tag: 'Schedule', summary: 'Date-navigable blocks with glass pickers and offline OCR scanning.', controls: 'Tap + Task or use OCR to import blocks.' },
-    { id: 'study', title: 'Study Timer & Zen', tag: 'Center Orb', summary: 'Focus presets, Zen curtain, floating mini-timer, and distraction shield.', controls: 'Launch directly from the raised center Study orb.' },
-    { id: 'fitness', title: 'Fitness Cockpit', tag: 'Training', summary: 'Full-screen guided player hiding outer chrome during live sets, inline steppers, and PNG proof cards.', controls: 'Switch Routines, 7-Day, and PRs.' },
-    { id: 'habits', title: 'Habit Rhythm', tag: 'Consistency', summary: 'Grouped daily rituals with streaks, freeze tokens, and 28-day heatmaps.', controls: 'Tap to check off and earn XP.' },
-    { id: 'styleStudio', title: 'Style Studio 5D', tag: 'Stylist', summary: 'AI Haircuts (preset list + simulated transform), Stylist Chat (links on request), Lookbook Canvas, and My Capsule.', controls: 'Use Fit Focus to crop & score garments.' },
-    { id: 'analytics', title: 'Analytics & Budgets', tag: 'Telemetry', summary: 'Daily score breakdown, sleep readiness, study momentum, and app budgets.', controls: 'Log sleep to calibrate readiness.' },
-    { id: 'settings', title: 'Settings & 20 Worlds', tag: 'System', summary: 'Explicit 5-slot dock, 20 worlds, palettes, widgets, Stealth Mode, and .nexora backups.', controls: '5-swipe header sets up Stealth once; 1 swipe + double tap locks permanently.' }
+    { id: 'home', title: 'Home Command Deck', tag: 'Overview', summary: 'Daily briefing, score index, readiness, exam countdown, and customizable bento tiles.', controls: 'Long-press any tile to enter edit mode: drag by the handle, tap ‹/› to nudge, tap size pill to cycle 2×1–4×2, or tap × to hide.' },
+    { id: 'timetable', title: 'Timetable', tag: 'Schedule', summary: 'Date-navigable blocks with frosted glass date, time, and category pickers.', controls: 'Tap + Task to schedule fixed or flexible blocks.' },
+    { id: 'study', title: 'Study Timer & Zen', tag: 'Center Orb', summary: 'Focus presets, Zen curtain, floating mini-timer, and offline PDF reader.', controls: 'Launch directly from the raised center Study orb.' },
+    { id: 'studyTracker', title: 'Study Tracker', tag: 'JEE Prep', summary: 'Chapter-wise syllabus, PYQ counter, zero-backlog queue, date-wise test scores, and 28d/90d heatmap with weekly recovery day.', controls: 'Open from More → Study Tracker.' },
+    { id: 'fitness', title: 'Fitness Cockpit', tag: 'Training', summary: 'Full-screen guided player, inline steppers, and 7-day logs.', controls: 'Switch Routines, 7-Day, and PRs.' },
+    { id: 'habits', title: 'Habit Rhythm', tag: 'Consistency', summary: 'Grouped daily rituals with streaks and freeze tokens.', controls: 'Tap to check off and earn XP.' },
+    { id: 'styleStudio', title: 'Style Studio', tag: 'Stylist', summary: 'Stylist Chat (links on request), Lookbook Canvas, and My Capsule.', controls: 'Use Fit Focus to crop & score garments.' },
+    { id: 'analytics', title: 'Analytics & Budgets', tag: 'Telemetry', summary: 'Daily score breakdown, sleep readiness, and study momentum.', controls: 'Log sleep to calibrate readiness.' },
+    { id: 'settings', title: 'Settings & 20 Worlds', tag: 'System', summary: 'Explicit 5-slot dock, 20 worlds, palettes, widgets, Stealth Mode, and .nexora backups.', controls: 'Type "stealth mode" in Smart Typer to configure; 1 swipe + double tap on header locks.' }
   ];
 
   function applyPalettePreset() {
@@ -138,14 +142,14 @@
       <div class="section-header"><div class="section-title-row"><h2 class="section-title">Settings</h2><div class="section-theme-stripe"></div></div></div>
       <div class="stack-md">
         <div>
-          <div class="form-label" style="margin:0 0 0.32rem 0.25rem;">1. Profile &amp; Dock</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">1. Profile &amp; Dock</div>
           <div class="glass-card settings-group-card">
             ${row('profile', FF.Icons.home, 'Profile, Persona & Goals', `${st.profile.name} • ${st.profile.examGoal?.name || 'Exam Goal'}`)}
             ${row('nav_dock', FF.Icons.more, 'Navigation Dock & Shell', `${slots.slot1} • ${slots.slot2} • [Study] • ${slots.slot4}`)}
           </div>
         </div>
         <div>
-          <div class="form-label" style="margin:0 0 0.32rem 0.25rem;">2. 20 Worlds &amp; Coachwork</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">2. 20 Worlds &amp; Coachwork</div>
           <div class="glass-card settings-group-card">
             ${row('worlds', FF.Icons.sparkle, '20 Flagship Theme Worlds', `${themeObj.name} • ${Math.round((s.videoOpacity ?? 0.9) * 100)}% clarity`)}
             ${row('palettes', FF.Icons.palette, '20 Whole-App Palettes', `${pal.name} (${pal.category.toUpperCase()})`)}
@@ -155,7 +159,7 @@
           </div>
         </div>
         <div>
-          <div class="form-label" style="margin:0 0 0.32rem 0.25rem;">3. Widgets &amp; Android</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">3. Widgets &amp; Android</div>
           <div class="glass-card settings-group-card">
             ${row('widgets', FF.Icons.layers, 'Android Home Widgets', `${s.themeWidgets !== false ? 'Themed artwork' : `Glass ${s.widgetGlassAlpha ?? 12}%`}`)}
             ${row('notifications', FF.Icons.bell, 'Alerts, Sound & Haptics', `${s.notificationsMaster !== false ? 'Active' : 'Muted'} • ${s.notifLeadMinutes || 10}m`)}
@@ -163,14 +167,14 @@
           </div>
         </div>
         <div>
-          <div class="form-label" style="margin:0 0 0.32rem 0.25rem;">4. Security &amp; Backup</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">4. Security &amp; Backup</div>
           <div class="glass-card settings-group-card">
-            ${row('applock', FF.Icons.lock, 'App Passcode & Stealth Mode', st.stealth?.configured ? `Trigger: ${st.stealth.triggerWord || '#vault'}` : 'Not configured')}
+            ${row('applock', FF.Icons.lock, 'App Passcode & Stealth Mode', st.stealth?.configured ? `Trigger: ${st.stealth.triggerWord || '#vault'}` : 'Type "stealth mode" in search')}
             ${row('backup', FF.Icons.database, '.nexora Backup & Diagnostics', 'State, media, wallpaper & PDFs')}
           </div>
         </div>
         <div>
-          <div class="form-label" style="margin:0 0 0.32rem 0.25rem;">5. Quick Guide</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">5. Quick Guide</div>
           <div class="glass-card settings-group-card">
             ${row('guide', FF.Icons.book, 'Dashboard Field Manual', 'Every screen, control & Try-It jump')}
           </div>
@@ -190,7 +194,7 @@
       <div class="stack-md">
         <div class="glass-card card-pad stack-sm">
           <div class="flex-between"><span class="badge-pill">FIELD MANUAL</span><span class="tiny-note">${FIELD_MANUAL.length} Dashboards</span></div>
-          <input id="guide-search-inp" class="input-field" value="${esc(guideQuery)}" placeholder="Search features, OCR, collars, widgets...">
+          <input id="guide-search-inp" class="input-field" value="${esc(guideQuery)}" placeholder="Search features, study tracker, widgets...">
           <div class="segmented-pill-row" style="margin:0;">
             <button type="button" class="segmented-pill-item ${activeGuideTab === 'all' ? 'active' : ''}" data-g-tab="all">All</button>
             ${FIELD_MANUAL.map((m) => `<button type="button" class="segmented-pill-item ${activeGuideTab === m.id ? 'active' : ''}" data-g-tab="${m.id}">${esc(m.tag)}</button>`).join('')}
@@ -225,7 +229,7 @@
     } else if (activeSubPage === 'worlds') {
       const catalog = T()?.getCatalog?.() || [];
       const brightPct = Math.round((s.videoOpacity ?? 0.90) * 100);
-      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="stack-sm"><div class="flex-between"><strong>Video Clarity</strong><span id="vb-readout" class="badge-pill tabular-nums">${brightPct}%</span></div><input type="range" id="vb-slider" min="30" max="100" step="2" value="${brightPct}" style="width:100%;accent-color:var(--accent-primary);"></div><div class="nx-theme-showcase-grid">${catalog.map((th) => `<button type="button" class="nx-theme-showcase ${curConcept === th.id ? 'active' : ''}" data-concept-pick="${esc(th.id)}">${th.briefing || th.wallpaper ? `<div class="nx-theme-showcase-bg" style="background-image:url('${th.briefing || th.wallpaper}');"></div>` : ''}<span class="nx-theme-crest">${T()?.renderCrest?.(th.id, 22) || ''}</span><div class="nx-theme-info"><div class="nx-theme-name">${esc(th.name)}</div><div class="nx-theme-sub">${esc(th.sub)}</div></div></button>`).join('')}</div></div>`;
+      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="stack-sm"><div class="flex-between"><strong>Video Clarity</strong><span id="vb-readout" class="badge-pill tabular-nums">${brightPct}%</span></div><input type="range" id="vb-slider" min="30" max="100" step="2" value="${brightPct}" style="width:100%;accent-color:var(--accent-primary);"></div><div class="nx-theme-showcase-grid">${catalog.map((th) => `<button type="button" class="nx-theme-showcase ${curConcept === th.id ? 'active' : ''}" data-concept-pick="${esc(th.id)}">${th.briefing || th.wallpaper ? `<div class="nx-theme-showcase-bg" style="background-image:url('${th.briefing || th.wallpaper}');"></div>` : ''}<span class="nx-theme-crest">${T()?.renderCrest?.(th.id, 40) || ''}</span><div class="nx-theme-info"><div class="nx-theme-name">${esc(th.name)}</div><div class="nx-theme-sub">${esc(th.sub)}</div></div></button>`).join('')}</div></div>`;
     } else if (activeSubPage === 'palettes') {
       const list = activeThemeCategory === 'all' ? UI_THEMES : UI_THEMES.filter((t) => t.category === activeThemeCategory);
       bodyHtml = `<div class="glass-card card-pad stack-md"><div class="chip-group">${['all', 'dark', 'light', 'minimal', 'trendy'].map((c) => `<button type="button" class="chip-btn ${activeThemeCategory === c ? 'active' : ''}" data-cat-flt="${c}">${c.toUpperCase()}</button>`).join('')}</div><div class="palette-grid">${list.map((pal) => `<button type="button" class="palette-swatch-card ${curPalette === pal.id ? 'active' : ''}" data-palette-key="${pal.id}"><div class="palette-multi-strip"><span class="palette-strip-color" style="background:${pal.cream};"></span><span class="palette-strip-color" style="background:${pal.primary};"></span><span class="palette-strip-color" style="background:${pal.secondary};"></span><span class="palette-strip-color" style="background:${pal.tertiary};"></span></div><strong style="font-size:0.84rem;margin-top:0.2rem;">${esc(pal.name)}</strong><div class="tiny-note">${esc(pal.desc)}</div></button>`).join('')}</div></div>`;
@@ -240,23 +244,25 @@
       const alpha = Number.isFinite(Number(s.widgetGlassAlpha)) ? Number(s.widgetGlassAlpha) : 12;
       bodyHtml = `<div class="glass-card card-pad stack-md"><label class="switch-row"><div><strong>Themed Widgets</strong><div class="tiny-note">On: theme art • Off: crystal glass</div></div><span class="switch"><input type="checkbox" id="wg-theme-tog" ${s.themeWidgets !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><div class="chip-group">${[0, 12, 28, 45].map((pct) => `<button type="button" class="chip-btn ${alpha === pct ? 'active' : ''}" data-wg-alpha="${pct}">${pct}%</button>`).join('')}</div><button type="button" class="btn btn-primary btn-sm" id="wg-push-btn">Refresh Widgets</button></div>`;
     } else if (activeSubPage === 'notifications') {
-      bodyHtml = `<div class="glass-card card-pad stack-sm"><label class="switch-row"><strong>Master Alerts</strong><span class="switch"><input type="checkbox" id="set-notif-master" ${s.notificationsMaster !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><label class="switch-row"><strong>Haptics</strong><span class="switch"><input type="checkbox" id="set-haptics" ${s.hapticsEnabled !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><select id="set-sound" class="input-field"><option value="chimes" ${(s.soundProfile || 'chimes') === 'chimes' ? 'selected' : ''}>Short Tactile Ticks</option><option value="silent" ${s.soundProfile === 'silent' ? 'selected' : ''}>Silent</option></select><input id="set-lead" type="number" min="0" max="60" class="input-field" value="${s.notifLeadMinutes ?? 10}"><button type="button" class="btn btn-primary btn-sm" id="set-notif-save">Save</button></div>`;
+      bodyHtml = `<div class="glass-card card-pad stack-sm"><label class="switch-row"><strong>Master Alerts</strong><span class="switch"><input type="checkbox" id="set-notif-master" ${s.notificationsMaster !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><label class="switch-row"><strong>Haptics</strong><span class="switch"><input type="checkbox" id="set-haptics" ${s.hapticsEnabled !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><div class="form-group"><label class="form-label" for="set-sound">Sound Profile</label><select id="set-sound" class="input-field"><option value="chimes" ${(s.soundProfile || 'chimes') === 'chimes' ? 'selected' : ''}>Short Tactile Ticks</option><option value="silent" ${s.soundProfile === 'silent' ? 'selected' : ''}>Silent</option></select></div><div class="form-group"><label class="form-label" for="set-lead">Reminder Lead (Mins)</label><input id="set-lead" type="number" min="0" max="60" class="input-field" value="${s.notifLeadMinutes ?? 10}"></div><button type="button" class="btn btn-primary btn-sm" id="set-notif-save">Save</button></div>`;
     } else if (activeSubPage === 'permissions') {
       bodyHtml = `<div class="glass-card card-pad stack-sm"><div class="glass-subcard flex-between"><strong>Accessibility</strong><button type="button" class="btn btn-primary btn-sm" id="p-grant-acc">Open</button></div><div class="glass-subcard flex-between"><strong>Overlay</strong><button type="button" class="btn btn-ghost btn-sm" id="p-grant-ov">Open</button></div><div class="glass-subcard flex-between"><strong>Usage Stats</strong><button type="button" class="btn btn-ghost btn-sm" id="p-grant-usg">Open</button></div><div class="glass-subcard flex-between"><strong>Steps</strong><button type="button" class="btn btn-sage btn-sm" id="p-grant-stp">Allow</button></div></div>`;
     } else if (activeSubPage === 'applock') {
       const configured = Boolean(st.stealth?.configured && st.stealth?.pinHash);
-      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="tiny-note">Stealth status: <strong>${configured ? `Configured (${esc(st.stealth.triggerWord || '#vault')})` : 'First-time 5-swipe setup ready'}</strong></div><div class="grid-2"><button type="button" class="btn btn-primary btn-sm" id="st-open-setup">${configured ? 'Update PIN / Word' : 'Set 6-Digit PIN'}</button><button type="button" class="btn btn-danger btn-sm" id="st-panic-lock">Panic Lock Now</button></div></div>`;
+      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="tiny-note">Stealth status: <strong>${configured ? `Configured (${esc(st.stealth.triggerWord || '#vault')})` : 'Type "stealth mode" in Smart Typer to set up'}</strong></div><div class="grid-2"><button type="button" class="btn btn-primary btn-sm" id="st-open-setup">${configured ? 'Update PIN / Word' : 'Set 6-Digit PIN'}</button><button type="button" class="btn btn-danger btn-sm" id="st-panic-lock">Panic Lock Now</button></div></div>`;
     } else if (activeSubPage === 'backup') {
       const backups = FF.Storage.getBackups?.() || [];
       bodyHtml = `<div class="glass-card card-pad stack-md"><div class="grid-2"><button type="button" class="btn btn-primary btn-sm" id="bk-export">Export .nexora</button><label class="btn btn-sage btn-sm" style="cursor:pointer;" for="bk-import">Restore<input id="bk-import" type="file" accept=".nexora,.zip" class="hidden"></label></div>${backups.map((b) => `<div class="glass-subcard flex-between"><span class="tiny-note">${esc(b.date)}</span><button type="button" class="btn btn-ghost btn-sm" data-bk-res="${esc(b.id)}">Restore</button></div>`).join('')}<button type="button" class="btn btn-danger btn-sm" id="bk-reset-all">Reset Data</button></div>`;
     } else if (activeSubPage === 'guide') {
       bodyHtml = renderGuideSection();
     } else {
-      bodyHtml = `<div class="glass-card card-pad stack-sm"><div class="form-row"><input id="set-name" class="input-field" value="${esc(st.profile.name || '')}" placeholder="Name"><input id="set-alias" class="input-field" value="${esc(st.profile.appAlias || 'NEXORA')}" placeholder="Alias"></div><input id="set-focus" class="input-field" value="${esc(st.profile.primaryFocus || '')}" placeholder="Focus"><select id="set-persona" class="input-field"><option value="greeting" ${(st.profile.headerPersona || 'greeting') === 'greeting' ? 'selected' : ''}>Greeting</option><option value="mantra" ${st.profile.headerPersona === 'mantra' ? 'selected' : ''}>Mantra</option></select><input id="set-mantra" class="input-field" value="${esc(st.profile.headerMantra || '')}" placeholder="Mantra"><input id="set-gemkey" type="password" class="input-field" value="${esc(st.styleStudio?.geminiApiKey || '')}" placeholder="Optional Gemini API key"><button type="button" class="btn btn-primary" id="set-save-profile">Save</button></div>`;
+      bodyHtml = `<div class="glass-card card-pad stack-sm"><div class="form-row"><div class="form-group"><label class="form-label" for="set-name">Name</label><input id="set-name" class="input-field" value="${esc(st.profile.name || '')}" placeholder="Name"></div><div class="form-group"><label class="form-label" for="set-alias">App Alias</label><input id="set-alias" class="input-field" value="${esc(st.profile.appAlias || 'NEXORA')}" placeholder="Alias"></div></div><div class="form-group"><label class="form-label" for="set-focus">Primary Focus</label><input id="set-focus" class="input-field" value="${esc(st.profile.primaryFocus || '')}" placeholder="e.g. JEE + Glow-up"></div><div class="form-group"><label class="form-label" for="set-persona">Header Display</label><select id="set-persona" class="input-field"><option value="greeting" ${(st.profile.headerPersona || 'greeting') === 'greeting' ? 'selected' : ''}>Greeting</option><option value="mantra" ${st.profile.headerPersona === 'mantra' ? 'selected' : ''}>Mantra</option></select></div><div class="form-group"><label class="form-label" for="set-mantra">Header Mantra</label><input id="set-mantra" class="input-field" value="${esc(st.profile.headerMantra || '')}" placeholder="Mantra"></div><div class="form-group"><label class="form-label" for="set-gemkey">Gemini API Key (Optional)</label><input id="set-gemkey" type="password" class="input-field" value="${esc(st.styleStudio?.geminiApiKey || '')}" placeholder="Optional Gemini API key"></div><button type="button" class="btn btn-primary" id="set-save-profile">Save</button></div>`;
     }
 
     const titles = { profile: 'Profile', nav_dock: 'Navigation Dock', worlds: '20 Worlds', palettes: 'Palettes', layouts: 'Layouts', glass: 'Glass & Fonts', animations: 'Motion', widgets: 'Widgets', notifications: 'Alerts', permissions: 'Permissions', applock: 'Security & Stealth', backup: 'Backup', guide: 'Quick Guide' };
     root.innerHTML = `<div class="section-header"><div class="flex-center" style="gap:0.6rem;"><button type="button" class="icon-btn" id="set-back-btn">${FF.Icons.chevronLeft}</button><h2 class="section-title" style="font-size:1.35rem;">${esc(titles[activeSubPage] || 'Settings')}</h2></div></div>${bodyHtml}`;
+
+    FF.Utils?.hydrateGlassPickers?.(root);
 
     root.querySelector('#set-back-btn').onclick = closeSubPage;
     root.querySelectorAll('[data-dock-slot]').forEach((sel) => {
