@@ -1,6 +1,6 @@
 /**
- * Focusflow/js/navigation.js — Nexora V10.13 Non-Shuffling 5-Slot Dock
- * • Wired to Study Tracker in More sheet & sidebar
+ * Focusflow/js/navigation.js — Nexora V10.14 Non-Shuffling 5-Slot Dock
+ * • Wired to Study Tracker (dedicated hardware icon) in More sheet & sidebar
  * • Zero duplicate picker re-hydration
  * • Smart Typer: "stealth mode" before setup → custom code word + 6-digit PIN after setup
  */
@@ -15,7 +15,7 @@
       home: { label: 'Home', short: 'Home', icon: I.home || '' },
       timetable: { label: 'Timetable', short: 'Schedule', icon: I.timetable || '' },
       study: { label: 'Study Timer', short: 'Study', icon: I.study || '' },
-      studyTracker: { label: 'Study Tracker', short: 'Tracker', icon: I.analytics || I.study || '' },
+      studyTracker: { label: 'Study Tracker', short: 'Tracker', icon: I.studyTracker || I.analytics || '' },
       fitness: { label: 'Fitness', short: 'Fitness', icon: I.fitness || '' },
       habits: { label: 'Habits', short: 'Habits', icon: I.habits || '' },
       styleStudio: { label: 'Style Studio', short: 'Style', icon: I.styleStudio || '' },
