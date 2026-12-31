@@ -3,235 +3,114 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#08090C" id="nx-meta-theme-color">
-  <meta name="description" content="Nexora — Offline-First Flagship Personal Productivity OS.">
+  <meta id="nx-meta-theme-color" name="theme-color" content="#08090C">
   <title>Nexora</title>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
-
-  <script>
-    (function initAppearanceEarly() {
-      try {
-        var root = document.documentElement;
-        root.setAttribute('data-ui', localStorage.getItem('nexora_theme') || 'obsidian-champagne');
-        root.setAttribute('data-concept', localStorage.getItem('nexora_concept') || 'none');
-        root.setAttribute('data-layout', localStorage.getItem('nexora_layout') || 'nebula-bento');
-        root.setAttribute('data-home-comp', localStorage.getItem('nexora_home_comp') || 'bento-deck');
-        root.setAttribute('data-glass', localStorage.getItem('nexora_glass') || 'crystal');
-        root.setAttribute('data-corners', localStorage.getItem('nexora_corners') || 'editorial');
-        root.setAttribute('data-font', localStorage.getItem('nexora_font') || 'editorial');
-        root.setAttribute('data-density', localStorage.getItem('nexora_density') || 'balanced');
-        root.setAttribute('data-motion', localStorage.getItem('nexora_motion') || 'cinema');
-        root.setAttribute('data-ambient', localStorage.getItem('nexora_ambient') || 'orbs');
-        root.setAttribute('data-voice', localStorage.getItem('nexora_voice') || 'immersive');
-        var vb = localStorage.getItem('nexora_video_bright');
-        root.style.setProperty('--video-opacity', vb || '0.90');
-      } catch (e) {}
-    })();
-  </script>
-
-  <link rel="stylesheet" href="./assets/fonts/plus-jakarta-sans/400.css">
-  <link rel="stylesheet" href="./assets/fonts/plus-jakarta-sans/600.css">
-  <link rel="stylesheet" href="./assets/fonts/plus-jakarta-sans/700.css">
-  <link rel="stylesheet" href="./assets/fonts/plus-jakarta-sans/800.css">
-  <link rel="stylesheet" href="./assets/fonts/cormorant-garamond/600.css">
-  <link rel="stylesheet" href="./assets/fonts/cormorant-garamond/700.css">
-  <link rel="stylesheet" href="./assets/fonts/jetbrains-mono/500.css">
-  <link rel="stylesheet" href="./assets/fonts/jetbrains-mono/700.css">
-  <link rel="stylesheet" href="./assets/fonts/chakra-petch/600.css">
-  <link rel="stylesheet" href="./assets/fonts/chakra-petch/700.css">
-  <link rel="stylesheet" href="./assets/fonts/chakra-petch/700-italic.css">
-  <link rel="stylesheet" href="./assets/fonts/cinzel/600.css">
-  <link rel="stylesheet" href="./assets/fonts/cinzel/700.css">
-  <link rel="stylesheet" href="./assets/fonts/space-grotesk/500.css">
-  <link rel="stylesheet" href="./assets/fonts/space-grotesk/700.css">
-  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="theme-dark">
+<body>
+  <div id="nx-fx-transition" class="nx-fx-transition hidden"></div>
+  <div id="nx-launch-stage" class="nx-launch-stage hidden"></div>
 
-  <!-- Crystal 1A Ambient Lighting & Video Engine -->
-  <div class="ambient-lighting-engine" id="ambient-engine" aria-hidden="true">
-    <div class="ambient-theme-wallpaper" id="ambient-theme-wallpaper"></div>
-    <video class="ambient-theme-video" id="ambient-theme-video" autoplay loop muted playsinline preload="auto"></video>
-    <div class="ambient-custom-wallpaper" id="ambient-custom-wallpaper"></div>
-    <div class="ambient-theme-scrim" id="ambient-theme-scrim"></div>
+  <div class="ambient-lighting-engine" aria-hidden="true">
+    <div id="ambient-theme-wallpaper" class="ambient-theme-wallpaper"></div>
+    <div id="ambient-custom-wallpaper" class="ambient-custom-wallpaper"></div>
+    <video id="ambient-theme-video" class="ambient-theme-video" muted loop playsinline preload="auto"></video>
+    <div class="ambient-theme-scrim"></div>
     <div class="ambient-orb ambient-orb-1"></div>
     <div class="ambient-orb ambient-orb-2"></div>
     <div class="ambient-orb ambient-orb-3"></div>
     <div class="ambient-pattern-layer"></div>
-    <div class="ambient-concept-art" id="ambient-concept-art"></div>
+    <div class="ambient-concept-art"></div>
     <canvas id="ambient-fx-canvas" class="ambient-fx-canvas"></canvas>
-    <div id="ambient-global-props" class="ambient-global-props"></div>
   </div>
+  <div id="ambient-global-props" class="ambient-global-props" aria-hidden="true"></div>
 
-  <!-- Full-Screen FX Overlays (Hidden Globally on Boot) -->
-  <div id="nx-fx-transition" class="nx-fx-transition hidden" aria-hidden="true"></div>
-  <div id="nx-launch-stage" class="nx-launch-stage hidden" aria-hidden="true"></div>
-
-  <!-- Visible Boot Recovery Banner (Hidden Unless Fatal Error Occurs) -->
-  <div id="nx-boot-error" class="nx-boot-error hidden" role="alert">
-    <strong>Nexora Recovery Mode</strong>
-    <p id="nx-boot-error-msg">An unexpected error occurred during startup.</p>
-    <button type="button" id="nx-boot-retry-btn" class="btn btn-primary btn-sm">Reload Safe Mode</button>
-  </div>
-
-  <div id="app-shell" class="app-shell">
-    <aside id="desktop-nav" class="desktop-nav glass-card" aria-label="Primary Navigation">
+  <div class="app-shell">
+    <aside id="desktop-nav" class="desktop-nav glass-card">
       <div class="brand-lockup">
-        <div class="avatar-circle" id="brand-avatar-badge">N</div>
-        <span class="brand-wordmark" id="brand-wordmark">NEXORA</span>
+        <span id="brand-avatar-badge" class="avatar-circle" style="width:30px;height:30px;font-size:0.8rem;">N</span>
+        <span id="brand-wordmark" class="brand-wordmark">NEXORA</span>
       </div>
-      <div class="nav-live-telemetry" id="nav-live-telemetry"></div>
-      <nav id="desktop-nav-links" class="desktop-nav-links"></nav>
+      <div id="nav-live-telemetry" class="nav-live-telemetry"></div>
+      <nav id="desktop-nav-links" class="desktop-nav-links" aria-label="Primary"></nav>
     </aside>
 
     <div class="main-column">
       <header id="app-header" class="app-header glass-card">
-        <div id="header-prop-layer" class="nx-prop-layer" aria-hidden="true"></div>
         <div class="header-left">
-          <div class="profile-chip-wrap" id="header-greeting-zone">
+          <div class="profile-chip-wrap">
             <button type="button" id="header-profile-btn" class="profile-chip" aria-label="Profile">
               <span id="header-avatar" class="avatar-circle">N</span>
             </button>
             <div class="header-text-stack">
               <div class="header-meta-row">
-                <span id="header-date" class="header-date">TODAY</span>
-                <span id="header-rank-pill" class="header-rank-pill">LVL 1</span>
+                <span id="header-date" class="header-date">THU, 31 DEC</span>
+                <span class="header-rank-pill"></span>
               </div>
               <div id="header-greeting" class="header-greeting">Good evening, Friend</div>
-              <div id="header-persona-sub" class="header-persona-sub hidden"></div>
+              <div class="header-persona-sub"></div>
             </div>
           </div>
+          <nav id="header-inline-nav" class="header-inline-nav"></nav>
         </div>
-
-        <div id="header-inline-nav" class="header-inline-nav"></div>
-
         <div class="header-actions">
-          <button type="button" id="header-search-btn" class="icon-btn" title="Smart Command & Search" aria-label="Search">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          </button>
-          <button type="button" id="header-hub-btn" class="icon-btn" title="Quick Brain-Dump Hub" aria-label="Quick Hub">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
-          </button>
+          <button type="button" id="header-search-btn" class="icon-btn" aria-label="Smart Typer Search"></button>
+          <button type="button" id="header-hub-btn" class="icon-btn" aria-label="Quick Notes"></button>
         </div>
       </header>
 
-      <main id="main-content">
-        <section id="view-home" class="dashboard-view active" aria-label="Home"></section>
-        <section id="view-timetable" class="dashboard-view" aria-label="Timetable"></section>
-        <section id="view-study" class="dashboard-view" aria-label="Study"></section>
-        <section id="view-fitness" class="dashboard-view" aria-label="Fitness"></section>
-        <section id="view-habits" class="dashboard-view" aria-label="Habits"></section>
-        <section id="view-styleStudio" class="dashboard-view" aria-label="Style Studio"></section>
-        <section id="view-analytics" class="dashboard-view" aria-label="Analytics"></section>
-        <section id="view-settings" class="dashboard-view" aria-label="Settings"></section>
+      <main id="views-container">
+        <section id="view-home" class="dashboard-view active"></section>
+        <section id="view-timetable" class="dashboard-view"></section>
+        <section id="view-study" class="dashboard-view"></section>
+        <section id="view-fitness" class="dashboard-view"></section>
+        <section id="view-habits" class="dashboard-view"></section>
+        <section id="view-styleStudio" class="dashboard-view"></section>
+        <section id="view-analytics" class="dashboard-view"></section>
+        <section id="view-settings" class="dashboard-view"></section>
       </main>
     </div>
   </div>
 
-  <!-- Floating Mini Focus Timer -->
-  <div id="floating-mini-timer" class="floating-mini-timer hidden" role="region" aria-label="Active Focus Timer">
+  <nav id="mobile-nav" class="mobile-nav glass-card" aria-label="Mobile Navigation">
+    <div id="mobile-nav-buttons" class="mobile-nav-buttons"></div>
+    <button type="button" id="nano-nav-pill" class="nano-nav-pill"><span id="nano-nav-label">NEXORA</span></button>
+    <div class="mobile-nav-ticker"></div>
+  </nav>
+
+  <div id="floating-mini-timer" class="floating-mini-timer hidden">
     <span class="mini-pulse-dot"></span>
-    <span id="mini-timer-clock" class="mini-timer-clock tabular-nums">50:00</span>
-    <span id="mini-timer-label" class="mini-timer-label">Deep Focus</span>
+    <span id="mini-timer-clock" class="mini-timer-clock tabular-nums">25:00</span>
+    <span id="mini-timer-label" class="mini-timer-label">FOCUS</span>
     <button type="button" id="mini-timer-toggle" class="mini-timer-btn">Pause</button>
     <button type="button" id="mini-timer-zen" class="mini-timer-btn accent">Zen</button>
   </div>
 
-  <!-- Full-Screen Zen Focus Curtain -->
-  <div id="zen-curtain" class="zen-curtain hidden" role="dialog" aria-modal="true" aria-label="Zen Focus Mode">
-    <div id="zen-bg-photo" class="zen-bg-photo" aria-hidden="true"></div>
+  <div id="zen-curtain" class="zen-curtain hidden">
+    <div id="zen-bg-photo" class="zen-bg-photo"></div>
     <div class="zen-top-bar">
-      <span class="zen-badge" id="zen-theme-badge">ZEN FOCUS</span>
-      <button type="button" id="zen-exit-btn" class="btn btn-ghost btn-sm">Exit Zen</button>
+      <span id="zen-theme-badge" class="zen-badge">NEXORA • ZEN</span>
+      <button type="button" id="zen-exit-btn" class="btn btn-ghost btn-sm">Exit</button>
     </div>
     <div class="zen-center">
-      <div id="zen-gauge-slot" class="zen-ring-wrap">
-        <div id="zen-time-display" class="zen-time-display tabular-nums">50:00</div>
-        <div id="zen-phase-label" class="zen-phase-label">DEEP FOCUS</div>
-      </div>
-      <div id="zen-task-title" class="zen-task-title">Stay immersed in one high-leverage task.</div>
+      <div id="zen-phase-label" class="zen-phase-label">DEEP FOCUS</div>
+      <div id="zen-gauge-slot"></div>
+      <div id="zen-time-display" class="zen-time-display tabular-nums hidden">25:00</div>
+      <div id="zen-task-title" class="zen-task-title">Focus Session</div>
       <div class="zen-actions">
         <button type="button" id="zen-toggle-btn" class="btn btn-primary">Pause</button>
-        <button type="button" id="zen-finish-btn" class="btn btn-ghost">Complete Session</button>
+        <button type="button" id="zen-finish-btn" class="btn btn-sage">Finish</button>
       </div>
     </div>
   </div>
 
-  <!-- Mobile Dock with Permanent Open Study Book Center Orb -->
-  <nav id="mobile-nav" class="mobile-nav glass-card has-center-orb" aria-label="Mobile Navigation">
-    <div id="dock-prop-layer" class="nx-prop-layer" aria-hidden="true"></div>
-    <div id="mobile-nav-ticker" class="mobile-nav-ticker hidden"></div>
-    <div id="mobile-nav-buttons" class="mobile-nav-buttons">
-      <button type="button" class="mobile-nav-btn active" data-view="home" aria-label="Home">
-        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
-        <span>Home</span>
-      </button>
-      <button type="button" class="mobile-nav-btn" data-view="timetable" aria-label="Schedule">
-        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
-        <span>Schedule</span>
-      </button>
-      <button type="button" class="mobile-nav-btn center-orb-btn" id="nx-center-orb-btn" data-view="study" aria-label="Study">
-        <span class="center-orb-ring" id="nx-center-orb-icon">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2 4h7a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H2z"/>
-            <path d="M22 4h-7a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H22z"/>
-          </svg>
-        </span>
-        <span class="center-orb-label">Study</span>
-      </button>
-      <button type="button" class="mobile-nav-btn" data-view="fitness" aria-label="Fitness">
-        <svg viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12"/></svg>
-        <span>Fitness</span>
-      </button>
-      <button type="button" class="mobile-nav-btn" id="open-more-tab-btn" aria-label="More">
-        <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
-        <span>More</span>
-      </button>
-    </div>
-    <button type="button" id="nano-nav-pill" class="nano-nav-pill" aria-label="Open Navigation">
-      <span id="nano-nav-label">NEXORA • HOME</span>
-    </button>
-  </nav>
-
-  <!-- Explore More Bottom Sheet -->
-  <div id="more-sheet-backdrop" class="sheet-backdrop hidden" aria-hidden="true">
-    <div id="more-sheet" class="more-sheet glass-card" role="dialog" aria-modal="true" aria-label="Explore Dashboards">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <h3>Explore Dashboards</h3>
-        <button type="button" id="close-more-sheet" class="icon-btn" aria-label="Close">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div id="more-sheet-grid" class="more-sheet-grid"></div>
-    </div>
-  </div>
-
-  <!-- Universal Glass Modal -->
-  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div id="modal-dialog" class="modal-dialog glass-card">
-      <div class="modal-header">
-        <h3 id="modal-title">Nexora</h3>
-        <button type="button" id="modal-close-btn" class="icon-btn" aria-label="Close">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div id="modal-body" class="modal-body"></div>
-      <div id="modal-footer" class="modal-footer hidden"></div>
-    </div>
-  </div>
-
-  <!-- PIN Lock / Vault Keypad Overlay -->
-  <div id="pin-lock-overlay" class="pin-lock-overlay hidden" role="dialog" aria-modal="true" aria-label="Security Passcode">
-    <div class="pin-lock-card glass-card">
-      <div id="pin-lock-badge" class="pin-lock-badge">NEXORA LOCK</div>
-      <h3 id="pin-lock-title" class="pin-lock-title">Enter Passcode</h3>
-      <p id="pin-lock-sub" class="pin-lock-sub">Enter your 4-digit PIN to continue</p>
-      <div class="pin-dots" id="pin-dots">
-        <span></span><span></span><span></span><span></span>
-      </div>
-      <div class="pin-keypad" id="pin-keypad">
+  <div id="pin-lock-overlay" class="pin-lock-overlay hidden">
+    <div class="glass-card pin-lock-card">
+      <div id="pin-lock-badge" class="pin-lock-badge">LOCK</div>
+      <h3 id="pin-lock-title" style="margin:0;font-family:var(--font-display);">Enter Passcode</h3>
+      <p id="pin-lock-sub" class="tiny-note">Enter digits</p>
+      <div id="pin-dots" class="pin-dots"></div>
+      <div class="pin-keypad">
         <button type="button" data-pin-key="1">1</button>
         <button type="button" data-pin-key="2">2</button>
         <button type="button" data-pin-key="3">3</button>
@@ -241,38 +120,63 @@
         <button type="button" data-pin-key="7">7</button>
         <button type="button" data-pin-key="8">8</button>
         <button type="button" data-pin-key="9">9</button>
-        <button type="button" id="pin-cancel-btn" class="pin-fn-btn">Cancel</button>
+        <button type="button" id="pin-back-btn">⌫</button>
         <button type="button" data-pin-key="0">0</button>
-        <button type="button" id="pin-back-btn" class="pin-fn-btn">⌫</button>
+        <button type="button" id="pin-cancel-btn">✕</button>
       </div>
     </div>
   </div>
 
-  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="glass-card modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-title">Dialog</h3>
+        <button type="button" id="modal-close-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer hidden"></div>
+    </div>
+  </div>
 
-  <script>
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
-      });
-    }
-  </script>
+  <div id="more-sheet-backdrop" class="sheet-backdrop hidden">
+    <div class="glass-card more-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3>Dashboards</h3>
+        <button type="button" id="close-more-sheet" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="more-sheet-grid" class="more-sheet-grid"></div>
+    </div>
+  </div>
 
-  <!-- Full Ordered Script Stack -->
-  <script defer src="./js/storage.js"></script>
-  <script defer src="./js/firebaseconfig.js"></script>
-  <script defer src="./js/sync.js"></script>
-  <script defer src="./js/nativeBridge.js"></script>
-  <script defer src="./js/notification.js"></script>
-  <script defer src="./js/themes.js"></script>
-  <script defer src="./js/navigation.js"></script>
-  <script defer src="./js/timetable.js"></script>
-  <script defer src="./js/study.js"></script>
-  <script defer src="./js/fitness.js"></script>
-  <script defer src="./js/habits.js"></script>
-  <script defer src="./js/stylestudio.js"></script>
-  <script defer src="./js/analytics.js"></script>
-  <script defer src="./js/settings.js"></script>
-  <script defer src="./js/app.js"></script>
+  <div id="ff-glass-picker-backdrop" class="modal-backdrop hidden">
+    <div id="ff-glass-picker-dialog" class="glass-card ff-glass-picker-dialog"></div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <div id="nx-boot-error" class="nx-boot-error hidden">
+    <strong>Startup Recovery</strong>
+    <div id="nx-boot-error-msg" class="tiny-note"></div>
+    <button type="button" id="nx-boot-retry-btn" class="btn btn-primary btn-sm">Reset Theme &amp; Reload</button>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/media.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/nativeBridge.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/timetable.js"></script>
+  <script src="js/study.js"></script>
+  <script src="js/fitness.js"></script>
+  <script src="js/habits.js"></script>
+  <script src="js/stylestudio.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
