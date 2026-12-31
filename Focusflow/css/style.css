@@ -1,6 +1,5 @@
 /* ==========================================================================
-   NEXORA V10.9 — EXPRESSIVE 20-WORLD COACHWORK, PICKERS, LONG-PRESS GRID
-   & BREATHABLE SPACING
+   NEXORA V10.10 — EXPRESSIVE 20-WORLD COACHWORK, PICKERS & BREATHABLE GRID
    ========================================================================== */
 
 :root {
@@ -161,7 +160,7 @@ body.theme-light {
 .nx-global-web.tr { top: 0; right: 0; width: 156px; height: 156px; transform: scaleX(-1); --wm-x: 0%; --wm-y: 0%; }
 .nx-global-web.bl { bottom: 72px; left: 0; width: 148px; height: 148px; transform: scaleY(-1); --wm-x: 0%; --wm-y: 100%; }
 
-/* Cards */
+/* Cards (NEVER clip outer text or gauges) */
 .glass-card, .bento-card {
   position: relative;
   background: var(--glass-bg);
@@ -173,7 +172,11 @@ body.theme-light {
   border-radius: var(--radius-lg);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -1px 0 rgba(0,0,0,0.32), 0 10px 28px rgba(0,0,0,0.34);
   overflow: visible;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, outline-color 0.2s ease, opacity 0.2s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.24s ease,
+              border-color 0.22s ease,
+              outline-color 0.2s ease,
+              opacity 0.2s ease;
 }
 .glass-card::before, .bento-card::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
@@ -413,7 +416,7 @@ body.theme-light .ff-select-trigger { background: rgba(255,255,255,0.78); }
 .nx-launch-stage.launch-abyssal-monarch .nx-launch-ring > * { transform: rotate(-45deg); }
 @keyframes nxRingPulse { 0% { transform: scale(0.68); opacity: 0.2; } 55% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); opacity: 0.92; } }
 
-/* Home Bento Grid + Pinned Top Edit Bar & Long-Press Handles */
+/* Home Bento Grid + Pinned Top Edit Bar & Smooth Drag */
 .home-bento-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap-grid); width: 100%; }
 .bento-span-12, .bento-full { grid-column: span 12; }
 .bento-span-6, .bento-small { grid-column: span 6; min-width: 0; }
@@ -421,43 +424,12 @@ body.theme-light .ff-select-trigger { background: rgba(255,255,255,0.78); }
 .home-briefing-tex { position: absolute; inset: 0; border-radius: inherit; background-size: 160px; opacity: 0.14; mix-blend-mode: overlay; pointer-events: none; z-index: 0; }
 .boss-card { border-left: 2.5px solid #D4B44C !important; }
 
-body.home-edit-active .bento-card {
-  outline: 1.5px dashed rgba(var(--primary-rgb), 0.52);
-  transform: scale(0.985);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
-  cursor: grab;
-  touch-action: none;
-}
-body.home-edit-active .bento-card:active {
-  transform: scale(1.015);
-  z-index: 25;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
-  outline-color: var(--accent-primary);
-}
+body.home-edit-active .bento-card { outline: 1.5px dashed rgba(var(--primary-rgb), 0.52); transform: scale(0.985); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38); cursor: grab; touch-action: none; }
+body.home-edit-active .bento-card:active { transform: scale(1.015); z-index: 25; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55); outline-color: var(--accent-primary); }
 .nx-widget-resize-grip { position: absolute; right: 6px; bottom: 6px; width: 22px; height: 22px; border-right: 2.5px solid var(--accent-primary); border-bottom: 2.5px solid var(--accent-primary); border-bottom-right-radius: 6px; cursor: nwse-resize; z-index: 8; }
 .nx-widget-remove-btn { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); background: rgba(10,12,17,0.88); color: #F5A3A3; font-size: 13px; font-weight: 800; cursor: pointer; z-index: 8; display: flex; align-items: center; justify-content: center; }
-.nx-home-edit-pill {
-  position: sticky;
-  top: calc(var(--safe-top) + 6px);
-  z-index: 60;
-  width: fit-content;
-  margin: 0 auto 0.68rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.42rem 0.72rem;
-  border-radius: 999px;
-  background: rgba(11,13,19,0.95);
-  border: 1px solid rgba(var(--primary-rgb), 0.52);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  animation: nxEditBarIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes nxEditBarIn {
-  from { opacity: 0; transform: translateY(-8px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
+.nx-home-edit-pill { position: sticky; top: calc(var(--safe-top) + 6px); left: auto; transform: none; z-index: 60; width: fit-content; margin: 0 auto 0.72rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.72rem; border-radius: 999px; background: rgba(11,13,19,0.92); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(var(--primary-rgb), 0.52); box-shadow: 0 8px 24px rgba(0,0,0,0.45); animation: nxEditBarIn 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes nxEditBarIn { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 /* Fitness Cockpit */
 .wf-cockpit-shell { display: flex; flex-direction: column; gap: 0.72rem; min-height: calc(100dvh - 1.5rem); }
