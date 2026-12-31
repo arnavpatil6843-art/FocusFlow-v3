@@ -1,10 +1,9 @@
 /**
- * Focusflow/js/themes.js — Nexora V10.5 Bespoke 20-World Engine
- * • Zero video playback icon flash (reveals <video> strictly on loadeddata/canplay)
- * • F1 5-Lights → Straight-Line 3-Car Launch w/ Tyre Smoke → Timer glides forward
- * • Theme-specific motion language (no repetitive generic bubbles)
- * • Short tactile 35–90ms Web Audio micro-SFX (replaces harsh chimes)
- * • Restrained low-opacity Spider-Man webs & unclipped Iron Man / Deadpool / Monarch gauges
+ * Focusflow/js/themes.js — Nexora V10.7 Expressive 20-World Engine
+ * • Edge-masked Spider-Man corner webs (framed, never drowning text)
+ * • Seamless <video> crossfade (reveals only on loadeddata/canplay, zero icon flash)
+ * • Short tactile 35–90ms Web Audio micro-SFX
+ * • Multi-stage launch sequences (F1 5-lights → straight-line cars + smoke → timer)
  */
 (function () {
   'use strict';
@@ -41,26 +40,26 @@
   });
 
   const THEMES = {
-    'none': mk('none', 'Palette Pure', 'Minimal obsidian & champagne glass', '#C8B48E', '#4D9E81', '#08090C', 'none', 'tick', '', {}),
-    'f1-pitwall': mk('f1-pitwall', 'Apex F1 Pitwall', 'Carbon twill • 24-LED RPM • straight-line car launch', '#D93838', '#D4B44C', '#09090B', 'f1-smoke', 'pit', '526631198_1798430050859474', {
+    'none': mk('none', 'Palette Pure', 'Obsidian & champagne glass', '#C8B48E', '#4D9E81', '#08090C', 'none', 'tick', '', {}),
+    'f1-pitwall': mk('f1-pitwall', 'Apex F1 Pitwall', 'Carbon twill • 24-LED RPM • 5-light car launch', '#D93838', '#D4B44C', '#09090B', 'f1-smoke', 'pit', '526631198_1798430050859474', {
       toast: 'RACE CONTROL', sub: 'PITWALL', focusBtn: 'LIGHTS OUT', focus: 'STINT LIVE', rest: 'BOX BOX',
       hi: 'DRS OPEN', mid: 'PUSH LAP', lo: 'WARMUP', emptyTitle: 'Pitlane clear.', sleepTag: 'RECOVERY',
       trophyTitle: 'PODIUM FINISH', shieldMsg: 'Pitlane closed during live stint.', doneToast: 'Sector clear',
       ranks: ['Rookie', 'Reserve', 'Points', 'Podium', 'Champion']
     }),
-    'porsche-gt': mk('porsche-gt', 'Porsche GT Track', 'Alcantara slate • 270° Sport-Chrono dial', '#93C442', '#C84040', '#0A0C0E', 'alpine-mist', 'pit', '359960753_1798430062308460', {
+    'porsche-gt': mk('porsche-gt', 'Porsche GT Track', 'Alcantara slate • 270° Sport-Chrono', '#93C442', '#C84040', '#0A0C0E', 'alpine-mist', 'pit', '359960753_1798430062308460', {
       toast: 'DRIVE MODE', sub: 'TRACK PACE', focusBtn: 'LAUNCH', focus: 'SPORT+', rest: 'COOL LAP',
       hi: 'SPORT+', mid: 'SPORT', lo: 'NORMAL', emptyTitle: 'Circuit clear.', sleepTag: 'RESET',
       trophyTitle: 'FASTEST LAP', shieldMsg: 'Track mode active.', doneToast: 'Clean apex',
       ranks: ['Touring', 'Carrera', 'GT3', 'GT3 RS', 'Legend']
     }),
-    'f22-stealth': mk('f22-stealth', 'F-22 Stealth', 'Matte charcoal hex • sweeping radar lock', '#39AD85', '#D4A13B', '#050908', 'radar-blips', 'radar', '509425501_1798430070019691', {
+    'f22-stealth': mk('f22-stealth', 'F-22 Stealth', 'Hex grid • radar lock • Mach launch', '#39AD85', '#D4A13B', '#050908', 'radar-blips', 'radar', '509425501_1798430070019691', {
       toast: 'TAC-OPS', sub: 'STEALTH', focusBtn: 'ENGAGE', focus: 'LOCKED', rest: 'STANDBY',
       hi: 'LOCKED', mid: 'TRACKING', lo: 'ARMING', emptyTitle: 'Airspace clear.', sleepTag: 'PILOT REST',
       trophyTitle: 'SORTIE COMPLETE', shieldMsg: 'Airspace restricted.', doneToast: 'Confirmed',
       ranks: ['Cadet', 'Wingman', 'Interceptor', 'Raptor', 'Ace']
     }),
-    'mission-control': mk('mission-control', 'Mission Control', 'Orbital navy • compass dial • vertical ignition', '#5BA9E6', '#CBD5E1', '#040812', 'starfield', 'radar', '486016363_1798430071833706', {
+    'mission-control': mk('mission-control', 'Mission Control', 'Orbital compass • rocket liftoff', '#5BA9E6', '#CBD5E1', '#040812', 'starfield', 'radar', '486016363_1798430071833706', {
       toast: 'FLIGHT DECK', sub: 'ORBITAL', focusBtn: 'IGNITION', focus: 'ORBIT BURN', rest: 'COAST',
       hi: 'ORBIT LOCK', mid: 'NOMINAL', lo: 'T-MINUS', emptyTitle: 'Checks nominal.', sleepTag: 'CRYO CYCLE',
       trophyTitle: 'ORBIT ACHIEVED', shieldMsg: 'Flight deck locked.', doneToast: 'Stage clear',
@@ -72,91 +71,91 @@
       trophyTitle: 'PEAK AGILITY', shieldMsg: 'Focus web active.', doneToast: 'Webbed',
       ranks: ['Vigilante', 'Web-Slinger', 'Stealth', 'Iron Spider', 'Superior']
     }),
-    'crimson-alloy': mk('crimson-alloy', 'Stark Alloy', 'Brushed gold-titanium • Mark 85 Arc Reactor', '#D4A64A', '#5BA9E6', '#0E0708', 'stark-motes', 'hud', '323803937_1798430090422131', {
+    'crimson-alloy': mk('crimson-alloy', 'Stark Alloy', 'Mark 85 Arc Reactor • titanium bevels', '#D4A64A', '#5BA9E6', '#0E0708', 'stark-motes', 'hud', '323803937_1798430090422131', {
       toast: 'J.A.R.V.I.S.', sub: 'MARK 85', focusBtn: 'INITIATE', focus: 'MARK 85', rest: 'RECHARGE',
       hi: '100% CORE', mid: 'ONLINE', lo: 'BOOTING', emptyTitle: 'Diagnostics green.', sleepTag: 'STANDBY',
       trophyTitle: 'MAX OUTPUT', shieldMsg: 'Distraction locked out.', doneToast: 'Clear, sir',
       ranks: ['Mark I', 'Mark VII', 'Mark XLII', 'Mark LXXXV', 'Omega']
     }),
-    'crimson-tactical': mk('crimson-tactical', 'Merc Tactical', 'Matte carbon • machined ammo-clip magazine', '#B83232', '#C7C7CC', '#0D0709', 'katana-sparks', 'blade', '486070518_1798430112970818', {
+    'crimson-tactical': mk('crimson-tactical', 'Merc Tactical', 'Ammo-clip magazine • katana slash', '#B83232', '#C7C7CC', '#0D0709', 'katana-sparks', 'blade', '486070518_1798430112970818', {
       toast: 'MAX EFFORT', sub: 'TACTICAL', focusBtn: 'MAX EFFORT', focus: 'LOCKED IN', rest: 'BREAK',
       hi: 'PEAK', mid: 'SOLID', lo: 'READY', emptyTitle: 'Zero bounties.', sleepTag: 'RECOVERY',
       trophyTitle: 'JOB DONE', shieldMsg: 'Stay focused.', doneToast: 'Boom',
       ranks: ['Merc', 'Brawler', 'Katana', 'Veteran', 'Max Effort']
     }),
-    'noir-kevlar': mk('noir-kevlar', 'WayneTech', 'Kevlar gunmetal • blast brackets • sonar sweep', '#B8C0CA', '#C48231', '#07080B', 'cavern-mist', 'relay', '786119825_1798430120716334', {
+    'noir-kevlar': mk('noir-kevlar', 'WayneTech', 'Kevlar gunmetal • sonar sweep', '#B8C0CA', '#C48231', '#07080B', 'cavern-mist', 'relay', '786119825_1798430120716334', {
       toast: 'WAYNETECH', sub: 'BATCOMPUTER', focusBtn: 'ENGAGE', focus: 'SONAR ON', rest: 'STANDBY',
       hi: 'SECURED', mid: 'SCANNING', lo: 'DARK', emptyTitle: 'Sector clear.', sleepTag: 'REST',
       trophyTitle: 'CASE CLOSED', shieldMsg: 'Firewall active.', doneToast: 'Secured',
       ranks: ['Detective', 'Shadow', 'Vengeance', 'Knight', 'Dark Knight']
     }),
-    'velvet-coin': mk('velvet-coin', 'Continental Noir', 'Nero marble • champagne double bezel • wax seal', '#C8B48E', '#8F223B', '#0A080B', 'window-rain', 'tick', '29552852_1798430120778544', {
+    'velvet-coin': mk('velvet-coin', 'Continental Noir', 'Nero marble • champagne double bezel', '#C8B48E', '#8F223B', '#0A080B', 'window-rain', 'tick', '29552852_1798430120778544', {
       toast: 'CONTINENTAL', sub: 'HIGH TABLE', focusBtn: 'BEGIN', focus: 'IN SERVICE', rest: 'RECESS',
       hi: 'EXEMPLARY', mid: 'ALIGNED', lo: 'PENDING', emptyTitle: 'No open contracts.', sleepTag: 'SANCTUARY',
       trophyTitle: 'CONTRACT MET', shieldMsg: 'Sanctuary active.', doneToast: 'Settled',
       ranks: ['Initiate', 'Associate', 'Marker', 'Adjudicator', 'High Table']
     }),
-    'liquid-obsidian': mk('liquid-obsidian', 'Symbiote', 'Obsidian gloss • chrome monochrome contour', '#E4E4E7', '#8A94A3', '#030304', 'none', 'relay', '919623761_1798430126104008', {
+    'liquid-obsidian': mk('liquid-obsidian', 'Symbiote', 'Obsidian gloss • monochrome contour', '#E4E4E7', '#8A94A3', '#030304', 'none', 'relay', '919623761_1798430126104008', {
       toast: 'SYMBIOTE', sub: 'MONOLITH', focusBtn: 'BOND', focus: 'BONDED', rest: 'DORMANT',
       hi: 'LETHAL', mid: 'ACTIVE', lo: 'READY', emptyTitle: 'Path clear.', sleepTag: 'HIBERNATE',
       trophyTitle: 'COMPLETE', shieldMsg: 'Focus locked.', doneToast: 'Done',
       ranks: ['Host', 'Bonded', 'Riot', 'Apex', 'Lethal']
     }),
-    'swiss-horology': mk('swiss-horology', 'Swiss Horology', 'Côtes de Genève • 60-tick skeleton dial', '#D4B48C', '#9898A0', '#0E0C10', 'none', 'tick', '823639325_1798430147751238', {
+    'swiss-horology': mk('swiss-horology', 'Swiss Horology', 'Côtes de Genève • 60-tick dial', '#D4B48C', '#9898A0', '#0E0C10', 'none', 'tick', '823639325_1798430147751238', {
       toast: 'CHRONO', sub: 'CALIBRE V10', focusBtn: 'WIND', focus: 'RUNNING', rest: 'RESERVE',
       hi: 'FULL WIND', mid: 'STEADY', lo: 'WINDING', emptyTitle: 'Movement clear.', sleepTag: 'RESERVE',
       trophyTitle: 'COSC CERTIFIED', shieldMsg: 'Precision timing active.', doneToast: 'Locked',
       ranks: ['Apprentice', 'Calibre', 'Chrono', 'Tourbillon', 'Master']
     }),
-    'rangefinder-brass': mk('rangefinder-brass', 'Rangefinder M', 'Vulcanite grain • 9-blade aperture iris', '#DCDCE0', '#C43232', '#09090A', 'none', 'shutter', '223685114_1798430149294206', {
+    'rangefinder-brass': mk('rangefinder-brass', 'Rangefinder M', 'Vulcanite grain • 9-blade iris', '#DCDCE0', '#C43232', '#09090A', 'none', 'shutter', '223685114_1798430149294206', {
       toast: 'OPTICS', sub: 'RANGEFINDER', focusBtn: 'SHUTTER', focus: 'IN FOCUS', rest: 'DARKROOM',
       hi: 'F/1.4', mid: 'EXPOSED', lo: 'METER', emptyTitle: 'Frame clear.', sleepTag: 'DARKROOM',
       trophyTitle: 'SHARP FRAME', shieldMsg: 'Exposure locked.', doneToast: 'Captured',
       ranks: ['35mm', 'Summicron', 'Noctilux', 'Maestro', 'Monochrom']
     }),
-    'nixie-lab': mk('nixie-lab', 'Nixie Lab', 'Dark bakelite • warm amber cathode tube bar', '#CC7226', '#D4A13B', '#0C0907', 'none', 'relay', '498502220_1798430154962063', {
+    'nixie-lab': mk('nixie-lab', 'Nixie Lab', 'Dark bakelite • warm cathode tube bar', '#CC7226', '#D4A13B', '#0C0907', 'none', 'relay', '498502220_1798430154962063', {
       toast: 'LAB BENCH', sub: 'VACUUM TUBE', focusBtn: 'POWER ON', focus: 'CATHODE', rest: 'COOL DOWN',
       hi: 'PEAK VOLT', mid: 'WARM', lo: 'PREHEAT', emptyTitle: 'Circuits idle.', sleepTag: 'STANDBY',
       trophyTitle: 'FULL VOLTAGE', shieldMsg: 'Lab locked.', doneToast: 'Closed',
       ranks: ['Filament', 'Cathode', 'Triode', 'Oscillator', 'Lab Master']
     }),
-    'titanium-studio': mk('titanium-studio', 'Titanium Studio', 'Grade-5 brushed titanium • hairline precision', '#E8E8EC', '#4C84D4', '#0E0F13', 'none', 'tick', '836804920_1798430168831264', {
+    'titanium-studio': mk('titanium-studio', 'Titanium Studio', 'Brushed titanium • precision hairline', '#E8E8EC', '#4C84D4', '#0E0F13', 'none', 'tick', '836804920_1798430168831264', {
       toast: 'STUDIO PRO', sub: 'GRADE-5 OS', focusBtn: 'BEGIN', focus: 'DEEP WORK', rest: 'BREAK',
       hi: 'OPTIMAL', mid: 'ON TRACK', lo: 'READY', emptyTitle: 'Workspace clear.', sleepTag: 'RECOVERY',
       trophyTitle: 'COMPLETE', shieldMsg: 'Studio active.', doneToast: 'Done',
       ranks: ['Core', 'Pro', 'Max', 'Ultra', 'Studio']
     }),
-    'event-horizon': mk('event-horizon', 'Event Horizon', 'Void obsidian • accretion disk hairline orbit', '#D49547', '#8A94A3', '#030305', 'starfield', 'tick', '91468674_1798430174738044', {
+    'event-horizon': mk('event-horizon', 'Event Horizon', 'Void obsidian • accretion orbit', '#D49547', '#8A94A3', '#030305', 'starfield', 'tick', '91468674_1798430174738044', {
       toast: 'ENDURANCE', sub: 'RELATIVITY', focusBtn: 'ENTER ORBIT', focus: 'DILATION', rest: 'CRYO',
       hi: 'HORIZON', mid: 'ORBITING', lo: 'DRIFT', emptyTitle: 'Void clear.', sleepTag: 'CRYO SLEEP',
       trophyTitle: 'TRAJECTORY SET', shieldMsg: 'Dilation active.', doneToast: 'Locked',
       ranks: ['Ranger', 'Lander', 'Endurance', 'Horizon', 'Singularity']
     }),
-    'damascus-forge': mk('damascus-forge', 'Beskar Forge', 'Damascus waves • subtle forge ember edge', '#C85B26', '#9898A0', '#0C0A09', 'forge-embers', 'blade', '935073932_1798430183862693', {
+    'damascus-forge': mk('damascus-forge', 'Beskar Forge', 'Damascus waves • forge ember edge', '#C85B26', '#9898A0', '#0C0A09', 'forge-embers', 'blade', '935073932_1798430183862693', {
       toast: 'THE FORGE', sub: 'BESKAR', focusBtn: 'STRIKE', focus: 'TEMPERING', rest: 'QUENCH',
       hi: 'BESKAR', mid: 'FORGING', lo: 'HEATING', emptyTitle: 'Anvil ready.', sleepTag: 'REST',
       trophyTitle: 'PURE BESKAR', shieldMsg: 'Forge locked.', doneToast: 'Tempered',
       ranks: ['Foundling', 'Armorer', 'Hunter', 'Signet', 'Mandalore']
     }),
-    'obsidian-iron': mk('obsidian-iron', 'Obsidian & Iron', 'Basalt slate • muted ember & frost polygon', '#B83232', '#7FAAD4', '#08080A', 'forge-embers', 'relay', '889366442_1798430194760178', {
+    'obsidian-iron': mk('obsidian-iron', 'Obsidian & Iron', 'Basalt slate • ember & frost polygon', '#B83232', '#7FAAD4', '#08080A', 'forge-embers', 'relay', '889366442_1798430194760178', {
       toast: 'OBSIDIAN', sub: 'BASALT', focusBtn: 'IGNITE', focus: 'UNBROKEN', rest: 'FROST REST',
       hi: 'MOLTEN', mid: 'FORGED', lo: 'COLD', emptyTitle: 'Realm clear.', sleepTag: 'REST',
       trophyTitle: 'UNBROKEN', shieldMsg: 'Gates sealed.', doneToast: 'Done',
       ranks: ['Thrall', 'Warrior', 'Valkyrie', 'Jarl', 'Legend']
     }),
-    'amber-dune': mk('amber-dune', 'Dune Arrakis', 'Matte sandstone • rising sun progress bar', '#D49428', '#B46A20', '#100B06', 'none', 'tick', '943101150_1798430199738531', {
+    'amber-dune': mk('amber-dune', 'Dune Arrakis', 'Sandstone • rising sun bar', '#D49428', '#B46A20', '#100B06', 'none', 'tick', '943101150_1798430199738531', {
       toast: 'MERIDIAN', sub: 'DESERT', focusBtn: 'BEGIN', focus: 'HIGH SUN', rest: 'SHADE',
       hi: 'ZENITH', mid: 'RISING', lo: 'DAWN', emptyTitle: 'Dunes calm.', sleepTag: 'REST',
       trophyTitle: 'COMPLETE', shieldMsg: 'Deep work active.', doneToast: 'Done',
       ranks: ['Walker', 'Fremen', 'Fedaykin', 'Naib', 'Ascendant']
     }),
-    'kyoto-bamboo': mk('kyoto-bamboo', 'Kyoto Bamboo', 'Muted sage • warm cedar • enso ink ring', '#7CB896', '#C8B48E', '#070B08', 'bamboo-leaves', 'tick', '817078262_1798430209336654', {
+    'kyoto-bamboo': mk('kyoto-bamboo', 'Kyoto Bamboo', 'Muted sage • enso ink ring', '#7CB896', '#C8B48E', '#070B08', 'bamboo-leaves', 'tick', '817078262_1798430209336654', {
       toast: 'SANCTUARY', sub: 'STILLNESS', focusBtn: 'BEGIN', focus: 'MINDFUL', rest: 'BREATHE',
       hi: 'SERENE', mid: 'BALANCED', lo: 'READY', emptyTitle: 'Garden calm.', sleepTag: 'DEEP CALM',
       trophyTitle: 'HARMONY', shieldMsg: 'Guard your peace.', doneToast: 'Noted',
       ranks: ['Seed', 'Sprout', 'Bamboo', 'Ronin', 'Master']
     }),
-    'abyssal-monarch': mk('abyssal-monarch', 'Shadow Monarch', 'Sharp obsidian • true 4-sided diamond gauge', '#9368D9', '#3BAAC2', '#06040C', 'shadow-smoke', 'system', '698174980_1798430219390502', {
+    'abyssal-monarch': mk('abyssal-monarch', 'Shadow Monarch', 'Sharp obsidian • 4-sided diamond gauge', '#9368D9', '#3BAAC2', '#06040C', 'shadow-smoke', 'system', '698174980_1798430219390502', {
       toast: '[ SYSTEM ]', sub: 'PLAYER ACTIVE', focusBtn: 'ARISE', focus: 'ARISE', rest: 'RECOVERY',
       hi: 'S-RANK', mid: 'LEVELING', lo: 'QUEST', emptyTitle: 'Cleared.', sleepTag: 'HP RESTORE',
       trophyTitle: '[ LEVEL UP ]', shieldMsg: 'Penalty blocked.', doneToast: 'Quest clear',
@@ -189,25 +188,25 @@
     return `M${s.x.toFixed(2)} ${s.y.toFixed(2)} A${r} ${r} 0 ${Math.abs(end - a0) > 180 ? 1 : 0} 0 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
   };
 
-  function buildWebSvg(seed, w = 96, h = 96) {
+  function buildWebSvg(seed, w = 148, h = 148) {
     const rnd = seededRand(seed);
-    const spokes = 5 + Math.floor(rnd() * 3);
-    const rings = 3 + Math.floor(rnd() * 2);
-    const maxR = Math.min(w, h) * 0.92;
-    const angs = Array.from({ length: spokes }, (_, i) => Math.max(0, Math.min(90, (i / Math.max(1, spokes - 1)) * 90 + (rnd() - 0.5) * 8))).sort((a, b) => a - b);
+    const spokes = 6 + Math.floor(rnd() * 3);
+    const rings = 4 + Math.floor(rnd() * 2);
+    const maxR = Math.min(w, h) * 0.96;
+    const angs = Array.from({ length: spokes }, (_, i) => Math.max(0, Math.min(90, (i / Math.max(1, spokes - 1)) * 90 + (rnd() - 0.5) * 7))).sort((a, b) => a - b);
     let out = '';
     const rPts = Array.from({ length: rings }, (_, r) => {
-      const rb = ((r + 1) / rings) * maxR * (0.85 + rnd() * 0.16);
+      const rb = ((r + 1) / rings) * maxR * (0.86 + rnd() * 0.14);
       return angs.map((d) => { const rad = (d * Math.PI) / 180; return { x: Math.cos(rad) * rb, y: Math.sin(rad) * rb }; });
     });
     angs.forEach((d) => {
       const rad = (d * Math.PI) / 180;
-      out += `<line x1="0" y1="0" x2="${(Math.cos(rad) * maxR).toFixed(1)}" y2="${(Math.sin(rad) * maxR).toFixed(1)}" stroke="rgba(226,232,240,0.28)" stroke-width="0.6"/>`;
+      out += `<line x1="0" y1="0" x2="${(Math.cos(rad) * maxR).toFixed(1)}" y2="${(Math.sin(rad) * maxR).toFixed(1)}" stroke="rgba(226,232,240,0.42)" stroke-width="0.75"/>`;
     });
     rPts.forEach((pts) => {
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i]; const b = pts[i + 1];
-        out += `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${((a.x + b.x) * 0.36).toFixed(1)} ${((a.y + b.y) * 0.36).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}" stroke="rgba(226,232,240,0.22)" stroke-width="0.55" fill="none"/>`;
+        out += `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${((a.x + b.x) * 0.36).toFixed(1)} ${((a.y + b.y) * 0.36).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}" stroke="rgba(226,232,240,0.34)" stroke-width="0.68" fill="none"/>`;
       }
     });
     return `<svg viewBox="0 0 ${w} ${h}" fill="none">${out}</svg>`;
@@ -330,7 +329,6 @@
 
   function renderBlueprint(cOverride) {
     const c = cOverride || getConcept();
-    if (c === 'none') return '';
     if (c === 'f1-pitwall') {
       return '<div class="nx-blueprint-layer"><svg viewBox="0 0 240 160" fill="none"><path d="M36 122 C18 62 78 22 140 36 C198 48 222 18 214 78 C206 130 156 96 134 128 C110 152 54 148 36 122 Z" stroke="rgba(255,255,255,0.16)" stroke-width="4"/><path d="M36 122 C18 62 78 22 140 36 C198 48 222 18 214 78 C206 130 156 96 134 128 C110 152 54 148 36 122 Z" stroke="#D93838" stroke-width="2" stroke-dasharray="16 14" class="nx-bp-flow"/></svg></div>';
     }
@@ -342,16 +340,14 @@
     const s = typeof seedIn === 'number' ? seedIn : String(seedIn).split('').reduce((a, ch) => a + ch.charCodeAt(0) * 5, 11);
     if (c === 'spider-man') {
       const corner = ['tl', 'tr', 'bl', 'br'][s % 4];
-      return `<div class="nx-prop-layer"><div class="nx-prop-corner ${corner}" style="width:68px;height:68px;">${buildWebSvg(s * 17, 68, 68)}</div></div>`;
+      return `<div class="nx-prop-layer"><div class="nx-prop-corner ${corner}" style="width:74px;height:74px;">${buildWebSvg(s * 17, 74, 74)}</div></div>`;
     }
-    if (c === 'f1-pitwall') return '<div class="nx-prop-layer"><div class="nx-prop-flag"></div><div class="nx-prop-kerb"></div></div>';
     if (c === 'crimson-tactical') return '<div class="nx-prop-layer"><div class="nx-prop-slash"></div></div>';
     if (c === 'velvet-coin') return '<div class="nx-prop-layer"><div class="nx-prop-wax"></div></div>';
     if (c === 'crimson-alloy' || c === 'noir-kevlar' || c === 'f22-stealth' || c === 'abyssal-monarch') return '<div class="nx-prop-layer"><div class="nx-prop-brackets"></div></div>';
     return '';
   }
 
-  // Ultra-short warm tactile Web Audio ticks (35–90ms, zero harsh chimes — Fixes #14)
   let sfxCtx = null;
   function playThemeSfx(kind = 'tap') {
     try {
@@ -364,8 +360,7 @@
       const now = sfxCtx.currentTime;
       const osc = sfxCtx.createOscillator();
       const gain = sfxCtx.createGain();
-      osc.connect(gain);
-      gain.connect(sfxCtx.destination);
+      osc.connect(gain); gain.connect(sfxCtx.destination);
       const t = th.sfx || 'tick';
       const base = kind === 'check' ? 680 : kind === 'toggle' ? 520 : 410;
       osc.type = (t === 'pit' || t === 'blade') ? 'triangle' : 'sine';
@@ -374,8 +369,7 @@
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.linearRampToValueAtTime(0.04, now + 0.006);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
-      osc.start(now);
-      osc.stop(now + 0.07);
+      osc.start(now); osc.stop(now + 0.07);
     } catch (_) {}
   }
 
@@ -388,7 +382,6 @@
     setTimeout(() => { el.className = 'nx-fx-transition hidden'; }, 340);
   }
 
-  // Straight-Line 3-Stage Launch Sequence (Fixes #9 & #10)
   function playLaunchSequence(onComplete) {
     const stage = document.getElementById('nx-launch-stage');
     const c = getConcept();
@@ -412,12 +405,7 @@
         <div class="nx-launch-timer-echo">STINT LIVE</div>`;
       const lights = stage.querySelectorAll('.nx-f1-gantry span');
       lights.forEach((sp, i) => setTimeout(() => { sp.classList.add('red'); playThemeSfx('tap'); window.FF?.Utils?.haptic?.(8); }, 160 * (i + 1)));
-      setTimeout(() => {
-        lights.forEach((sp) => sp.classList.remove('red'));
-        playThemeSfx('check');
-        window.FF?.Utils?.haptic?.(18);
-        stage.classList.add('go-cars');
-      }, 1050);
+      setTimeout(() => { lights.forEach((sp) => sp.classList.remove('red')); playThemeSfx('check'); window.FF?.Utils?.haptic?.(18); stage.classList.add('go-cars'); }, 1050);
       setTimeout(() => { stage.classList.add('show-timer'); }, 1380);
       setTimeout(() => { stage.className = 'nx-launch-stage hidden'; stage.innerHTML = ''; if (typeof onComplete === 'function') onComplete(); }, 1880);
       return;
@@ -467,23 +455,16 @@
       zenBg.style.backgroundImage = zImg ? `url("${zImg}")` : '';
     }
 
-    // Seamless video crossfade — NEVER shows playback icon flash (Fixes #13)
     if (vidEl) {
       const src = theme.video && motion !== 'zero' ? theme.video : '';
       if (!src) {
-        vidEl.classList.remove('video-ready');
-        vidEl.pause();
-        vidEl.removeAttribute('src');
-        vidEl.removeAttribute('data-src');
+        vidEl.classList.remove('video-ready'); vidEl.pause(); vidEl.removeAttribute('src'); vidEl.removeAttribute('data-src');
       } else if (vidEl.getAttribute('data-src') !== src) {
         vidEl.classList.remove('video-ready');
         vidEl.setAttribute('data-src', src);
-        vidEl.onloadeddata = () => {
-          vidEl.play().then(() => vidEl.classList.add('video-ready')).catch(() => {});
-        };
+        vidEl.onloadeddata = () => vidEl.play().then(() => vidEl.classList.add('video-ready')).catch(() => {});
         vidEl.onerror = () => vidEl.classList.remove('video-ready');
-        vidEl.src = src;
-        vidEl.load();
+        vidEl.src = src; vidEl.load();
       } else {
         vidEl.play().then(() => vidEl.classList.add('video-ready')).catch(() => {});
       }
@@ -495,11 +476,10 @@
     const gp = document.getElementById('ambient-global-props');
     if (gp) {
       gp.innerHTML = concept === 'spider-man'
-        ? `<div class="nx-global-web tr">${buildWebSvg(521, 118, 118)}</div><div class="nx-global-web bl">${buildWebSvg(631, 110, 110)}</div>`
+        ? `<div class="nx-global-web tr">${buildWebSvg(521, 156, 156)}</div><div class="nx-global-web bl">${buildWebSvg(631, 148, 148)}</div>`
         : '';
     }
 
-    // Subtle, non-bubble canvas FX (single throttled rAF loop — Fixes #10 & #14)
     const canvas = document.getElementById('ambient-fx-canvas');
     if (!canvas) return;
     if (fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = null; }
@@ -514,19 +494,13 @@
     };
     resize();
 
-    if (motion === 'zero' || theme.fx === 'none') {
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      return;
-    }
+    if (motion === 'zero' || theme.fx === 'none') { ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); return; }
 
     const fx = theme.fx;
     const pts = Array.from({ length: fx === 'web-rain' ? 24 : 14 }, () => ({
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight,
-      vx: (Math.random() - 0.5) * 0.4,
+      x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
       vy: fx === 'forge-embers' || fx === 'shadow-smoke' ? -(0.4 + Math.random() * 0.8) : 1 + Math.random() * 1.4,
-      sz: 50 + Math.random() * 90,
-      ph: Math.random() * 6.28
+      sz: 50 + Math.random() * 90, ph: Math.random() * 6.28
     }));
 
     let last = 0;
@@ -545,39 +519,16 @@
           if (p.x < -p.sz) p.x = w + p.sz;
           if (p.y < -p.sz) p.y = h + p.sz;
           const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.sz);
-          g.addColorStop(0, `rgba(${col},0.10)`);
-          g.addColorStop(1, `rgba(${col},0)`);
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.sz, 0, 6.28);
-          ctx.fill();
+          g.addColorStop(0, `rgba(${col},0.10)`); g.addColorStop(1, `rgba(${col},0)`);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.sz, 0, 6.28); ctx.fill();
         });
       } else if (fx === 'web-rain' || fx === 'window-rain') {
-        ctx.strokeStyle = 'rgba(200,210,225,0.20)';
-        ctx.lineWidth = 1;
-        pts.forEach((p) => {
-          p.y += p.vy * 4;
-          if (p.y > h) { p.y = -18; p.x = Math.random() * w; }
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x - 1.5, p.y + 14);
-          ctx.stroke();
-        });
+        ctx.strokeStyle = 'rgba(200,210,225,0.20)'; ctx.lineWidth = 1;
+        pts.forEach((p) => { p.y += p.vy * 4; if (p.y > h) { p.y = -18; p.x = Math.random() * w; } ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 1.5, p.y + 14); ctx.stroke(); });
       } else if (fx === 'forge-embers') {
-        pts.forEach((p) => {
-          p.y += p.vy * 1.4;
-          if (p.y < -8) { p.y = h + 8; p.x = Math.random() * w; }
-          ctx.fillStyle = 'rgba(217,119,6,0.45)';
-          ctx.fillRect(p.x, p.y, 2, 2);
-        });
+        pts.forEach((p) => { p.y += p.vy * 1.4; if (p.y < -8) { p.y = h + 8; p.x = Math.random() * w; } ctx.fillStyle = 'rgba(217,119,6,0.45)'; ctx.fillRect(p.x, p.y, 2, 2); });
       } else if (fx === 'bamboo-leaves') {
-        pts.forEach((p) => {
-          p.y += p.vy * 0.7;
-          p.x += Math.sin(ts * 0.001 + p.ph) * 0.4;
-          if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
-          ctx.fillStyle = 'rgba(124,184,150,0.42)';
-          ctx.fillRect(p.x, p.y, 6, 2);
-        });
+        pts.forEach((p) => { p.y += p.vy * 0.7; p.x += Math.sin(ts * 0.001 + p.ph) * 0.4; if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; } ctx.fillStyle = 'rgba(124,184,150,0.42)'; ctx.fillRect(p.x, p.y, 6, 2); });
       }
     };
     window.removeEventListener('resize', resize);
