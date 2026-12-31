@@ -13,46 +13,45 @@ function copyRecursive(src, dest) {
       copyRecursive(path.join(src, entry), path.join(dest, entry));
     }
   } else {
+    if (path.resolve(src) === path.resolve(dest)) return;
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(src, dest);
   }
 }
 
-console.log('[Nexora Prepare] Cleaning and rebuilding www/ directory...');
+console.log('[Nexora Prepare] Rebuilding www/ directory...');
 
-// 1. Clean and recreate www folder
 if (fs.existsSync(www)) {
   fs.rmSync(www, { recursive: true, force: true });
 }
 fs.mkdirSync(www, { recursive: true });
 
-// 2. Copy root web files
-['index.html', 'manifest.json', 'sw.js'].forEach((f) => {
-  const p = path.join(root, f);
-  if (fs.existsSync(p)) {
-    fs.copyFileSync(p, path.join(www, f));
-    console.log(`[Copied Root] ${f}`);
+// 1. Copy root web files
+['index.html', 'manifest.json', 'sw.js'].forEach((file) => {
+  const src = path.join(root, file);
+  if (fs.existsSync(src)) {
+    fs.copyFileSync(src, path.join(www, file));
+    console.log(`[Copied] ${file}`);
   }
 });
 
-// 3. Copy asset, stylesheet, script, and vendor folders recursively
-['css', 'js', 'assets'].forEach((d) => {
-  const srcDir = path.join(root, d);
-  const destDir = path.join(www, d);
+// 2. Mirror css/, js/, and all assets/ subfolders cleanly
+['css', 'js', 'assets'].forEach((dir) => {
+  const srcDir = path.join(root, dir);
+  const destDir = path.join(www, dir);
   if (fs.existsSync(srcDir)) {
     copyRecursive(srcDir, destDir);
-    console.log(`[Copied Folder] ${d}/ -> www/${d}/`);
+    console.log(`[Mirrored] ${dir}/ -> www/${dir}/`);
   }
 });
 
-// 4. Auto-detect master icon safely
-const possibleIconNames = [
+// 3. Auto-detect master icon safely (fixes self-copy error)
+const iconCandidates = [
   'icon-512.png', 'icon512.png', 'icon-192.png', 'icon192.png', 'logo.png', 'icon.png'
 ];
-
 let masterIcon = null;
 const iconsDir = path.join(root, 'assets', 'icons');
-for (const name of possibleIconNames) {
+for (const name of iconCandidates) {
   const candidate = path.join(iconsDir, name);
   if (fs.existsSync(candidate)) {
     masterIcon = candidate;
@@ -65,65 +64,102 @@ if (masterIcon) {
   fs.mkdirSync(wwwIconsDir, { recursive: true });
   for (const target of ['icon-512.png', 'icon-192.png', 'icon512.png', 'icon192.png']) {
     const dest = path.join(wwwIconsDir, target);
-    if (masterIcon !== dest) fs.copyFileSync(masterIcon, dest);
+    if (path.resolve(masterIcon) !== path.resolve(dest)) {
+      fs.copyFileSync(masterIcon, dest);
+    }
   }
-  console.log('[Nexora Prepare] Master icon synced to www/assets/icons/');
+  console.log(`[Icon Synced] ${path.basename(masterIcon)} -> www/assets/icons/`);
 }
 
-// 5. Synchronize with Android Native project structure if present
+// 4. Synchronize Android Native project when present
 const androidMain = path.join(root, 'android', 'app', 'src', 'main');
 if (fs.existsSync(androidMain)) {
-  const xmlLocations = [
-    path.join(androidMain, 'res', 'drawable', 'ic_launcher_foreground.xml'),
-    path.join(androidMain, 'res', 'drawable-v24', 'ic_launcher_foreground.xml')
-  ];
-  xmlLocations.forEach((f) => {
-    if (fs.existsSync(f)) fs.rmSync(f, { force: true });
-  });
-
-  const valuesDir = path.join(androidMain, 'res', 'values');
-  if (fs.existsSync(valuesDir)) {
-    fs.writeFileSync(path.join(valuesDir, 'ic_launcher_background.xml'),
-      '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#08090C</color>\n</resources>', 'utf8');
-  }
-
-  const drawableDir = path.join(androidMain, 'res', 'drawable');
-  if (fs.existsSync(drawableDir)) {
-    fs.writeFileSync(path.join(drawableDir, 'ic_launcher_foreground_inset.xml'),
-      '<?xml version="1.0" encoding="utf-8"?>\n<inset xmlns:android="http://schemas.android.com/apk/res/android"\n    android:drawable="@mipmap/ic_launcher_foreground"\n    android:inset="16%" />\n', 'utf8');
-  }
-
-  const anyDpiDir = path.join(androidMain, 'res', 'mipmap-anydpi-v26');
-  if (fs.existsSync(anyDpiDir)) {
-    const adaptiveXml = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@drawable/ic_launcher_foreground_inset"/>\n</adaptive-icon>\n';
-    fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
-    fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
-  }
-
-  if (masterIcon) {
-    const mipmapDirs = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxhdpi'];
-    mipmapDirs.forEach((dirName) => {
-      const targetDir = path.join(androidMain, 'res', dirName);
-      if (fs.existsSync(targetDir)) {
-        fs.copyFileSync(masterIcon, path.join(targetDir, 'ic_launcher.png'));
-        fs.copyFileSync(masterIcon, path.join(targetDir, 'ic_launcher_round.png'));
-        fs.copyFileSync(masterIcon, path.join(targetDir, 'ic_launcher_foreground.png'));
-      }
-    });
-  }
-
   const oldFocusFlowJava = path.join(androidMain, 'java', 'com', 'focusflow');
   if (fs.existsSync(oldFocusFlowJava)) {
     fs.rmSync(oldFocusFlowJava, { recursive: true, force: true });
   }
 
-  copyRecursive(path.join(root, 'android-native', 'java'), path.join(androidMain, 'java', 'com', 'nexora', 'app'));
-  copyRecursive(path.join(root, 'android-native', 'res'), path.join(androidMain, 'res'));
+  const nativeJavaDest = path.join(androidMain, 'java', 'com', 'nexora', 'app');
+  const nativeResDest = path.join(androidMain, 'res');
+  const nativeValuesDest = path.join(nativeResDest, 'values');
+
+  fs.mkdirSync(nativeJavaDest, { recursive: true });
+  fs.mkdirSync(nativeValuesDest, { recursive: true });
+
+  copyRecursive(path.join(root, 'android-native', 'java'), nativeJavaDest);
+  copyRecursive(path.join(root, 'android-native', 'res'), nativeResDest);
 
   const manifestSrc = path.join(root, 'android-native', 'AndroidManifest.xml');
   if (fs.existsSync(manifestSrc)) {
     fs.copyFileSync(manifestSrc, path.join(androidMain, 'AndroidManifest.xml'));
   }
+
+  const stringsSrc = path.join(root, 'android-native', 'strings.xml');
+  if (fs.existsSync(stringsSrc)) {
+    fs.copyFileSync(stringsSrc, path.join(nativeValuesDest, 'strings.xml'));
+  }
+
+  // Remove stale vector foreground XMLs that clash with PNG adaptive mipmaps
+  [
+    path.join(nativeResDest, 'drawable', 'ic_launcher_foreground.xml'),
+    path.join(nativeResDest, 'drawable-v24', 'ic_launcher_foreground.xml')
+  ].forEach((f) => {
+    if (fs.existsSync(f)) fs.rmSync(f, { force: true });
+  });
+
+  // Always write valid adaptive icon resources (avoids missing @drawable/nexora_logo)
+  fs.writeFileSync(
+    path.join(nativeValuesDest, 'ic_launcher_background.xml'),
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#08090C</color>\n</resources>\n',
+    'utf8'
+  );
+
+  const drawableDir = path.join(nativeResDest, 'drawable');
+  fs.mkdirSync(drawableDir, { recursive: true });
+
+  if (masterIcon) {
+    fs.writeFileSync(
+      path.join(drawableDir, 'ic_launcher_foreground_inset.xml'),
+      '<?xml version="1.0" encoding="utf-8"?>\n<inset xmlns:android="http://schemas.android.com/apk/res/android"\n    android:drawable="@mipmap/ic_launcher_foreground"\n    android:inset="16%" />\n',
+      'utf8'
+    );
+  } else {
+    fs.writeFileSync(
+      path.join(drawableDir, 'ic_launcher_foreground_inset.xml'),
+      '<?xml version="1.0" encoding="utf-8"?>\n<inset xmlns:android="http://schemas.android.com/apk/res/android"\n    android:drawable="@drawable/ff_icon_fg"\n    android:inset="8%" />\n',
+      'utf8'
+    );
+  }
+
+  const anyDpiDir = path.join(nativeResDest, 'mipmap-anydpi-v26');
+  fs.mkdirSync(anyDpiDir, { recursive: true });
+  const adaptiveXml =
+    '<?xml version="1.0" encoding="utf-8"?>\n' +
+    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n' +
+    '    <background android:drawable="@color/ic_launcher_background" />\n' +
+    '    <foreground android:drawable="@drawable/ic_launcher_foreground_inset" />\n' +
+    '</adaptive-icon>\n';
+  fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
+  fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
+
+  if (masterIcon) {
+    const mipmapDirs = [
+      'mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'
+    ];
+    mipmapDirs.forEach((dirName) => {
+      const targetDir = path.join(nativeResDest, dirName);
+      fs.mkdirSync(targetDir, { recursive: true });
+      ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png'].forEach((name) => {
+        const dest = path.join(targetDir, name);
+        if (path.resolve(masterIcon) !== path.resolve(dest)) {
+          fs.copyFileSync(masterIcon, dest);
+        }
+      });
+    });
+    console.log('[Nexora Prepare] Master icon applied across all 5 mipmap densities.');
+  }
+
+  console.log('[Nexora Prepare] Android native Java, res, strings.xml & Manifest synced.');
 }
 
-console.log('[Nexora Prepare] www bundle and native Android assets synchronized cleanly.');
+console.log('[Nexora Prepare] Done.');
