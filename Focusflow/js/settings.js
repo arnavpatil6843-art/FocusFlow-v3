@@ -1,7 +1,7 @@
 /**
- * Focusflow/js/settings.js — Nexora V10.12 5-Tier Settings, Explicit Dock & Field Manual
- * • Renders 40x40 machined metallic emblems in 20 Worlds without double-boxing
- * • Hydrates Settings <select> controls cleanly via FF.Utils.hydrateGlassPickers
+ * Focusflow/js/settings.js — Nexora V10.13 5-Tier Settings, Explicit Dock & Field Manual
+ * • Renders 44×44 photorealistic hardware SVG emblems in 20 Worlds with zero double-boxing
+ * • Hydrates Settings <select> controls cleanly once via FF.Utils.hydrateGlassPickers
  */
 (function () {
   'use strict';
@@ -229,7 +229,7 @@
     } else if (activeSubPage === 'worlds') {
       const catalog = T()?.getCatalog?.() || [];
       const brightPct = Math.round((s.videoOpacity ?? 0.90) * 100);
-      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="stack-sm"><div class="flex-between"><strong>Video Clarity</strong><span id="vb-readout" class="badge-pill tabular-nums">${brightPct}%</span></div><input type="range" id="vb-slider" min="30" max="100" step="2" value="${brightPct}" style="width:100%;accent-color:var(--accent-primary);"></div><div class="nx-theme-showcase-grid">${catalog.map((th) => `<button type="button" class="nx-theme-showcase ${curConcept === th.id ? 'active' : ''}" data-concept-pick="${esc(th.id)}">${th.briefing || th.wallpaper ? `<div class="nx-theme-showcase-bg" style="background-image:url('${th.briefing || th.wallpaper}');"></div>` : ''}<span class="nx-theme-crest">${T()?.renderCrest?.(th.id, 40) || ''}</span><div class="nx-theme-info"><div class="nx-theme-name">${esc(th.name)}</div><div class="nx-theme-sub">${esc(th.sub)}</div></div></button>`).join('')}</div></div>`;
+      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="stack-sm"><div class="flex-between"><strong>Video Clarity</strong><span id="vb-readout" class="badge-pill tabular-nums">${brightPct}%</span></div><input type="range" id="vb-slider" min="30" max="100" step="2" value="${brightPct}" style="width:100%;accent-color:var(--accent-primary);"></div><div class="nx-theme-showcase-grid">${catalog.map((th) => `<button type="button" class="nx-theme-showcase ${curConcept === th.id ? 'active' : ''}" data-concept-pick="${esc(th.id)}">${th.briefing || th.wallpaper ? `<div class="nx-theme-showcase-bg" style="background-image:url('${th.briefing || th.wallpaper}');"></div>` : ''}<span class="nx-theme-crest">${T()?.renderCrest?.(th.id, 44) || ''}</span><div class="nx-theme-info"><div class="nx-theme-name">${esc(th.name)}</div><div class="nx-theme-sub">${esc(th.sub)}</div></div></button>`).join('')}</div></div>`;
     } else if (activeSubPage === 'palettes') {
       const list = activeThemeCategory === 'all' ? UI_THEMES : UI_THEMES.filter((t) => t.category === activeThemeCategory);
       bodyHtml = `<div class="glass-card card-pad stack-md"><div class="chip-group">${['all', 'dark', 'light', 'minimal', 'trendy'].map((c) => `<button type="button" class="chip-btn ${activeThemeCategory === c ? 'active' : ''}" data-cat-flt="${c}">${c.toUpperCase()}</button>`).join('')}</div><div class="palette-grid">${list.map((pal) => `<button type="button" class="palette-swatch-card ${curPalette === pal.id ? 'active' : ''}" data-palette-key="${pal.id}"><div class="palette-multi-strip"><span class="palette-strip-color" style="background:${pal.cream};"></span><span class="palette-strip-color" style="background:${pal.primary};"></span><span class="palette-strip-color" style="background:${pal.secondary};"></span><span class="palette-strip-color" style="background:${pal.tertiary};"></span></div><strong style="font-size:0.84rem;margin-top:0.2rem;">${esc(pal.name)}</strong><div class="tiny-note">${esc(pal.desc)}</div></button>`).join('')}</div></div>`;
