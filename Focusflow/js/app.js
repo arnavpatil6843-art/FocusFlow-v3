@@ -1,10 +1,10 @@
 /**
- * Focusflow/js/app.js — Nexora V10.7 Orchestrator
+ * Focusflow/js/app.js — Nexora V10.8 Orchestrator
  * • Stealth/Panic:
  *    - First-time (no PIN): 5-swipe on #app-header opens Stealth Setup (6-digit PIN + Smart Typer word)
  *    - Ongoing open: typing trigger word (or #vault) in Smart Typer header search opens 6-digit PIN gate
  *    - Permanent panic lock: 1 swipe + double tap on #app-header immediately locks & hides vault
- * • Home: Long-press (500ms) enables drag-to-swap + corner resize (2x1, 2x2, 4x1, 4x2)
+ * • Home: Long-press (500ms) enables drag-to-swap + corner resize (2x1, 2x2, 4x1, 4x2) with pinned top Done bar
  */
 (function () {
   'use strict';
@@ -274,7 +274,7 @@
           <div class="flex-between" style="font-size:0.64rem;font-weight:700;color:var(--accent-primary);">
             <span>${esc(rank.title)}</span><span>LVL ${rank.level}</span>
           </div>
-          <div class="progress-track" style="height:3.5px;margin-top:0.3rem;"><div class="progress-fill" style="width:${rank.nextPct}%;"></div></div>
+          <div class="nx-rank-track" style="height:4px;margin-top:0.3rem;"><div class="nx-rank-fill" style="width:${rank.nextPct}%;"></div></div>
           <div class="tiny-note" style="margin-top:0.25rem;">${score.total}/100 • ${(score.studyMins / 60).toFixed(1)}h</div>
         </div>`;
     }
@@ -301,8 +301,8 @@
                 <span class="badge-pill">LVL ${rank.level} • ${esc(rank.title)}</span>
                 <span class="tiny-note tabular-nums">${rank.xp} XP</span>
               </div>
-              ${T()?.renderBar?.(rank.nextPct) || ''}
-              <div class="tiny-note">${rank.xpToNext} XP to next rank</div>
+              <div class="nx-rank-track"><div class="nx-rank-fill" style="width:${rank.nextPct}%;"></div></div>
+              <div class="tiny-note tabular-nums">${rank.xpToNext} XP to next rank</div>
             </div>
             <div class="grid-2">
               <button type="button" class="btn btn-ghost btn-sm" id="hp-edit">Edit Profile</button>
@@ -453,12 +453,12 @@
       const pinned = (st.brainDump || []).filter((n) => n.pinned).slice(0, 2);
       inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">FOCUS HUB</span><button type="button" class="btn btn-ghost btn-sm" id="home-boss-btn">${boss ? 'Boss' : '+ Boss'}</button></div>${boss ? `<div class="glass-subcard stack-sm"><div class="flex-between"><strong>${esc(boss.title)}</strong><span class="badge-pill tabular-nums">${(boss.doneMins / 60).toFixed(1)}h/${(boss.target / 60).toFixed(1)}h</span></div>${T()?.renderBar?.(boss.pct) || ''}</div>` : ''}<div style="display:flex;gap:0.4rem;flex-wrap:wrap;"><button type="button" class="btn btn-sage btn-sm" data-hq-go="study">Study</button><button type="button" class="btn btn-ghost btn-sm" data-hq-go="fitness">Train</button><button type="button" class="btn btn-ghost btn-sm" data-hq-go="habits">Habits</button><button type="button" class="btn btn-ghost btn-sm" data-hq-go="styleStudio">Style</button><button type="button" class="btn btn-ghost btn-sm" id="home-brain-dump-btn">Notes</button></div>${pinned.map((n) => `<div class="glass-subcard" style="font-size:0.78rem;">📌 ${esc(n.text)}</div>`).join('')}</div>`;
     } else if (w.type === 'sleep') {
-      inner = `<div class="stack-sm"><span class="badge-pill">${esc(meta.sleepTag)}</span><strong style="font-size:1.08rem;color:${ready.color};">${esc(ready.label)}</strong>${T()?.renderBar?.(ready.pct) || ''}<div class="tiny-note">${esc(ready.note)}</div></div>`;
+      inner = `<div class="stack-sm" data-home-sleep="1"><span class="badge-pill">${esc(meta.sleepTag)}</span><strong style="font-size:1.08rem;color:${ready.color};">${esc(ready.label)}</strong>${T()?.renderBar?.(ready.pct) || ''}<div class="tiny-note">${esc(ready.note)}</div></div>`;
     } else if (w.type === 'exam_goal') {
       const g = st.profile?.examGoal || { name: 'JEE 2028', targetDate: U().addDays(today, 365), totalChapters: 90, completedChapters: 0 };
       const daysLeft = Math.max(0, Math.ceil((new Date(`${g.targetDate}T09:00:00`) - Date.now()) / 86400000));
       const chPct = Math.min(100, Math.round(((g.completedChapters || 0) / Math.max(1, g.totalChapters || 1)) * 100));
-      inner = `<div class="stack-sm"><span class="badge-pill">${esc(g.name)}</span><div style="font-family:var(--font-mono);font-size:1.55rem;font-weight:800;">${daysLeft}d</div>${T()?.renderBar?.(chPct) || ''}<div class="tiny-note tabular-nums">${g.completedChapters || 0}/${g.totalChapters || 90} (${chPct}%)</div></div>`;
+      inner = `<div class="stack-sm" data-home-exam="1"><span class="badge-pill">${esc(g.name)}</span><div style="font-family:var(--font-mono);font-size:1.55rem;font-weight:800;">${daysLeft}d</div>${T()?.renderBar?.(chPct) || ''}<div class="tiny-note tabular-nums">${g.completedChapters || 0}/${g.totalChapters || 90} (${chPct}%)</div></div>`;
     } else if (w.type === 'study') {
       const hrs = (score.studyMins / 60).toFixed(1); const tgt = (score.studyTarget / 60).toFixed(1);
       inner = `<div class="stack-sm" style="align-items:center;text-align:center;"><span class="badge-pill">STUDY DIAL</span>${T()?.renderGauge?.(score.studyPct, { size: 96, centerText: `${hrs}h`, subText: `/ ${tgt}h` }) || ''}<div class="tiny-note tabular-nums">${score.studyPct}% of goal</div></div>`;
@@ -467,7 +467,7 @@
       inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">SCHEDULE</span><button type="button" class="btn btn-ghost btn-sm" data-hq-go="timetable">All</button></div>${tasks.length ? tasks.map((t) => { const done = Boolean(t.completedDates?.[today]); return `<div class="glass-subcard flex-between" style="padding:0.5rem 0.68rem;"><div class="flex-center" style="min-width:0;flex:1;"><button type="button" class="tt-check-circle ${done ? 'checked' : ''}" data-ht-chk="${esc(t.id)}">${done ? FF.Icons.check : ''}</button><div style="min-width:0;"><div style="font-weight:700;font-size:0.84rem;${done ? 'text-decoration:line-through;opacity:0.55;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.title)}</div><div class="tiny-note tabular-nums">${esc(t.startTime || '')} – ${esc(t.endTime || '')}</div></div></div></div>`; }).join('') : `<div class="tiny-note">${esc(meta.emptyTitle)}</div>`}</div>`;
     } else if (w.type === 'fitness') {
       const streak = st.fitness?.streak || 0; const done = Boolean(st.fitness?.logs?.[today]); const goal = st.analytics?.stepGoal || 8000;
-      inner = `<div class="stack-sm"><span class="badge-pill">FITNESS</span><strong style="font-size:1.05rem;">${done ? 'Logged' : `${streak}d Streak`}</strong><div class="tiny-note tabular-nums">${steps.toLocaleString()}/${goal.toLocaleString()} steps</div>${T()?.renderBar?.(Math.min(100, Math.round((steps / Math.max(1, goal)) * 100))) || ''}</div>`;
+      inner = `<div class="stack-sm"><div class="flex-center"><span class="nx-symbol-chip">${T()?.renderSymbol?.('fitness', undefined, 18) || ''}</span><span class="badge-pill">FITNESS</span></div><strong style="font-size:1.05rem;">${done ? 'Logged' : `${streak}d Streak`}</strong><div class="tiny-note tabular-nums">${steps.toLocaleString()}/${goal.toLocaleString()} steps</div>${T()?.renderBar?.(Math.min(100, Math.round((steps / Math.max(1, goal)) * 100))) || ''}</div>`;
     } else if (w.type === 'habits') {
       const habs = (st.habits?.items || []).slice(0, 3);
       inner = `<div class="stack-sm"><div class="flex-between"><span class="badge-pill">HABITS</span><span class="tiny-note tabular-nums">${score.habDone}/${score.habitsTotal}</span></div>${T()?.renderBar?.(score.habitPct) || ''}${habs.map((h) => { const ok = Boolean(h.completedDates?.[today]); return `<button type="button" class="glass-subcard flex-between" style="padding:0.38rem 0.52rem;cursor:pointer;font-size:0.74rem;text-align:left;" data-hh-chk="${esc(h.id)}"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${ok ? 'text-decoration:line-through;opacity:0.6;' : ''}">${esc(h.name)}</span><span style="color:var(--accent-primary);font-weight:800;">${ok ? '✓' : '○'}</span></button>`; }).join('')}</div>`;
@@ -494,8 +494,8 @@
     const hiddenWidgets = widgets.filter((w) => w.visible === false);
 
     root.innerHTML = `
-      <div class="home-bento-grid" id="home-bento-grid">${visibleWidgets.map((w) => renderWidgetHtml(w, { st, today, score, meta, theme, ready, boss, steps, rank })).join('')}</div>
-      ${editHomeMode ? `<div class="nx-home-edit-pill">${hiddenWidgets.length ? `<button type="button" class="btn btn-ghost btn-sm" id="home-add-widget-btn">+ Add (${hiddenWidgets.length})</button>` : ''}<button type="button" class="btn btn-primary btn-sm" id="home-edit-done">Done</button></div>` : ''}`;
+      ${editHomeMode ? `<div class="nx-home-edit-pill">${hiddenWidgets.length ? `<button type="button" class="btn btn-ghost btn-sm" id="home-add-widget-btn">+ Add (${hiddenWidgets.length})</button>` : ''}<button type="button" class="btn btn-primary btn-sm" id="home-edit-done">Done</button></div>` : ''}
+      <div class="home-bento-grid" id="home-bento-grid">${visibleWidgets.map((w) => renderWidgetHtml(w, { st, today, score, meta, theme, ready, boss, steps, rank })).join('')}</div>`;
 
     root.querySelector('#home-edit-done')?.addEventListener('click', () => { editHomeMode = false; renderHome(); });
     root.querySelector('#home-add-widget-btn')?.addEventListener('click', () => {
@@ -537,7 +537,6 @@
       };
     });
 
-    // Long-press (500ms) to enter Android-style edit mode + drag-to-swap in edit mode
     let dragId = null;
     root.querySelectorAll('.bento-card[data-w-id]').forEach((card) => {
       const wid = card.dataset.wId;
