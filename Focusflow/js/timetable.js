@@ -1,7 +1,7 @@
 /**
- * Focusflow/js/timetable.js — Nexora V10.12 Schedule & Task Engine
- * • Uses pure semantic select/date/time inputs hydrated cleanly ONCE by FF.Utils.hydrateGlassPickers
- * • Zero duplicate custom dropdowns; smooth date navigation & category filters
+ * Focusflow/js/timetable.js — Nexora V10.13 Schedule & Task Engine
+ * • Semantic select/date/time controls hydrated strictly once by FF.Utils.openModal
+ * • Zero duplicate dropdowns; instant date switcher & category filter
  */
 (function () {
   'use strict';
