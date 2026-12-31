@@ -1,9 +1,10 @@
 /**
- * Focusflow/js/themes.js — Nexora V10.7 Expressive 20-World Engine
+ * Focusflow/js/themes.js — Nexora V10.8 Expressive 20-World Engine
  * • Edge-masked Spider-Man corner webs (framed, never drowning text)
  * • Seamless <video> crossfade (reveals only on loadeddata/canplay, zero icon flash)
  * • Short tactile 35–90ms Web Audio micro-SFX
- * • Multi-stage launch sequences (F1 5-lights → straight-line cars + smoke → timer)
+ * • Per-theme renderSymbol() emblems (including all 20 Fitness symbols)
+ * • Multi-stage launch sequences across ALL 20 themes
  */
 (function () {
   'use strict';
@@ -231,6 +232,41 @@
     return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true">${map[c] || '<polygon points="12,3.5 20.5,12 12,20.5 3.5,12" stroke="#C8B48E" stroke-width="1.5" fill="none"/><circle cx="12" cy="12" r="2" fill="#4D9E81"/>'}</svg>`;
   }
 
+  function renderSymbol(kind, conceptOverride, size = 20) {
+    const c = conceptOverride || getConcept();
+    const th = getTheme(c);
+    const p = th.dot || '#C8B48E';
+    const s = th.sec || '#4D9E81';
+
+    const fitnessByTheme = {
+      'f1-pitwall': `<path d="M3 15h3l2-5h8l2 5h3" stroke="${p}" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.5" cy="16.5" r="2.2" stroke="#F4F5F7" stroke-width="1.4"/><circle cx="16.5" cy="16.5" r="2.2" stroke="#F4F5F7" stroke-width="1.4"/><path d="M10 7h4" stroke="${s}" stroke-width="1.8" stroke-linecap="round"/>`,
+      'porsche-gt': `<path d="M12 3l7 3v6c0 4.8-3 7.8-7 9-4-1.2-7-4.2-7-9V6l7-3z" stroke="${p}" stroke-width="1.6" fill="rgba(147,196,66,0.12)"/><path d="M12 7.5v9M8.5 11.5h7" stroke="${s}" stroke-width="1.5" stroke-linecap="round"/>`,
+      'f22-stealth': `<polygon points="12,3 20,13 15,14 12,21 9,14 4,13" stroke="${p}" stroke-width="1.6" fill="rgba(57,173,133,0.14)"/><circle cx="12" cy="12" r="1.8" fill="${s}"/>`,
+      'mission-control': `<path d="M12 3c3.5 3.2 4.5 7.5 3.2 12.5l-3.2 2.5-3.2-2.5C7.5 10.5 8.5 6.2 12 3z" stroke="${p}" stroke-width="1.6" fill="rgba(91,169,230,0.14)"/><path d="M9.5 18.5L8 21M14.5 18.5L16 21" stroke="${s}" stroke-width="1.6" stroke-linecap="round"/>`,
+      'spider-man': `<circle cx="12" cy="12" r="3" stroke="${p}" stroke-width="1.6"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6M5.6 5.6l4.2 4.2M14.2 14.2l4.2 4.2M18.4 5.6l-4.2 4.2M9.8 14.2l-4.2 4.2" stroke="#E2E8F0" stroke-width="1.25" stroke-linecap="round"/>`,
+      'crimson-alloy': `<circle cx="12" cy="12" r="8.2" stroke="${p}" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" stroke="${s}" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="${s}"/>`,
+      'crimson-tactical': `<path d="M4 10h3v4H4zM17 10h3v4h-3zM7 11.2h10v1.6H7z" fill="#C7C7CC"/><path d="M19 4L5 20" stroke="${p}" stroke-width="1.8" stroke-linecap="round"/>`,
+      'noir-kevlar': `<path d="M3 12l4.5-2.6L12 12.2l4.5-2.8L21 12l-4.8 3.2L12 20l-4.2-4.8L3 12z" stroke="${p}" stroke-width="1.5" fill="rgba(196,130,49,0.14)"/>`,
+      'velvet-coin': `<circle cx="12" cy="12" r="8" stroke="${p}" stroke-width="1.6"/><circle cx="12" cy="12" r="4.6" stroke="${s}" stroke-width="1.3"/><path d="M12 8v8" stroke="${p}" stroke-width="1.4"/>`,
+      'swiss-horology': `<circle cx="12" cy="12" r="8" stroke="${p}" stroke-width="1.6"/><path d="M12 7v5l3.5 2.2" stroke="${p}" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="${s}"/>`,
+      'rangefinder-brass': `<circle cx="12" cy="12" r="7.8" stroke="${p}" stroke-width="1.6"/><path d="M12 4.2v3.2M12 16.6v3.2M4.2 12h3.2M16.6 12h3.2" stroke="#E4E4E7" stroke-width="1.3"/><circle cx="12" cy="12" r="2.6" fill="${s}"/>`,
+      'nixie-lab': `<rect x="7.5" y="4" width="9" height="15" rx="4.5" stroke="${p}" stroke-width="1.6"/><path d="M10 15V9.5M14 15V9.5M9 19h6" stroke="${s}" stroke-width="1.6" stroke-linecap="round"/>`,
+      'titanium-studio': `<rect x="3.5" y="9.5" width="3" height="5" rx="1" fill="${p}"/><rect x="17.5" y="9.5" width="3" height="5" rx="1" fill="${p}"/><line x1="6.5" y1="12" x2="17.5" y2="12" stroke="${s}" stroke-width="2.2"/>`,
+      'event-horizon': `<circle cx="12" cy="12" r="5" fill="#050608" stroke="${p}" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-18 12 12)" stroke="${s}" stroke-width="1.3"/>`,
+      'damascus-forge': `<path d="M5 18L19 6" stroke="${p}" stroke-width="2.2" stroke-linecap="round"/><path d="M14 5l5 5" stroke="${s}" stroke-width="1.6" stroke-linecap="round"/><circle cx="7.5" cy="16.5" r="2" fill="${s}"/>`,
+      'obsidian-iron': `<polygon points="12,3 19.5,7.5 19.5,16.5 12,21 4.5,16.5 4.5,7.5" stroke="${p}" stroke-width="1.6" fill="rgba(184,50,50,0.12)"/><path d="M8.5 12h7" stroke="${s}" stroke-width="1.8"/>`,
+      'amber-dune': `<path d="M3 16.5h18" stroke="${p}" stroke-width="1.6"/><path d="M6.5 16.5a5.5 5.5 0 0 1 11 0" stroke="${s}" stroke-width="1.8"/><path d="M12 4v3.2" stroke="${p}" stroke-width="1.6" stroke-linecap="round"/>`,
+      'kyoto-bamboo': `<circle cx="12" cy="12" r="7.8" stroke="${p}" stroke-width="2.1" stroke-dasharray="40 9" stroke-linecap="round"/><path d="M9.5 14.5l5-5" stroke="${s}" stroke-width="1.5" stroke-linecap="round"/>`,
+      'abyssal-monarch': `<polygon points="12,2.5 21.5,12 12,21.5 2.5,12" stroke="${p}" stroke-width="1.7" fill="rgba(147,104,217,0.14)"/><polygon points="12,7.5 16.5,12 12,16.5 7.5,12" stroke="${s}" stroke-width="1.3"/>`
+    };
+    const body = kind === 'fitness'
+      ? (fitnessByTheme[c] || `<rect x="3.5" y="9.5" width="3" height="5" rx="1" fill="${p}"/><rect x="17.5" y="9.5" width="3" height="5" rx="1" fill="${p}"/><line x1="6.5" y1="12" x2="17.5" y2="12" stroke="${s}" stroke-width="2.2"/>`)
+      : kind === 'check'
+        ? `<path d="M5 12.5l4.5 4.5L19 7" stroke="${p}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+        : `<circle cx="12" cy="12" r="7.5" stroke="${p}" stroke-width="1.6"/><circle cx="12" cy="12" r="2.5" fill="${s}"/>`;
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" aria-hidden="true">${body}</svg>`;
+  }
+
   function renderGauge(pctRaw, opts = {}) {
     const pct = clamp(pctRaw);
     const concept = opts.concept || getConcept();
@@ -420,9 +456,9 @@
       return;
     }
 
-    stage.innerHTML = `<div class="nx-launch-banner">${esc(getMeta(c).focus)}</div>`;
+    stage.innerHTML = `<div class="nx-launch-ring">${renderCrest(c, 42)}<div class="nx-launch-banner" style="border:none;background:none;padding:0;font-size:0.88rem;">${esc(getMeta(c).focus)}</div></div>`;
     playThemeSfx('check');
-    setTimeout(() => { stage.className = 'nx-launch-stage hidden'; stage.innerHTML = ''; if (typeof onComplete === 'function') onComplete(); }, 760);
+    setTimeout(() => { stage.className = 'nx-launch-stage hidden'; stage.innerHTML = ''; if (typeof onComplete === 'function') onComplete(); }, 820);
   }
 
   let lightBound = false;
@@ -554,7 +590,7 @@
 
   window.NexoraThemes = {
     THEMES, STUDY_BOOK_SVG, getConcept, getTheme, getMeta, getCatalog, getRankInfo,
-    renderCrest, renderGauge, renderBar, renderBlueprint, renderCardProps,
+    renderCrest, renderSymbol, renderGauge, renderBar, renderBlueprint, renderCardProps,
     playThemeSfx, triggerTransitionFx, playLaunchSequence, mountEffects, applyTheme
   };
 })();
