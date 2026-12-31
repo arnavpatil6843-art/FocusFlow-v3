@@ -1,8 +1,8 @@
 /**
- * Focusflow/js/navigation.js — Nexora Navigation Shell & Center Study Orb (V10.4)
- * • Preserves #nx-center-orb-btn with the permanent Open Study Book emblem
- * • Syncs desktop sidebar, inline top-bar, mobile dock & Explore bottom sheet
- * • Dual Stealth secret command "#vault" supported inside Global Search
+ * Focusflow/js/navigation.js — Nexora V10.5 Navigation & 5-Slot Dock
+ * • Predictable 5-slot dock (Home, Schedule, raised Study book orb, Fitness, More)
+ * • Single-tap flanking swap support without burying core views
+ * • Zero-trace #vault command in Command & Search
  */
 (function () {
   'use strict';
@@ -61,47 +61,39 @@
       picker.classList.add('hidden');
       return true;
     }
-
     const zen = document.getElementById('zen-curtain');
     if (zen && !zen.classList.contains('hidden')) {
       FF.App?.exitZen?.();
       return true;
     }
-
     const pin = document.getElementById('pin-lock-overlay');
     if (pin && !pin.classList.contains('hidden')) {
       FF.App?.cancelPinOverlay?.();
       return true;
     }
-
     const modal = document.getElementById('modal-backdrop');
     if (modal && !modal.classList.contains('hidden')) {
       FF.Utils.closeModal();
       return true;
     }
-
     const moreSheet = document.getElementById('more-sheet-backdrop');
     if (moreSheet && !moreSheet.classList.contains('hidden')) {
       closeMoreSheet();
       return true;
     }
-
     if (currentView === 'settings' && FF.Settings?.isSubPageOpen?.()) {
       FF.Settings.closeSubPage();
       return true;
     }
-
     if (navHistory.length > 1) {
       navHistory.pop();
       goTo(navHistory[navHistory.length - 1], false);
       return true;
     }
-
     if (currentView !== 'home') {
       goTo('home', false);
       return true;
     }
-
     return false;
   }
 
@@ -119,7 +111,7 @@
       FF.Storage?.logError?.(`render:${currentView}`, err);
       const target = document.getElementById(`view-${currentView}`);
       if (target) {
-        target.innerHTML = `<div class="glass-card card-pad"><strong style="color:#FCA5A5;">View failed to render</strong><p class="tiny-note">${FF.Utils.escapeHtml(err?.message || err)}</p></div>`;
+        target.innerHTML = `<div class="glass-card card-pad"><strong style="color:#F5A3A3;">View failed to render</strong><p class="tiny-note">${FF.Utils.escapeHtml(err?.message || err)}</p></div>`;
       }
     }
   }
@@ -134,9 +126,9 @@
       ? st.navigation.mobileShortcuts.filter((k) => k && k !== 'study' && DASH[k])
       : ['home', 'timetable', 'fitness'];
 
-    const leftKeys = [saved[0] || 'home', saved[1] || 'timetable'];
-    const rightKey = saved.find((k) => !leftKeys.includes(k)) || 'fitness';
-
+    const leftA = saved[0] || 'home';
+    const leftB = saved[1] || 'timetable';
+    const rightA = saved.find((k) => k !== leftA && k !== leftB) || 'fitness';
     const bookSvg = window.NexoraThemes?.STUDY_BOOK_SVG || FF.Icons?.study || '';
 
     const sideBtn = (k) => {
@@ -148,13 +140,13 @@
     };
 
     row.innerHTML = `
-      ${sideBtn(leftKeys[0])}
-      ${sideBtn(leftKeys[1])}
+      ${sideBtn(leftA)}
+      ${sideBtn(leftB)}
       <button type="button" class="mobile-nav-btn center-orb-btn ${currentView === 'study' ? 'active' : ''}" id="nx-center-orb-btn" data-view="study" aria-label="Study">
         <span class="center-orb-ring" id="nx-center-orb-icon">${bookSvg}</span>
         <span class="center-orb-label">Study</span>
       </button>
-      ${sideBtn(rightKey)}
+      ${sideBtn(rightA)}
       <button type="button" class="mobile-nav-btn" id="open-more-tab-btn" aria-label="More">
         ${FF.Icons.more}
         <span>More</span>
@@ -162,7 +154,7 @@
 
     row.querySelectorAll('[data-view]').forEach((btn) => {
       btn.onclick = () => {
-        FF.Utils.haptic?.(8);
+        FF.Utils.haptic?.(7);
         goTo(btn.dataset.view);
       };
     });
@@ -175,7 +167,6 @@
       const alias = st?.profile?.appAlias || 'NEXORA';
       nanoLabel.textContent = `${alias.toUpperCase()} • ${(DASH[currentView]?.short || 'HOME').toUpperCase()}`;
     }
-
     const nanoPill = document.getElementById('nano-nav-pill');
     if (nanoPill) nanoPill.onclick = openMoreSheet;
   }
@@ -193,20 +184,20 @@
         </button>`).join('');
       desktopNav.querySelectorAll('[data-nav-to]').forEach((btn) => {
         btn.onclick = () => {
-          FF.Utils.haptic?.(8);
+          FF.Utils.haptic?.(7);
           goTo(btn.dataset.navTo);
         };
       });
     }
 
     if (inlineNav) {
-      inlineNav.innerHTML = ['home', 'timetable', 'study', 'fitness', 'habits', 'styleStudio', 'analytics', 'settings'].map((k) => {
+      inlineNav.innerHTML = Object.keys(DASH).map((k) => {
         const v = DASH[k];
         return `<button type="button" class="chip-btn ${k === currentView ? 'active' : ''}" data-nav-to="${k}">${FF.Utils.escapeHtml(v.short)}</button>`;
       }).join('');
       inlineNav.querySelectorAll('[data-nav-to]').forEach((btn) => {
         btn.onclick = () => {
-          FF.Utils.haptic?.(8);
+          FF.Utils.haptic?.(7);
           goTo(btn.dataset.navTo);
         };
       });
@@ -240,7 +231,7 @@
     grid.querySelectorAll('[data-more-to]').forEach((btn) => {
       btn.onclick = () => {
         closeMoreSheet();
-        FF.Utils.haptic?.(8);
+        FF.Utils.haptic?.(7);
         goTo(btn.dataset.moreTo);
       };
     });
@@ -255,7 +246,7 @@
       title: 'Command & Search',
       bodyHtml: `
         <div class="stack-sm">
-          <input type="text" id="g-search-inp" class="input-field" placeholder="Search tasks, habits, workouts, or run command..." autocomplete="off">
+          <input type="text" id="g-search-inp" class="input-field" placeholder="Search tasks, habits, workouts, or views..." autocomplete="off">
           <div id="g-search-results" class="stack-sm" style="max-height:52vh;overflow-y:auto;">
             <p class="tiny-note">Type to jump across Timetable, Habits, Fitness, and Dashboards.</p>
           </div>
@@ -266,57 +257,38 @@
         inp?.focus();
 
         inp?.addEventListener('input', () => {
-          const raw = inp.value.trim();
-          const q = raw.toLowerCase();
-
-          // Secret zero-trace command trigger
+          const q = inp.value.trim().toLowerCase();
           if (q === '#vault') {
             inp.value = '';
             FF.Utils.closeModal();
             FF.App?.openStealthVaultFlow?.();
             return;
           }
-
           if (!q) {
             res.innerHTML = '<p class="tiny-note">Type to jump across Timetable, Habits, Fitness, and Dashboards.</p>';
             return;
           }
-
           const st = FF.Storage.getState();
-          const matches = [];
           const DASH = getDashboards();
+          const matches = [];
 
           Object.entries(DASH).forEach(([k, v]) => {
-            if (v.label.toLowerCase().includes(q)) {
-              matches.push({ title: `Open ${v.label}`, sub: 'Dashboard', go: k });
-            }
+            if (v.label.toLowerCase().includes(q)) matches.push({ title: `Open ${v.label}`, sub: 'Dashboard', go: k });
           });
           (st.timetable?.tasks || []).forEach((t) => {
-            if ((t.title || '').toLowerCase().includes(q)) {
-              matches.push({ title: t.title, sub: `Task • ${t.date || 'Today'}`, go: 'timetable' });
-            }
+            if ((t.title || '').toLowerCase().includes(q)) matches.push({ title: t.title, sub: `Task • ${t.date || 'Today'}`, go: 'timetable' });
           });
           (st.habits?.items || []).forEach((h) => {
-            if ((h.name || '').toLowerCase().includes(q)) {
-              matches.push({ title: h.name, sub: `Habit • ${h.group || 'Daily'}`, go: 'habits' });
-            }
+            if ((h.name || '').toLowerCase().includes(q)) matches.push({ title: h.name, sub: `Habit • ${h.group || 'Daily'}`, go: 'habits' });
           });
           (st.fitness?.plans || []).forEach((p) => {
-            if ((p.name || '').toLowerCase().includes(q)) {
-              matches.push({ title: p.name, sub: 'Workout Split', go: 'fitness' });
-            }
-          });
-          (st.brainDump || []).forEach((n) => {
-            if ((n.text || '').toLowerCase().includes(q)) {
-              matches.push({ title: n.text, sub: 'Quick Note', go: 'home' });
-            }
+            if ((p.name || '').toLowerCase().includes(q)) matches.push({ title: p.name, sub: 'Workout Split', go: 'fitness' });
           });
 
           if (!matches.length) {
             res.innerHTML = '<p class="muted-text">No matching items found.</p>';
             return;
           }
-
           res.innerHTML = matches.slice(0, 10).map((m) => `
             <button type="button" class="glass-subcard flex-between" style="cursor:pointer;text-align:left;width:100%;" data-g-go="${m.go}">
               <div>
@@ -325,27 +297,19 @@
               </div>
               <span style="color:var(--taupe);">${FF.Icons.chevronRight}</span>
             </button>`).join('');
-
           res.querySelectorAll('[data-g-go]').forEach((el) => {
-            el.onclick = () => {
-              FF.Utils.closeModal();
-              goTo(el.dataset.gGo);
-            };
+            el.onclick = () => { FF.Utils.closeModal(); goTo(el.dataset.gGo); };
           });
         });
       }
     });
   }
 
-  function openCommandCentre() {
-    openMoreSheet();
-  }
+  function openCommandCentre() { openMoreSheet(); }
 
   window.addEventListener('nx-hardware-back-pressed', () => {
     const handled = goBackInApp();
-    if (!handled && FF.Native?.isNativeAndroid?.()) {
-      FF.Native.callNative?.('exitApp');
-    }
+    if (!handled && FF.Native?.isNativeAndroid?.()) FF.Native.callNative?.('exitApp');
   });
 
   FF.Navigation = {
