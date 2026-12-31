@@ -1,6 +1,6 @@
 /**
- * Focusflow/js/navigation.js — Nexora V10.10 Non-Shuffling 5-Slot Dock
- * • Adds Study Tracker into More sheet & desktop navigation
+ * Focusflow/js/navigation.js — Nexora V10.11 Non-Shuffling 5-Slot Dock
+ * • Hydrates glass pickers on every view render (Settings, Timetable, Study, Study Tracker)
  * • Smart Typer: "stealth mode" before setup → custom code word + 6-digit PIN after setup
  */
 (function () {
@@ -70,6 +70,7 @@
   }
 
   function refreshActiveView() {
+    const target = document.getElementById(`view-${currentView}`);
     try {
       if (currentView === 'home') FF.App?.renderHome?.();
       else if (currentView === 'timetable') FF.Timetable?.render?.();
@@ -80,9 +81,10 @@
       else if (currentView === 'styleStudio') FF.StyleStudio?.render?.();
       else if (currentView === 'analytics') FF.Analytics?.render?.();
       else if (currentView === 'settings') FF.Settings?.render?.();
+
+      if (target) FF.Utils?.hydrateGlassPickers?.(target);
     } catch (err) {
       FF.Storage?.logError?.(`render:${currentView}`, err);
-      const target = document.getElementById(`view-${currentView}`);
       if (target) target.innerHTML = `<div class="glass-card card-pad"><strong style="color:#F5A3A3;">View failed to render</strong><p class="tiny-note">${FF.Utils.escapeHtml(err?.message || err)}</p></div>`;
     }
   }
