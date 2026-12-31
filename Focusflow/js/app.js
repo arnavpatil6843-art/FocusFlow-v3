@@ -1,5 +1,5 @@
 /**
- * Focusflow/js/app.js — Nexora V10.13 Orchestrator
+ * Focusflow/js/app.js — Nexora V10.14 Orchestrator
  * • Cached-rect 60fps GPU translate3d Home widget drag + 1-tap nudge + centered SVG ×
  * • Zero duplicate picker triggers (explicit hydration via FF.Utils.openModal & settings.js)
  * • Stealth/Panic: "stealth mode" in Smart Typer → custom code word + 6-digit PIN; 1 swipe + double tap locks
@@ -479,7 +479,7 @@
     const props = T()?.renderCardProps?.(undefined, w.id) || '';
     const bp = w.type === 'daily_score' ? (T()?.renderBlueprint?.() || '') : '';
     const editControls = editHomeMode
-      ? `<div class="nx-edit-bar" data-w-drag-zone="${esc(w.id)}">
+      ? `<div class="nx-edit-bar">
            <div class="nx-edit-left">
              <button type="button" class="nx-drag-handle" data-w-drag="${esc(w.id)}" aria-label="Drag to move">${SVG_GRIP}</button>
              <button type="button" class="nx-size-chip" data-w-resize="${esc(w.id)}" aria-label="Resize widget">${spec.label}</button>
@@ -518,7 +518,7 @@
       inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">SCHEDULE</span><button type="button" class="btn btn-ghost btn-sm" data-hq-go="timetable">All</button></div>${tasks.length ? tasks.map((t) => { const done = Boolean(t.completedDates?.[today]); return `<div class="glass-subcard flex-between" style="padding:0.5rem 0.68rem;"><div class="flex-center" style="min-width:0;flex:1;"><button type="button" class="tt-check-circle ${done ? 'checked' : ''}" data-ht-chk="${esc(t.id)}">${done ? FF.Icons.check : ''}</button><div style="min-width:0;"><div style="font-weight:700;font-size:0.84rem;${done ? 'text-decoration:line-through;opacity:0.55;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.title)}</div><div class="tiny-note tabular-nums">${esc(U().formatTime12h(t.startTime))} – ${esc(U().formatTime12h(t.endTime))}</div></div></div></div>`; }).join('') : `<div class="tiny-note">${esc(meta.emptyTitle)}</div>`}</div>`;
     } else if (w.type === 'fitness') {
       const streak = st.fitness?.streak || 0; const done = Boolean(st.fitness?.logs?.[today]); const goal = st.analytics?.stepGoal || 8000;
-      inner = `<div class="stack-sm"><div class="flex-center"><span class="nx-symbol-chip">${T()?.renderSymbol?.('fitness', undefined, 18) || ''}</span><span class="badge-pill">FITNESS</span></div><strong style="font-size:1.05rem;">${done ? 'Logged' : `${streak}d Streak`}</strong><div class="tiny-note tabular-nums">${steps.toLocaleString()}/${goal.toLocaleString()} steps</div>${T()?.renderBar?.(Math.min(100, Math.round((steps / Math.max(1, goal)) * 100))) || ''}</div>`;
+      inner = `<div class="stack-sm"><div class="flex-center"><span class="nx-symbol-chip">${T()?.renderSymbol?.('fitness', undefined, 26) || ''}</span><span class="badge-pill">FITNESS</span></div><strong style="font-size:1.05rem;">${done ? 'Logged' : `${streak}d Streak`}</strong><div class="tiny-note tabular-nums">${steps.toLocaleString()}/${goal.toLocaleString()} steps</div>${T()?.renderBar?.(Math.min(100, Math.round((steps / Math.max(1, goal)) * 100))) || ''}</div>`;
     } else if (w.type === 'habits') {
       const habs = (st.habits?.items || []).slice(0, 3);
       inner = `<div class="stack-sm"><div class="flex-between"><span class="badge-pill">HABITS</span><span class="tiny-note tabular-nums">${score.habDone}/${score.habitsTotal}</span></div>${T()?.renderBar?.(score.habitPct) || ''}${habs.map((h) => { const ok = Boolean(h.completedDates?.[today]); return `<button type="button" class="glass-subcard flex-between" style="padding:0.38rem 0.52rem;cursor:pointer;font-size:0.74rem;text-align:left;" data-hh-chk="${esc(h.id)}"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${ok ? 'text-decoration:line-through;opacity:0.6;' : ''}">${esc(h.name)}</span><span style="color:var(--accent-primary);font-weight:800;">${ok ? '✓' : '○'}</span></button>`; }).join('')}</div>`;
@@ -945,7 +945,14 @@
       setupExternalFilePickerGuard();
       setupPinKeypad();
 
-      document.getElementById('modal-close-btn')?.addEventListener('click', () => U().closeModal());
+      const modalClose = document.getElementById('modal-close-btn');
+      if (modalClose) {
+        if (FF.Icons?.close) modalClose.innerHTML = FF.Icons.close;
+        modalClose.addEventListener('click', () => U().closeModal());
+      }
+      const moreClose = document.getElementById('close-more-sheet');
+      if (moreClose && FF.Icons?.close) moreClose.innerHTML = FF.Icons.close;
+
       document.getElementById('modal-backdrop')?.addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') U().closeModal(); });
 
       const st = S().getState();
