@@ -1,16 +1,14 @@
 /**
- * Focusflow/js/themes.js — Nexora V10.8 Expressive 20-World Engine
- * • Edge-masked Spider-Man corner webs (framed, never drowning text)
- * • Seamless <video> crossfade (reveals only on loadeddata/canplay, zero icon flash)
- * • Short tactile 35–90ms Web Audio micro-SFX
- * • Per-theme renderSymbol() emblems (including all 20 Fitness symbols)
- * • Multi-stage launch sequences across ALL 20 themes
+ * Focusflow/js/themes.js — Nexora V10.11 Expressive 20-World Engine
+ * • 21 precision minimalist SVG emblems in renderCrest() (uniform 1.45px strokes)
+ * • Edge-masked Spider-Man corner webs + seamless <video> crossfade
+ * • Per-theme renderSymbol() emblems + all-20 launch sequences
  */
 (function () {
   'use strict';
 
   const STUDY_BOOK_SVG =
-    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M2 4h7a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H2z"/>' +
     '<path d="M22 4h-7a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H22z"/>' +
     '</svg>';
@@ -213,23 +211,39 @@
     return `<svg viewBox="0 0 ${w} ${h}" fill="none">${out}</svg>`;
   }
 
+  /**
+   * 21 Precision Minimalist World Emblems (uniform 1.45px strokes, glass-etched aesthetic)
+   */
   function renderCrest(cIn, sz = 22) {
     const c = cIn || getConcept();
+    const th = getTheme(c);
+    const p = th.dot || '#C8B48E';
+    const s = th.sec || '#4D9E81';
+
     const map = {
-      'f1-pitwall': '<path d="M3 16l3.5-8h11L21 16" stroke="#D93838" stroke-width="1.7" fill="none" stroke-linecap="round"/><line x1="7" y1="12" x2="17" y2="12" stroke="#D4B44C" stroke-width="1.5"/>',
-      'porsche-gt': '<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6l7-3z" stroke="#93C442" stroke-width="1.5" fill="rgba(147,196,66,0.12)"/><line x1="12" y1="8" x2="12" y2="16" stroke="#C84040" stroke-width="1.4"/>',
-      'f22-stealth': '<polygon points="12,3 19.5,16 12,13 4.5,16" stroke="#39AD85" stroke-width="1.6" fill="rgba(57,173,133,0.12)"/>',
-      'mission-control': '<circle cx="12" cy="12" r="6" stroke="#5BA9E6" stroke-width="1.4" fill="none"/><ellipse cx="12" cy="12" rx="9.5" ry="3.4" transform="rotate(-22 12 12)" stroke="#CBD5E1" stroke-width="1.2" fill="none"/>',
-      'spider-man': '<circle cx="12" cy="12" r="2.8" stroke="#C43B3B" stroke-width="1.5" fill="none"/><path d="M12 9V4M9.5 10.5L5.5 7M14.5 10.5L18.5 7M9.5 13.5L5.5 17M14.5 13.5L18.5 17M12 15v5" stroke="#E2E8F0" stroke-width="1.2" stroke-linecap="round"/>',
-      'crimson-alloy': '<circle cx="12" cy="12" r="8" stroke="#D4A64A" stroke-width="1.5" fill="none"/><polygon points="12,7 16.5,15 7.5,15" stroke="#5BA9E6" stroke-width="1.4" fill="rgba(91,169,230,0.18)"/>',
-      'crimson-tactical': '<line x1="5" y1="5" x2="19" y2="19" stroke="#C7C7CC" stroke-width="1.6" stroke-linecap="round"/><line x1="19" y1="5" x2="5" y2="19" stroke="#B83232" stroke-width="1.8" stroke-linecap="round"/>',
-      'noir-kevlar': '<path d="M3.5 12l4-2 4.5 2.5 4.5-2.5 4 2-4.5 3-4 3.5-4-3.5z" stroke="#B8C0CA" stroke-width="1.4" fill="rgba(196,130,49,0.14)"/>',
-      'velvet-coin': '<circle cx="12" cy="12" r="7.5" stroke="#C8B48E" stroke-width="1.5" fill="none"/><circle cx="12" cy="12" r="3.5" stroke="#8F223B" stroke-width="1.2" fill="none"/>',
-      'swiss-horology': '<circle cx="12" cy="12" r="7.5" stroke="#D4B48C" stroke-width="1.5" fill="none"/><path d="M12 7.5v4.5l3 2" stroke="#D4B48C" stroke-width="1.5" stroke-linecap="round" fill="none"/>',
-      'rangefinder-brass': '<circle cx="12" cy="12" r="7.5" stroke="#DCDCE0" stroke-width="1.4" fill="none"/><circle cx="12" cy="12" r="2.6" fill="#C43232"/>',
-      'abyssal-monarch': '<polygon points="12,3 21,12 12,21 3,12" stroke="#9368D9" stroke-width="1.6" fill="rgba(59,170,194,0.14)"/><polygon points="12,8 16,12 12,16 8,12" stroke="#3BAAC2" stroke-width="1.1" fill="none"/>'
+      'none': `<rect x="4.5" y="4.5" width="15" height="15" rx="4.5" stroke="${p}" stroke-width="1.4"/><circle cx="12" cy="12" r="3.2" stroke="${s}" stroke-width="1.4"/><circle cx="12" cy="12" r="1" fill="${p}"/>`,
+      'f1-pitwall': `<path d="M4 16.5a8.5 8.5 0 1 1 16 0" stroke="#E4E4E7" stroke-opacity="0.78" stroke-width="1.4" stroke-linecap="round"/><path d="M12 14.5L16.5 9" stroke="${p}" stroke-width="1.65" stroke-linecap="round"/><circle cx="12" cy="14.5" r="1.6" fill="${p}"/><path d="M6.5 18.5h11" stroke="${s}" stroke-width="1.35" stroke-linecap="round"/>`,
+      'porsche-gt': `<circle cx="12" cy="12.5" r="7.5" stroke="#E4E4E7" stroke-opacity="0.72" stroke-width="1.35"/><path d="M12 5v2.2M12 12.5l3.6-2.4" stroke="${p}" stroke-width="1.6" stroke-linecap="round"/><path d="M10 3h4" stroke="${p}" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="12.5" r="1.3" fill="${s}"/>`,
+      'f22-stealth': `<path d="M12 3.2L19.2 15.8L12 13.1L4.8 15.8L12 3.2Z" stroke="${p}" stroke-width="1.45" stroke-linejoin="round" fill="rgba(57,173,133,0.10)"/><path d="M12 7.5v5.6" stroke="${s}" stroke-width="1.25" stroke-linecap="round"/><path d="M8.8 18.5h6.4" stroke="#E4E4E7" stroke-opacity="0.45" stroke-width="1.2" stroke-linecap="round"/>`,
+      'mission-control': `<circle cx="12" cy="12" r="4.6" stroke="#E4E4E7" stroke-opacity="0.82" stroke-width="1.35"/><ellipse cx="12" cy="12" rx="9.2" ry="3.4" transform="rotate(-24 12 12)" stroke="${p}" stroke-width="1.4"/><circle cx="18.6" cy="8.8" r="1.3" fill="${p}"/>`,
+      'spider-man': `<circle cx="12" cy="12" r="7.6" stroke="#E4E4E7" stroke-opacity="0.28" stroke-width="1.1"/><circle cx="12" cy="12" r="3.4" stroke="${p}" stroke-width="1.45"/><path d="M12 4.4v4.2M12 15.4v4.2M4.4 12h4.2M15.4 12h4.2M6.6 6.6l2.9 2.9M14.5 14.5l2.9 2.9M17.4 6.6l-2.9 2.9M9.5 14.5l-2.9 2.9" stroke="#E4E4E7" stroke-opacity="0.72" stroke-width="1.15" stroke-linecap="round"/>`,
+      'crimson-alloy': `<circle cx="12" cy="12" r="8" stroke="${p}" stroke-width="1.4"/><polygon points="12,7.2 16.4,14.8 7.6,14.8" stroke="${s}" stroke-width="1.4" stroke-linejoin="round" fill="rgba(91,169,230,0.14)"/><circle cx="12" cy="12.4" r="1.2" fill="#E0F2FE"/>`,
+      'crimson-tactical': `<circle cx="12" cy="12" r="7.2" stroke="#E4E4E7" stroke-opacity="0.45" stroke-width="1.25"/><path d="M12 3.2v3.6M12 17.2v3.6M3.2 12h3.6M17.2 12h3.6" stroke="${p}" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="${p}"/>`,
+      'noir-kevlar': `<path d="M4.5 12c2.2-3.5 5-5.2 7.5-5.2s5.3 1.7 7.5 5.2c-2.2 3.5-5 5.2-7.5 5.2S6.7 15.5 4.5 12Z" stroke="${p}" stroke-width="1.35"/><circle cx="12" cy="12" r="2.2" stroke="${s}" stroke-width="1.4"/><path d="M12 4v1.6M12 18.4V20" stroke="#E4E4E7" stroke-opacity="0.4" stroke-width="1.2" stroke-linecap="round"/>`,
+      'velvet-coin': `<circle cx="12" cy="12" r="7.8" stroke="${p}" stroke-width="1.4"/><circle cx="12" cy="12" r="4.8" stroke="${p}" stroke-opacity="0.45" stroke-width="1.1"/><path d="M9.6 14.5V9.5l4.8 5V9.5" stroke="${p}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>`,
+      'liquid-obsidian': `<path d="M12 3.8c3.6 4.4 5.8 7.4 5.8 10.4a5.8 5.8 0 1 1-11.6 0c0-3 2.2-6 5.8-10.4Z" stroke="${p}" stroke-width="1.4" fill="rgba(228,228,231,0.08)"/><path d="M10.2 14.2a2.2 2.2 0 0 0 2.6 2.1" stroke="${s}" stroke-width="1.3" stroke-linecap="round"/>`,
+      'swiss-horology': `<circle cx="12" cy="12" r="7.8" stroke="${p}" stroke-width="1.4"/><path d="M12 6.8V12l3.4 2" stroke="#F4F5F7" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.2" fill="${p}"/>`,
+      'rangefinder-brass': `<circle cx="12" cy="12" r="7.8" stroke="${p}" stroke-width="1.4"/><circle cx="12" cy="12" r="3.8" stroke="${p}" stroke-opacity="0.55" stroke-width="1.2"/><circle cx="16.5" cy="7.5" r="1.35" fill="${s}"/>`,
+      'nixie-lab': `<rect x="7.5" y="4.2" width="9" height="14.2" rx="4.5" stroke="${p}" stroke-width="1.4"/><path d="M10.2 14.4V10c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8v4.4M9 20.2h6" stroke="${s}" stroke-width="1.35" stroke-linecap="round"/>`,
+      'titanium-studio': `<rect x="4.8" y="4.8" width="14.4" height="14.4" rx="3.4" stroke="${p}" stroke-width="1.35"/><path d="M4.8 10h14.4M10 10v9.2" stroke="${s}" stroke-width="1.3"/>`,
+      'event-horizon': `<circle cx="12" cy="12" r="3.8" fill="#050608" stroke="${p}" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="9.4" ry="3.2" transform="rotate(-18 12 12)" stroke="${p}" stroke-opacity="0.72" stroke-width="1.3"/>`,
+      'damascus-forge': `<path d="M4.5 9.2c2.5-2 5-2 7.5 0s5 2 7.5 0M4.5 13c2.5-2 5-2 7.5 0s5 2 7.5 0M4.5 16.8c2.5-2 5-2 7.5 0s5 2 7.5 0" stroke="${p}" stroke-width="1.4" stroke-linecap="round"/>`,
+      'obsidian-iron': `<polygon points="12,3.5 19.2,7.7 19.2,16.3 12,20.5 4.8,16.3 4.8,7.7" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 7.8v8.4M8.5 12h7" stroke="${p}" stroke-width="1.45" stroke-linecap="round"/>`,
+      'amber-dune': `<path d="M3.8 16.5h16.4" stroke="${p}" stroke-opacity="0.55" stroke-width="1.3" stroke-linecap="round"/><path d="M6.8 16.5a5.2 5.2 0 0 1 10.4 0" stroke="${p}" stroke-width="1.5" stroke-linecap="round"/><path d="M12 5.2v2.4M7.2 7.8l1.6 1.6M16.8 7.8l-1.6 1.6" stroke="${s}" stroke-width="1.3" stroke-linecap="round"/>`,
+      'kyoto-bamboo': `<circle cx="12" cy="12" r="7.4" stroke="${p}" stroke-width="1.75" stroke-dasharray="36 10" stroke-linecap="round"/><path d="M9.6 14.4l4.8-4.8" stroke="${s}" stroke-width="1.35" stroke-linecap="round"/>`,
+      'abyssal-monarch': `<polygon points="12,3.2 20.8,12 12,20.8 3.2,12" stroke="${p}" stroke-width="1.45" stroke-linejoin="round" fill="rgba(147,104,217,0.12)"/><polygon points="12,7.8 16.2,12 12,16.2 7.8,12" stroke="${s}" stroke-width="1.25" stroke-linejoin="round"/>`
     };
-    return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true">${map[c] || '<polygon points="12,3.5 20.5,12 12,20.5 3.5,12" stroke="#C8B48E" stroke-width="1.5" fill="none"/><circle cx="12" cy="12" r="2" fill="#4D9E81"/>'}</svg>`;
+    return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" aria-hidden="true" style="display:block;">${map[c] || map.none}</svg>`;
   }
 
   function renderSymbol(kind, conceptOverride, size = 20) {
@@ -238,33 +252,17 @@
     const p = th.dot || '#C8B48E';
     const s = th.sec || '#4D9E81';
 
-    const fitnessByTheme = {
-      'f1-pitwall': `<path d="M3 15h3l2-5h8l2 5h3" stroke="${p}" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.5" cy="16.5" r="2.2" stroke="#F4F5F7" stroke-width="1.4"/><circle cx="16.5" cy="16.5" r="2.2" stroke="#F4F5F7" stroke-width="1.4"/><path d="M10 7h4" stroke="${s}" stroke-width="1.8" stroke-linecap="round"/>`,
-      'porsche-gt': `<path d="M12 3l7 3v6c0 4.8-3 7.8-7 9-4-1.2-7-4.2-7-9V6l7-3z" stroke="${p}" stroke-width="1.6" fill="rgba(147,196,66,0.12)"/><path d="M12 7.5v9M8.5 11.5h7" stroke="${s}" stroke-width="1.5" stroke-linecap="round"/>`,
-      'f22-stealth': `<polygon points="12,3 20,13 15,14 12,21 9,14 4,13" stroke="${p}" stroke-width="1.6" fill="rgba(57,173,133,0.14)"/><circle cx="12" cy="12" r="1.8" fill="${s}"/>`,
-      'mission-control': `<path d="M12 3c3.5 3.2 4.5 7.5 3.2 12.5l-3.2 2.5-3.2-2.5C7.5 10.5 8.5 6.2 12 3z" stroke="${p}" stroke-width="1.6" fill="rgba(91,169,230,0.14)"/><path d="M9.5 18.5L8 21M14.5 18.5L16 21" stroke="${s}" stroke-width="1.6" stroke-linecap="round"/>`,
-      'spider-man': `<circle cx="12" cy="12" r="3" stroke="${p}" stroke-width="1.6"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6M5.6 5.6l4.2 4.2M14.2 14.2l4.2 4.2M18.4 5.6l-4.2 4.2M9.8 14.2l-4.2 4.2" stroke="#E2E8F0" stroke-width="1.25" stroke-linecap="round"/>`,
-      'crimson-alloy': `<circle cx="12" cy="12" r="8.2" stroke="${p}" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" stroke="${s}" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="${s}"/>`,
-      'crimson-tactical': `<path d="M4 10h3v4H4zM17 10h3v4h-3zM7 11.2h10v1.6H7z" fill="#C7C7CC"/><path d="M19 4L5 20" stroke="${p}" stroke-width="1.8" stroke-linecap="round"/>`,
-      'noir-kevlar': `<path d="M3 12l4.5-2.6L12 12.2l4.5-2.8L21 12l-4.8 3.2L12 20l-4.2-4.8L3 12z" stroke="${p}" stroke-width="1.5" fill="rgba(196,130,49,0.14)"/>`,
-      'velvet-coin': `<circle cx="12" cy="12" r="8" stroke="${p}" stroke-width="1.6"/><circle cx="12" cy="12" r="4.6" stroke="${s}" stroke-width="1.3"/><path d="M12 8v8" stroke="${p}" stroke-width="1.4"/>`,
-      'swiss-horology': `<circle cx="12" cy="12" r="8" stroke="${p}" stroke-width="1.6"/><path d="M12 7v5l3.5 2.2" stroke="${p}" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="${s}"/>`,
-      'rangefinder-brass': `<circle cx="12" cy="12" r="7.8" stroke="${p}" stroke-width="1.6"/><path d="M12 4.2v3.2M12 16.6v3.2M4.2 12h3.2M16.6 12h3.2" stroke="#E4E4E7" stroke-width="1.3"/><circle cx="12" cy="12" r="2.6" fill="${s}"/>`,
-      'nixie-lab': `<rect x="7.5" y="4" width="9" height="15" rx="4.5" stroke="${p}" stroke-width="1.6"/><path d="M10 15V9.5M14 15V9.5M9 19h6" stroke="${s}" stroke-width="1.6" stroke-linecap="round"/>`,
-      'titanium-studio': `<rect x="3.5" y="9.5" width="3" height="5" rx="1" fill="${p}"/><rect x="17.5" y="9.5" width="3" height="5" rx="1" fill="${p}"/><line x1="6.5" y1="12" x2="17.5" y2="12" stroke="${s}" stroke-width="2.2"/>`,
-      'event-horizon': `<circle cx="12" cy="12" r="5" fill="#050608" stroke="${p}" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-18 12 12)" stroke="${s}" stroke-width="1.3"/>`,
-      'damascus-forge': `<path d="M5 18L19 6" stroke="${p}" stroke-width="2.2" stroke-linecap="round"/><path d="M14 5l5 5" stroke="${s}" stroke-width="1.6" stroke-linecap="round"/><circle cx="7.5" cy="16.5" r="2" fill="${s}"/>`,
-      'obsidian-iron': `<polygon points="12,3 19.5,7.5 19.5,16.5 12,21 4.5,16.5 4.5,7.5" stroke="${p}" stroke-width="1.6" fill="rgba(184,50,50,0.12)"/><path d="M8.5 12h7" stroke="${s}" stroke-width="1.8"/>`,
-      'amber-dune': `<path d="M3 16.5h18" stroke="${p}" stroke-width="1.6"/><path d="M6.5 16.5a5.5 5.5 0 0 1 11 0" stroke="${s}" stroke-width="1.8"/><path d="M12 4v3.2" stroke="${p}" stroke-width="1.6" stroke-linecap="round"/>`,
-      'kyoto-bamboo': `<circle cx="12" cy="12" r="7.8" stroke="${p}" stroke-width="2.1" stroke-dasharray="40 9" stroke-linecap="round"/><path d="M9.5 14.5l5-5" stroke="${s}" stroke-width="1.5" stroke-linecap="round"/>`,
-      'abyssal-monarch': `<polygon points="12,2.5 21.5,12 12,21.5 2.5,12" stroke="${p}" stroke-width="1.7" fill="rgba(147,104,217,0.14)"/><polygon points="12,7.5 16.5,12 12,16.5 7.5,12" stroke="${s}" stroke-width="1.3"/>`
-    };
-    const body = kind === 'fitness'
-      ? (fitnessByTheme[c] || `<rect x="3.5" y="9.5" width="3" height="5" rx="1" fill="${p}"/><rect x="17.5" y="9.5" width="3" height="5" rx="1" fill="${p}"/><line x1="6.5" y1="12" x2="17.5" y2="12" stroke="${s}" stroke-width="2.2"/>`)
-      : kind === 'check'
-        ? `<path d="M5 12.5l4.5 4.5L19 7" stroke="${p}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
-        : `<circle cx="12" cy="12" r="7.5" stroke="${p}" stroke-width="1.6"/><circle cx="12" cy="12" r="2.5" fill="${s}"/>`;
-    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" aria-hidden="true">${body}</svg>`;
+    if (kind === 'fitness') {
+      return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" aria-hidden="true" style="display:block;">
+        <rect x="3.5" y="9" width="2.8" height="6" rx="1.2" stroke="${p}" stroke-width="1.5"/>
+        <rect x="17.7" y="9" width="2.8" height="6" rx="1.2" stroke="${p}" stroke-width="1.5"/>
+        <line x1="6.5" y1="12" x2="17.5" y2="12" stroke="${s}" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (kind === 'check') {
+      return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" aria-hidden="true" style="display:block;"><path d="M5 12.5l4.5 4.5L19 7" stroke="${p}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+    return renderCrest(c, size);
   }
 
   function renderGauge(pctRaw, opts = {}) {
