@@ -1,8 +1,8 @@
 /**
- * Focusflow/js/app.js — Nexora V10.8 Orchestrator
+ * Focusflow/js/app.js — Nexora V10.9 Orchestrator
  * • Stealth/Panic:
- *    - First-time (no PIN): 5-swipe on #app-header opens Stealth Setup (6-digit PIN + Smart Typer word)
- *    - Ongoing open: typing trigger word (or #vault) in Smart Typer header search opens 6-digit PIN gate
+ *    - Before setup: type "stealth mode" in Smart Typer header search to open setup (custom code word + 6-digit PIN)
+ *    - After setup: type custom code word in Smart Typer header search → 6-digit PIN gate
  *    - Permanent panic lock: 1 swipe + double tap on #app-header immediately locks & hides vault
  * • Home: Long-press (500ms) enables drag-to-swap + corner resize (2x1, 2x2, 4x1, 4x2) with pinned top Done bar
  */
@@ -683,10 +683,10 @@
       title: 'Stealth Mode Setup',
       bodyHtml: `
         <form id="st-setup-form" class="stack-sm">
-          <div class="form-group"><label class="form-label" for="st-word">Smart Typer Trigger Word</label><input id="st-word" class="input-field" value="${esc(st.triggerWord || '')}" placeholder="e.g. zenith" required></div>
+          <div class="form-group"><label class="form-label" for="st-word">Custom Code Word</label><input id="st-word" class="input-field" value="${esc(st.triggerWord || '')}" placeholder="e.g. zenith" required></div>
           <div class="form-group"><label class="form-label" for="st-pin">6-Digit PIN</label><input id="st-pin" type="password" inputmode="numeric" maxlength="6" class="input-field" placeholder="••••••" required></div>
           <div class="form-group"><label class="form-label" for="st-pin2">Confirm 6-Digit PIN</label><input id="st-pin2" type="password" inputmode="numeric" maxlength="6" class="input-field" placeholder="••••••" required></div>
-          <div class="tiny-note">5-swipe header setup retires after saving. Use your trigger word in Smart Typer to open; 1 swipe + double tap on header locks.</div>
+          <div class="tiny-note">Type your custom code word in the header search bar, then enter your 6-digit PIN to open Stealth Settings. 1 swipe + double tap on the header locks immediately.</div>
           <button type="submit" class="btn btn-primary">Save &amp; Unlock</button>
         </form>`,
       onOpen: (body) => {
@@ -695,7 +695,7 @@
           const word = body.querySelector('#st-word').value.trim().toLowerCase();
           const p1 = body.querySelector('#st-pin').value.trim();
           const p2 = body.querySelector('#st-pin2').value.trim();
-          if (!word) { U().showToast('Enter a trigger word'); return; }
+          if (!word) { U().showToast('Enter a custom code word'); return; }
           if (!/^\d{6}$/.test(p1) || p1 !== p2) { U().showToast('Enter matching 6-digit PINs'); return; }
           S().updateState((s) => { s.stealth.triggerWord = word; s.stealth.pinHash = U().hashPin(p1); s.stealth.configured = true; }, true);
           stealthUnlocked = true;
@@ -714,7 +714,7 @@
         title: 'Stealth Settings & Vault',
         bodyHtml: `
           <div class="flex-between"><span class="badge-pill badge-sage">Trigger: ${esc(st.stealth?.triggerWord || '#vault')}</span><button type="button" class="btn btn-danger btn-sm" id="pv-lock">Lock</button></div>
-          <div class="glass-subcard flex-between"><div><strong>Update Trigger Word</strong><div class="tiny-note">Smart Typer header search</div></div><button type="button" class="btn btn-ghost btn-sm" id="pv-reword">Change</button></div>
+          <div class="glass-subcard flex-between"><div><strong>Update Code Word</strong><div class="tiny-note">Smart Typer header search</div></div><button type="button" class="btn btn-ghost btn-sm" id="pv-reword">Change</button></div>
           <form id="pv-note-form" class="stack-sm"><textarea id="pv-note-inp" class="input-field" placeholder="Private note..." required></textarea><button type="submit" class="btn btn-primary btn-sm">+ Save Note</button></form>
           <div class="stack-sm">${notes.map((n) => `<div class="glass-subcard flex-between"><span style="font-size:0.84rem;">${esc(n.text)}</span><button type="button" class="icon-btn" style="min-width:26px;height:26px;" data-pv-ndel="${esc(n.id)}">${FF.Icons.close}</button></div>`).join('')}</div>
           <div class="glass-subcard stack-sm"><div class="flex-between"><strong style="font-size:0.84rem;">Photos (${photos.length})</strong><label class="btn btn-ghost btn-sm" style="cursor:pointer;" for="pv-photo-inp">+ Photo</label><input type="file" id="pv-photo-inp" accept="image/*" class="hidden"></div><div class="grid-2">${photos.map((p) => `<div style="position:relative;border-radius:10px;overflow:hidden;"><img src="${p.data}" alt="" style="width:100%;height:110px;object-fit:cover;display:block;"><button type="button" class="btn btn-danger btn-sm" style="position:absolute;top:4px;right:4px;padding:0.1rem 0.38rem;min-height:22px;" data-pv-pdel="${esc(p.key)}">×</button></div>`).join('')}</div></div>`,
@@ -722,7 +722,7 @@
           body.querySelector('#pv-lock').onclick = () => lockStealthNow(true);
           body.querySelector('#pv-reword').onclick = () => {
             U().openModal({
-              title: 'Change Trigger Word',
+              title: 'Change Code Word',
               bodyHtml: `<form id="rw-f" class="stack-sm"><input id="rw-i" class="input-field" value="${esc(S().getState().stealth?.triggerWord || '')}" required><button class="btn btn-primary">Save</button></form>`,
               onOpen: (b) => { b.querySelector('#rw-f').onsubmit = (e) => { e.preventDefault(); S().updateState((s) => { s.stealth.triggerWord = b.querySelector('#rw-i').value.trim().toLowerCase(); }, true); draw(); }; }
             });
@@ -737,11 +737,11 @@
     draw();
   }
 
-  function openStealthVaultFlow(fromFirstTimeSwipe = false) {
+  function openStealthVaultFlow(fromFirstTimeSetup = false) {
     if (stealthUnlocked) { openPrivateVaultModal(); return; }
     const st = S().getState().stealth || {};
     const configured = Boolean(st.configured && st.pinHash);
-    if (!configured && fromFirstTimeSwipe) {
+    if (!configured && fromFirstTimeSetup) {
       openStealthSetupModal(() => { openPrivateVaultModal(); if (FF.Navigation.getCurrentView() === 'styleStudio') FF.StyleStudio?.render?.(); });
       return;
     }
@@ -753,29 +753,42 @@
   }
 
   function setupStealthGestures() {
-    const header = document.getElementById('app-header'); if (!header) return;
-    let sx = 0, sy = 0, st = 0, swipes = [], armedPanicAt = 0, taps = [];
+    const header = document.getElementById('app-header');
+    if (!header) return;
+    let sx = 0, sy = 0, st = 0, armedPanicAt = 0, taps = [];
     const ignored = (el) => Boolean(el?.closest?.('button, input, textarea, select, a, #header-profile-btn'));
-    header.addEventListener('touchstart', (e) => { if (e.touches.length !== 1 || ignored(e.target)) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
+
+    header.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || ignored(e.target)) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      st = Date.now();
+    }, { passive: true });
+
     header.addEventListener('touchend', (e) => {
       if (!st || ignored(e.target)) return;
-      const t = e.changedTouches[0]; const now = Date.now(); const dt = now - st; const dx = Math.abs(t.clientX - sx); const dy = Math.abs(t.clientY - sy); st = 0;
-      const stealthCfg = S().getState()?.stealth || {};
-      const isConfigured = Boolean(stealthCfg.configured && stealthCfg.pinHash);
+      const t = e.changedTouches[0];
+      const now = Date.now();
+      const dt = now - st;
+      const dx = Math.abs(t.clientX - sx);
+      const dy = Math.abs(t.clientY - sy);
+      st = 0;
 
       if (dx >= 32 && dx > dy * 1.15 && dt < 1200) {
-        armedPanicAt = now; taps = [];
-        if (!isConfigured) {
-          swipes = swipes.filter((ts) => now - ts <= 8000); swipes.push(now);
-          if (swipes.length >= 5) { swipes = []; U().haptic?.(14); openStealthVaultFlow(true); }
-        }
+        armedPanicAt = now;
+        taps = [];
         return;
       }
 
       if (dx < 16 && dy < 16 && dt < 450 && armedPanicAt && now - armedPanicAt <= 4000) {
         const prev = taps[taps.length - 1] || 0;
         if (!prev || now - prev >= 90) taps.push(now);
-        if (taps.length >= 2) { armedPanicAt = 0; taps = []; U().haptic?.(22); lockStealthNow(true); }
+        if (taps.length >= 2) {
+          armedPanicAt = 0;
+          taps = [];
+          U().haptic?.(22);
+          lockStealthNow(true);
+        }
       }
     }, { passive: true });
   }
