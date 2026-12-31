@@ -1,5 +1,5 @@
 /**
- * Focusflow/js/navigation.js — Nexora V10.7 Non-Shuffling 5-Slot Dock
+ * Focusflow/js/navigation.js — Nexora V10.8 Non-Shuffling 5-Slot Dock
  * • Explicit per-slot assignments (slot1, slot2, locked center Study orb, slot4, More)
  * • Smart Typer (header search bar) trigger-word intercept for Stealth PIN gate
  */
