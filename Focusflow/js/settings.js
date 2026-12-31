@@ -1,5 +1,5 @@
 /**
- * Focusflow/js/settings.js — Nexora V10.7 5-Tier Settings, Explicit Dock & Field Manual
+ * Focusflow/js/settings.js — Nexora V10.8 5-Tier Settings, Explicit Dock & Field Manual
  */
 (function () {
   'use strict';
@@ -87,14 +87,14 @@
   ];
 
   const FIELD_MANUAL = [
-    { id: 'home', title: 'Home Command Deck', tag: 'Overview', summary: 'Daily briefing, score index, readiness, exam countdown, and customizable bento tiles.', controls: 'Long-press (500ms) any tile to drag-swap or tap the bottom-right corner grip to cycle 2×1 / 2×2 / 4×1 / 4×2.' },
+    { id: 'home', title: 'Home Command Deck', tag: 'Overview', summary: 'Daily briefing, score index, readiness, exam countdown, and customizable bento tiles.', controls: 'Long-press (500ms) any tile to drag-swap or tap the bottom-right corner grip to cycle 2×1 / 2×2 / 4×1 / 4×2. Done bar stays pinned at top.' },
     { id: 'timetable', title: 'Timetable & OCR', tag: 'Schedule', summary: 'Date-navigable blocks with glass pickers and offline OCR scanning.', controls: 'Tap + Task or use OCR to import blocks.' },
     { id: 'study', title: 'Study Timer & Zen', tag: 'Center Orb', summary: 'Focus presets, Zen curtain, floating mini-timer, and distraction shield.', controls: 'Launch directly from the raised center Study orb.' },
     { id: 'fitness', title: 'Fitness Cockpit', tag: 'Training', summary: 'Full-screen guided player hiding outer chrome during live sets, inline steppers, and PNG proof cards.', controls: 'Switch Routines, 7-Day, and PRs.' },
     { id: 'habits', title: 'Habit Rhythm', tag: 'Consistency', summary: 'Grouped daily rituals with streaks, freeze tokens, and 28-day heatmaps.', controls: 'Tap to check off and earn XP.' },
-    { id: 'styleStudio', title: 'Style Studio 5D', tag: 'Stylist', summary: 'AI Haircuts, Stylist Chat (links on request), Lookbook Canvas, and My Capsule.', controls: 'Use Fit Focus to crop & score garments.' },
+    { id: 'styleStudio', title: 'Style Studio 5D', tag: 'Stylist', summary: 'AI Haircuts (preset list + simulated transform), Stylist Chat (links on request), Lookbook Canvas, and My Capsule.', controls: 'Use Fit Focus to crop & score garments.' },
     { id: 'analytics', title: 'Analytics & Budgets', tag: 'Telemetry', summary: 'Daily score breakdown, sleep readiness, study momentum, and app budgets.', controls: 'Log sleep to calibrate readiness.' },
-    { id: 'settings', title: 'Settings & 20 Worlds', tag: 'System', summary: 'Explicit 5-slot dock, 20 worlds, palettes, widgets, Stealth Mode, and .nexora backups.', controls: '5-swipe header sets up Stealth once; 1 swipe + double tap locks.' }
+    { id: 'settings', title: 'Settings & 20 Worlds', tag: 'System', summary: 'Explicit 5-slot dock, 20 worlds, palettes, widgets, Stealth Mode, and .nexora backups.', controls: '5-swipe header sets up Stealth once; 1 swipe + double tap locks permanently.' }
   ];
 
   function applyPalettePreset() {
