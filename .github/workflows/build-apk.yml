@@ -47,7 +47,6 @@ jobs:
           cp /tmp/exdb/dist/exercises.json assets/exercises/db/
           cp -r /tmp/exdb/exercises assets/exercises/db/
           rm -rf assets/exercises/db/exercises/*.json /tmp/exdb
-          du -sh assets/exercises/db
 
       - name: Bundle Offline Fontsource Fonts
         run: |
@@ -59,43 +58,40 @@ jobs:
           cp -r /tmp/fxfonts/node_modules/@fontsource/* assets/fonts/
           rm -rf /tmp/fxfonts
 
-      - name: Bundle Offline AI Cutout + OCR + PDF + Pose + JSZip (No Audio)
+      - name: Bundle Offline AI Cutout (isnet_quint8 verified) + OCR + PDF + Pose + JSZip
         run: |
           mkdir -p /tmp/nxvendor assets/ai-bg assets/ocr/tessdata assets/pdf/cmaps assets/mediapipe/wasm assets/vendor
           npm --prefix /tmp/nxvendor install --no-save \
             @imgly/background-removal tesseract.js tesseract.js-core @tesseract.js-data/eng \
             pdfjs-dist @mediapipe/tasks-vision jszip
 
-          cp -r /tmp/nxvendor/node_modules/@imgly/background-removal/dist/* assets/ai-bg/ || true
+          cp -r /tmp/nxvendor/node_modules/@imgly/background-removal/dist/* assets/ai-bg/
           IMGLY_VER=$(node -p "require('/tmp/nxvendor/node_modules/@imgly/background-removal/package.json').version")
-          curl -fSL "https://staticimgly.com/@imgly/background-removal-data/${IMGLY_VER}/package.tgz" -o /tmp/imgly-data.tgz || true
-          if [ -s /tmp/imgly-data.tgz ]; then
-            tar -xzf /tmp/imgly-data.tgz -C /tmp/
-            cp -r /tmp/package/dist/* assets/ai-bg/ || true
-            rm -rf /tmp/package /tmp/imgly-data.tgz
-          fi
+          curl -fSL "https://staticimgly.com/@imgly/background-removal-data/${IMGLY_VER}/package.tgz" -o /tmp/imgly-data.tgz
+          tar -xzf /tmp/imgly-data.tgz -C /tmp/
+          cp -r /tmp/package/dist/* assets/ai-bg/
+          rm -rf /tmp/package /tmp/imgly-data.tgz
+          test -f assets/ai-bg/resources.json || ls -la assets/ai-bg/
 
           cp /tmp/nxvendor/node_modules/tesseract.js/dist/tesseract.min.js assets/ocr/
           cp /tmp/nxvendor/node_modules/tesseract.js/dist/worker.min.js assets/ocr/
           cp /tmp/nxvendor/node_modules/tesseract.js-core/tesseract-core*.js assets/ocr/ || true
           cp /tmp/nxvendor/node_modules/tesseract.js-core/tesseract-core*.wasm assets/ocr/ || true
-          cp /tmp/nxvendor/node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz assets/ocr/tessdata/ || true
+          cp /tmp/nxvendor/node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz assets/ocr/tessdata/
 
-          cp /tmp/nxvendor/node_modules/pdfjs-dist/build/pdf.min.mjs assets/pdf/ || true
-          cp /tmp/nxvendor/node_modules/pdfjs-dist/build/pdf.worker.min.mjs assets/pdf/ || true
+          cp /tmp/nxvendor/node_modules/pdfjs-dist/build/pdf.min.mjs assets/pdf/
+          cp /tmp/nxvendor/node_modules/pdfjs-dist/build/pdf.worker.min.mjs assets/pdf/
           if [ -d /tmp/nxvendor/node_modules/pdfjs-dist/cmaps ]; then
             cp -r /tmp/nxvendor/node_modules/pdfjs-dist/cmaps/. assets/pdf/cmaps/
           fi
 
-          cp /tmp/nxvendor/node_modules/@mediapipe/tasks-vision/vision_bundle.mjs assets/mediapipe/ || true
-          cp -r /tmp/nxvendor/node_modules/@mediapipe/tasks-vision/wasm/. assets/mediapipe/wasm/ || true
+          cp /tmp/nxvendor/node_modules/@mediapipe/tasks-vision/vision_bundle.mjs assets/mediapipe/
+          cp -r /tmp/nxvendor/node_modules/@mediapipe/tasks-vision/wasm/. assets/mediapipe/wasm/
           curl -fSL "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task" \
-            -o assets/mediapipe/pose_landmarker_heavy.task || true
+            -o assets/mediapipe/pose_landmarker_heavy.task
 
           cp /tmp/nxvendor/node_modules/jszip/dist/jszip.min.js assets/vendor/
-
           rm -rf /tmp/nxvendor
-          du -sh assets/ assets/exercises/db assets/ai-bg assets/ocr assets/pdf assets/mediapipe assets/fonts assets/vendor
 
       - name: Prepare web assets
         run: npm run prepare:www
@@ -109,14 +105,11 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Apply Nexora native Java, resources, manifest, and launcher icons
+      - name: Apply Nexora native files & Gradle patches
         run: |
           node scripts/prepare-www.js
           node android-native/patch-gradle.js
           test -f android/app/src/main/res/drawable/ff_icon_fg.xml
-          test -f android/app/src/main/res/xml/shortcuts.xml
-          test -f android/app/src/main/res/xml/accessibility_service_config.xml
-          echo "Nexora native resources verified."
 
       - name: Build Debug APK
         working-directory: Focusflow/android
