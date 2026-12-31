@@ -1,7 +1,8 @@
 /**
- * Focusflow/js/navigation.js — Nexora V10.8 Non-Shuffling 5-Slot Dock
- * • Explicit per-slot assignments (slot1, slot2, locked center Study orb, slot4, More)
- * • Smart Typer (header search bar) trigger-word intercept for Stealth PIN gate
+ * Focusflow/js/navigation.js — Nexora V10.9 Non-Shuffling 5-Slot Dock
+ * • Smart Typer (header search bar):
+ *    - Before setup: type "stealth mode" to open Stealth Setup
+ *    - After setup: type your custom code word → 6-digit PIN gate
  */
 (function () {
   'use strict';
@@ -179,18 +180,28 @@
       title: 'Smart Typer Search',
       bodyHtml: `<div class="stack-sm"><input type="text" id="g-search-inp" class="input-field" placeholder="Search tasks, habits, workouts, or views..." autocomplete="off"><div id="g-search-results" class="stack-sm" style="max-height:52vh;overflow-y:auto;"><p class="tiny-note">Type to jump across Timetable, Habits, Fitness, and Dashboards.</p></div></div>`,
       onOpen: (body) => {
-        const inp = body.querySelector('#g-search-inp'); const res = body.querySelector('#g-search-results');
+        const inp = body.querySelector('#g-search-inp');
+        const res = body.querySelector('#g-search-results');
         inp?.focus();
 
         const triggerIfMatch = (rawVal) => {
           const val = String(rawVal || '').trim().toLowerCase();
           if (!val) return false;
           const st = FF.Storage.getState();
-          const word = String(st?.stealth?.triggerWord || '').trim().toLowerCase();
-          if (val === '#vault' || (word && val === word)) {
+          const cfg = st?.stealth || {};
+          const configured = Boolean(cfg.configured && cfg.pinHash);
+          const word = String(cfg.triggerWord || '').trim().toLowerCase();
+
+          if (!configured && val === 'stealth mode') {
             inp.value = '';
             FF.Utils.closeModal();
-            FF.App?.openStealthVaultFlow?.();
+            FF.App?.openStealthVaultFlow?.(true);
+            return true;
+          }
+          if (configured && word && val === word) {
+            inp.value = '';
+            FF.Utils.closeModal();
+            FF.App?.openStealthVaultFlow?.(false);
             return true;
           }
           return false;
