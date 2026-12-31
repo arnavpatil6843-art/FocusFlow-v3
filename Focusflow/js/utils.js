@@ -1,7 +1,7 @@
 /**
- * Focusflow/js/utils.js — Nexora V10.12 Utilities, Formatters & Bulletproof Glass Pickers
- * • Self-healing picker backdrop always mounted on document.body at z-index: 99999
- * • Strictly idempotent hydration (never creates duplicate triggers)
+ * Focusflow/js/utils.js — Nexora V10.13 Utilities, Formatters & Bulletproof Glass Pickers
+ * • Self-healing picker backdrop mounted directly on document.body at z-index: 999999
+ * • Strictly idempotent hydration (scrubs any duplicate triggers & hides native controls)
  * • Exports openSelectPicker, openDatePicker, openTimePicker, syncPickerTrigger
  */
 (function () {
@@ -15,6 +15,8 @@
   const SVG_CAL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 9.5h18"/></svg>';
   const SVG_CLOSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
   const SVG_CHECK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
+  const SVG_PREV = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+  const SVG_NEXT = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
 
   function escapeHtml(str) {
     return String(str ?? '')
@@ -128,7 +130,7 @@
       bd.appendChild(dlg);
     }
 
-    bd.style.zIndex = '99999';
+    bd.style.zIndex = '999999';
     if (!bd.dataset.ffBound) {
       bd.dataset.ffBound = '1';
       bd.addEventListener('click', (e) => {
@@ -219,9 +221,9 @@
 
       dlg.innerHTML = `
         <div class="ff-cal-header">
-          <button type="button" class="icon-btn" id="ff-cal-prev" aria-label="Previous month">‹</button>
+          <button type="button" class="icon-btn" id="ff-cal-prev" aria-label="Previous month">${SVG_PREV}</button>
           <strong style="font-size:0.95rem;">${escapeHtml(moLabel)}</strong>
-          <button type="button" class="icon-btn" id="ff-cal-next" aria-label="Next month">›</button>
+          <button type="button" class="icon-btn" id="ff-cal-next" aria-label="Next month">${SVG_NEXT}</button>
         </div>
         <div class="ff-cal-grid" style="margin-bottom:-2px;">
           ${weekdays.map((w) => `<div class="tiny-note" style="text-align:center;font-weight:700;">${w}</div>`).join('')}
@@ -326,7 +328,6 @@
       if (el.dataset.noGlass === '1') return;
       if (el.classList.contains('hidden') && !el.classList.contains('ff-native-hidden')) return;
 
-      // Remove any accidental extra duplicate triggers immediately after this input
       let next = el.nextElementSibling;
       let existingTrig = null;
       while (next && next.classList.contains('ff-select-trigger')) {
@@ -346,16 +347,15 @@
         };
       };
 
+      el.dataset.ffHydrated = '1';
+      el.classList.add('ff-native-hidden');
+      el.style.display = 'none';
+
       if (existingTrig) {
-        el.dataset.ffHydrated = '1';
-        el.classList.add('ff-native-hidden');
         syncPickerTrigger(el);
         bindTrigger(existingTrig);
         return;
       }
-
-      el.dataset.ffHydrated = '1';
-      el.classList.add('ff-native-hidden');
 
       const iconSvg = el.type === 'time' ? SVG_CLOCK : (el.type === 'date' ? SVG_CAL : SVG_CHEVRON);
       const trig = document.createElement('button');
