@@ -1,5 +1,5 @@
 /**
- * Focusflow/js/app.js — Nexora V10.12 Orchestrator
+ * Focusflow/js/app.js — Nexora V10.13 Orchestrator
  * • Cached-rect 60fps GPU translate3d Home widget drag + 1-tap nudge + centered SVG ×
  * • Zero duplicate picker triggers (explicit hydration via FF.Utils.openModal & settings.js)
  * • Stealth/Panic: "stealth mode" in Smart Typer → custom code word + 6-digit PIN; 1 swipe + double tap locks
