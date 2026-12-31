@@ -1,6 +1,6 @@
 /**
- * Focusflow/js/settings.js — Nexora V10.13 5-Tier Settings, Explicit Dock & Field Manual
- * • Renders 44×44 photorealistic hardware SVG emblems in 20 Worlds with zero double-boxing
+ * Focusflow/js/settings.js — Nexora V10.14 5-Tier Settings, Explicit Dock & Field Manual
+ * • Displays 3D hardware tiles across all Settings rows and 44×44 emblems in 20 Worlds
  * • Hydrates Settings <select> controls cleanly once via FF.Utils.hydrateGlassPickers
  */
 (function () {
@@ -144,7 +144,7 @@
         <div>
           <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">1. Profile &amp; Dock</div>
           <div class="glass-card settings-group-card">
-            ${row('profile', FF.Icons.home, 'Profile, Persona & Goals', `${st.profile.name} • ${st.profile.examGoal?.name || 'Exam Goal'}`)}
+            ${row('profile', FF.Icons.profile || FF.Icons.home, 'Profile, Persona & Goals', `${st.profile.name} • ${st.profile.examGoal?.name || 'Exam Goal'}`)}
             ${row('nav_dock', FF.Icons.more, 'Navigation Dock & Shell', `${slots.slot1} • ${slots.slot2} • [Study] • ${slots.slot4}`)}
           </div>
         </div>
