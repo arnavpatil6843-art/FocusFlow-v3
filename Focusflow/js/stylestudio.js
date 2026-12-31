@@ -1,10 +1,8 @@
 /**
- * Focusflow/js/stylestudio.js — Nexora V10.5 Style Studio 5D
+ * Focusflow/js/stylestudio.js — Nexora V10.7 Style Studio 5D
  * • 4 Tabs: AI Haircuts | Stylist Chat | Lookbook Canvas | My Capsule
- * • Offline AI Cutout: explicit ./assets/ai-bg/ publicPath + isnet_quint8 preference
- * • Stylist Chat: zero links by default; store links strictly on request
- * • Upgrades: #1 Gap/Duplicate Radar, #3 Collage Canvas, #4 On-Demand Links,
- *   #6 Reverse Matcher & Grooming Synergy, #8 Budget & CPW, #9 Capsule Planner
+ * • Offline AI Cutout: explicit ./assets/ai-bg/ publicPath + isnet_quint8 model
+ * • Stylist Chat: zero store links by default; links strictly on request
  */
 (function () {
   'use strict';
@@ -21,43 +19,38 @@
   const OCCASIONS = ['Coaching', 'Campus', 'Casual', 'Gym', 'Party'];
 
   const HAIR_PRESETS = [
-    { id: 'curtain', label: 'Curtain Layers', match: '94%', shape: 'parted', note: 'Soft center/side split framing cheekbones' },
-    { id: 'crop', label: 'Textured Crop Fade', match: '91%', shape: 'crop', note: 'Low-maintenance matte fringe with clean sides' },
-    { id: 'taper', label: 'Modern Taper Fade', match: '89%', shape: 'taper', note: 'Crisp temple/nape taper keeping top volume' },
-    { id: 'quiff', label: 'Brushed Quiff', match: '86%', shape: 'quiff', note: 'Lifted front flow for structured occasions' }
+    { id: 'curtain', label: 'Curtain Layers', match: '94%', note: 'Soft split framing cheekbones' },
+    { id: 'crop', label: 'Textured Crop Fade', match: '91%', note: 'Low-maintenance matte fringe' },
+    { id: 'taper', label: 'Modern Taper Fade', match: '89%', note: 'Clean temple & nape taper' },
+    { id: 'quiff', label: 'Brushed Quiff', match: '86%', note: 'Lifted front flow for events' }
   ];
 
   const DISCOVER_CATALOG = [
-    { id: 'dc_1', title: 'Heavyweight Relaxed Oxford Shirt', cat: 'Shirts', tag: 'Shirts', color: '#E6E0D4', accent: '#1F2937', priceEst: '₹899–₹1,499', imgQuery: 'linen shirt men', note: 'Matte weave; pairs cleanly with dark trousers or open over a tee.' },
-    { id: 'dc_2', title: 'Sage Textured Knit Polo', cat: 'Shirts', tag: 'Shirts', color: '#6E8875', accent: '#1F2937', priceEst: '₹1,099–₹1,699', imgQuery: 'knit polo men', note: 'Structured collar without heavy lapels; great for warm undertones.' },
-    { id: 'dc_3', title: 'Washed Charcoal Straight Jeans', cat: 'Jeans', tag: 'Bottoms', color: '#2B2D33', accent: '#6B7280', priceEst: '₹1,199–₹1,999', imgQuery: 'denim jeans men', note: 'Zero-glare slate wash that anchors light tops.' },
-    { id: 'dc_4', title: 'Sandstone Pleated Wide Trousers', cat: 'Pants', tag: 'Bottoms', color: '#C4B39A', accent: '#44403C', priceEst: '₹1,099–₹1,799', imgQuery: 'chino trousers men', note: 'Clean drape from hip to ankle; balances slim/athletic frames.' },
-    { id: 'dc_5', title: 'Obsidian Ripstop Cargos', cat: 'Cargos', tag: 'Bottoms', color: '#14161A', accent: '#52525B', priceEst: '₹999–₹1,699', note: 'Low-profile pockets keep silhouette sharp without bulk.' },
-    { id: 'dc_6', title: 'Espresso Brushed Overshirt', cat: 'Hoodies', tag: 'Layers', color: '#3E2F28', accent: '#C8B48E', priceEst: '₹1,299–₹2,199', note: 'Layered over a fitted neutral base for depth.' },
-    { id: 'dc_7', title: 'Minimalist White Cupsole Sneakers', cat: 'Footwear', tag: 'Footwear', color: '#F3F4F6', accent: '#9CA3AF', priceEst: '₹1,499–₹2,999', note: 'Clean low-profile base across casual & campus sets.' }
+    { id: 'dc_1', title: 'Heavyweight Relaxed Oxford Shirt', cat: 'Shirts', color: '#E6E0D4', accent: '#1F2937', priceEst: '₹899–₹1,499', note: 'Matte weave; pairs cleanly with dark trousers or open over a tee.' },
+    { id: 'dc_2', title: 'Sage Textured Knit Polo', cat: 'Shirts', color: '#6E8875', accent: '#1F2937', priceEst: '₹1,099–₹1,699', note: 'Structured collar without heavy lapels.' },
+    { id: 'dc_3', title: 'Washed Charcoal Straight Jeans', cat: 'Jeans', color: '#2B2D33', accent: '#6B7280', priceEst: '₹1,199–₹1,999', note: 'Zero-glare slate wash anchoring light tops.' },
+    { id: 'dc_4', title: 'Sandstone Pleated Wide Trousers', cat: 'Pants', color: '#C4B39A', accent: '#44403C', priceEst: '₹1,099–₹1,799', note: 'Clean drape from hip to ankle.' },
+    { id: 'dc_5', title: 'Obsidian Ripstop Cargos', cat: 'Cargos', color: '#14161A', accent: '#52525B', priceEst: '₹999–₹1,699', note: 'Low-profile pockets keep silhouette sharp.' },
+    { id: 'dc_6', title: 'Espresso Brushed Overshirt', cat: 'Hoodies', color: '#3E2F28', accent: '#C8B48E', priceEst: '₹1,299–₹2,199', note: 'Layered over a fitted neutral base.' },
+    { id: 'dc_7', title: 'Minimalist White Cupsole Sneakers', cat: 'Footwear', color: '#F3F4F6', accent: '#9CA3AF', priceEst: '₹1,499–₹2,999', note: 'Clean low-profile base across sets.' }
   ];
 
   const FOCUS_ZONES = [
-    { id: 'shirt', label: 'Top / Shirt', cat: 'Shirts', top: 14, height: 34, left: 14, width: 72, tag: 'TOP FOCUS' },
-    { id: 'pants', label: 'Bottom / Pants', cat: 'Pants', top: 46, height: 38, left: 18, width: 64, tag: 'BOTTOM FOCUS' },
-    { id: 'layer', label: 'Layer', cat: 'Hoodies', top: 12, height: 42, left: 10, width: 80, tag: 'LAYER FOCUS' },
-    { id: 'footwear', label: 'Footwear', cat: 'Footwear', top: 76, height: 20, left: 16, width: 68, tag: 'FOOTWEAR' },
-    { id: 'full', label: 'Full Fit', cat: 'Shirts', top: 6, height: 88, left: 8, width: 84, tag: 'FULL FIT' }
+    { id: 'shirt', label: 'Top / Shirt', cat: 'Shirts', top: 14, height: 34, left: 14, width: 72 },
+    { id: 'pants', label: 'Bottom / Pants', cat: 'Pants', top: 46, height: 38, left: 18, width: 64 },
+    { id: 'layer', label: 'Layer', cat: 'Hoodies', top: 12, height: 42, left: 10, width: 80 },
+    { id: 'footwear', label: 'Footwear', cat: 'Footwear', top: 76, height: 20, left: 16, width: 68 },
+    { id: 'full', label: 'Full Fit', cat: 'Shirts', top: 6, height: 88, left: 8, width: 84 }
   ];
 
-  let activeTab = 'haircuts'; // 'haircuts' | 'chat' | 'canvas' | 'capsule'
+  let activeTab = 'haircuts';
   let activeCategory = 'All';
   let selectedHairId = 'curtain';
   let hairSplitPct = 55;
   let hairSelfieData = '';
   let hairToneHex = '#231D1A';
-  let monthlyBudget = 6000;
   let chatMessages = [
-    {
-      role: 'ai',
-      text: 'Ask for a garment recommendation (e.g., "I want to buy a shirt"). I check your profile, wardrobe gaps, duplicates, and budget. Links appear only if you ask.',
-      cards: []
-    }
+    { role: 'ai', text: 'Ask for a garment recommendation (e.g., "I want to buy a shirt"). Links appear only if you ask.', cards: [], showLinks: false }
   ];
 
   const isUnlocked = () => Boolean(FF.App?.isStealthUnlocked?.());
@@ -101,15 +94,12 @@
 
   function computeHarmony(hexA, hexB) {
     const a = hexToRgb(hexA); const b = hexToRgb(hexB);
-    const lumA = 0.299 * a.r + 0.587 * a.g + 0.114 * a.b;
-    const lumB = 0.299 * b.r + 0.587 * b.g + 0.114 * b.b;
-    const contrast = Math.abs(lumA - lumB);
+    const contrast = Math.abs((0.299 * a.r + 0.587 * a.g + 0.114 * a.b) - (0.299 * b.r + 0.587 * b.g + 0.114 * b.b));
     if (contrast > 95) return Math.min(98, Math.round(86 + contrast / 22));
     if (Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b) < 65) return 90;
     return Math.max(72, Math.min(94, Math.round(78 + (contrast / 140) * 16)));
   }
 
-  /* -------------------- Offline AI Cutout (Fixes #3) -------------------- */
   async function runOfflineBgRemoval(dataUrl, statusEl) {
     try {
       if (statusEl) statusEl.textContent = 'Running offline cutout (isnet_quint8)...';
@@ -119,11 +109,9 @@
       try { mod = await import(/* @vite-ignore */ modUrl); } catch (_) { mod = await import(/* @vite-ignore */ fallbackUrl); }
       const removeBg = mod.removeBackground || mod.default;
       if (typeof removeBg !== 'function') throw new Error('Cutout module unavailable.');
-
       const blobIn = await (await fetch(dataUrl)).blob();
       const publicPath = new URL('./assets/ai-bg/', window.location.href).href;
       const blobOut = await removeBg(blobIn, { publicPath, model: 'isnet_quint8' });
-
       return await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
@@ -136,7 +124,6 @@
     }
   }
 
-  /* -------------------- Haircut Face Preview Simulator (Simulated Approximation) -------------------- */
   function renderHairPreviewCanvas(canvas) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -177,61 +164,35 @@
       ctx.restore();
     };
 
-    const drawBase = () => {
-      if (hairSelfieData) {
-        const img = new Image();
-        img.onload = () => {
-          ctx.drawImage(img, 0, 0, w, h);
-          const splitX = Math.round((hairSplitPct / 100) * w);
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(splitX, 0, w - splitX, h);
-          ctx.clip();
-          drawStyledHair(selectedHairId);
-          ctx.restore();
-          ctx.strokeStyle = 'rgba(200,180,142,0.85)';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, h); ctx.stroke();
-        };
-        img.src = hairSelfieData;
-      } else {
-        ctx.fillStyle = '#111319';
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = 'rgba(200,180,142,0.28)';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.49, w * 0.21, h * 0.25, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#9A9287';
-        ctx.font = '600 16px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Upload a portrait selfie to preview', w * 0.5, h * 0.86);
+    if (hairSelfieData) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, w, h);
         const splitX = Math.round((hairSplitPct / 100) * w);
         ctx.save(); ctx.beginPath(); ctx.rect(splitX, 0, w - splitX, h); ctx.clip(); drawStyledHair(selectedHairId); ctx.restore();
-      }
-    };
-    drawBase();
+        ctx.strokeStyle = 'rgba(200,180,142,0.85)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, h); ctx.stroke();
+      };
+      img.src = hairSelfieData;
+    } else {
+      ctx.fillStyle = '#111319'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(200,180,142,0.28)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.49, w * 0.21, h * 0.25, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#9A9287'; ctx.font = '600 16px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Upload a portrait selfie to preview', w * 0.5, h * 0.86);
+      const splitX = Math.round((hairSplitPct / 100) * w);
+      ctx.save(); ctx.beginPath(); ctx.rect(splitX, 0, w - splitX, h); ctx.clip(); drawStyledHair(selectedHairId); ctx.restore();
+    }
   }
 
-  /* -------------------- Wardrobe Gap Radar & Stylist Chat (#1, #4, #8) -------------------- */
-  function buildWardrobeReport() {
-    const items = S().getState().styleStudio?.items || [];
-    const counts = {};
-    CATEGORIES.forEach((c) => { counts[c] = 0; });
-    items.forEach((i) => { counts[i.category] = (counts[i.category] || 0) + 1; });
-    const darkTops = items.filter((i) => (i.category === 'Shirts' || i.category === 'Hoodies') && /black|obsidian|charcoal/i.test(i.colorName || '')).length;
-    const gaps = CATEGORIES.filter((c) => (counts[c] || 0) === 0 && c !== 'Accessories');
-    const unworn = items.filter((i) => (i.wears || 0) === 0);
-    return { counts, darkTops, gaps, unworn };
-  }
-
-  async function askGeminiStylist(promptText, report, prof) {
+  async function askGeminiStylist(promptText, prof) {
     const key = S().getState().styleStudio?.geminiApiKey?.trim();
     if (!key || !navigator.onLine) return null;
     try {
-      const sys = `You are Nexora's personal stylist. Profile: ${JSON.stringify(prof)}. Gaps: ${report.gaps.join(', ') || 'none'}. Dark tops: ${report.darkTops}. Budget: ₹${monthlyBudget}. Give concise advice with 2-3 picks (name, fit, priceEst, reason). Do NOT include URLs unless explicitly asked.`;
+      const sys = `You are Nexora's personal stylist. Profile: ${JSON.stringify(prof)}. Give concise advice with 2-3 picks. Do NOT include URLs unless explicitly asked.`;
       for (const model of ['gemini-3.5-flash-lite', 'gemini-3.8-flash']) {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ parts: [{ text: `${sys}\nUser: ${promptText}` }] }] })
         });
         if (!res.ok) continue;
@@ -246,10 +207,9 @@
   function handleStylistPrompt(rawPrompt) {
     const q = String(rawPrompt || '').trim();
     if (!q) return;
-    chatMessages.push({ role: 'user', text: q, cards: [] });
+    chatMessages.push({ role: 'user', text: q, cards: [], showLinks: false });
 
     const wantsLinks = /\b(link|links|buy|url|where to buy|myntra|ajio|amazon|flipkart)\b/i.test(q);
-    const report = buildWardrobeReport();
     const prof = S().getState().styleStudio?.profile || { undertone: 'Warm', fit: 'Relaxed', vibe: 'Smart Casual' };
 
     let pool = DISCOVER_CATALOG;
@@ -258,16 +218,14 @@
     else if (/shoe|sneaker|footwear/i.test(q)) pool = DISCOVER_CATALOG.filter((d) => d.cat === 'Footwear');
 
     const picks = pool.slice(0, 3);
-    const dupNote = report.darkTops >= 2 ? ` Skip extra black tees (you already have ${report.darkTops} dark tops).` : '';
-    const gapNote = report.gaps.length ? ` Gap radar highlights: ${report.gaps.slice(0, 2).join(', ')}.` : '';
     const replyText = wantsLinks
-      ? `Here are direct search links for your ${prof.fit} ${prof.vibe} picks (budget cap ₹${monthlyBudget}):`
-      : `Based on your ${prof.undertone} undertone, ${prof.fit} fit, and ₹${monthlyBudget} cap:${dupNote}${gapNote} Ask "give me links" anytime for store links.`;
+      ? `Direct search links for your ${prof.fit} ${prof.vibe} picks:`
+      : `Picks tailored to your ${prof.undertone} undertone and ${prof.fit} fit. Ask "give me links" anytime for store links.`;
 
     chatMessages.push({ role: 'ai', text: replyText, cards: picks, showLinks: wantsLinks });
     render();
 
-    askGeminiStylist(q, report, prof).then((aiNote) => {
+    askGeminiStylist(q, prof).then((aiNote) => {
       if (!aiNote) return;
       chatMessages.push({ role: 'ai', text: aiNote, cards: [], showLinks: false });
       if (activeTab === 'chat') render();
@@ -289,7 +247,6 @@
     });
   }
 
-  /* -------------------- Fit Focus Modal & Add Piece Modal -------------------- */
   function openFitPhotoFocusModal() {
     let rawPhoto = ''; let zone = { ...FOCUS_ZONES[0] }; let loadedImg = null;
     U().openModal({
@@ -323,7 +280,7 @@
     let frontPhoto = opts.prefillPhoto || ''; let colorHex = opts.prefillColorHex || '#C8B48E'; let colorName = opts.prefillColorName || 'Sandstone Beige';
     U().openModal({
       title: 'Add Piece to Lookbook',
-      bodyHtml: `<form id="ss-add-form" class="stack-sm"><div class="glass-subcard stack-sm" style="text-align:center;"><img id="ss-prev" class="ss-checker-canvas ${frontPhoto ? '' : 'hidden'}" src="${frontPhoto}" alt=""><label class="btn btn-ghost btn-sm" style="cursor:pointer;" for="ss-f-photo">Front Photo<input id="ss-f-photo" type="file" accept="image/*" class="hidden"></label><button type="button" class="btn btn-sage btn-sm" id="ss-cutout">1-Tap AI Cutout (Offline)</button><div id="ss-cut-st" class="tiny-note"></div></div><input id="ss-name" class="input-field" value="${esc(opts.prefillName || '')}" placeholder="Piece Name *" required><div class="form-row"><div class="form-group"><label class="form-label" for="ss-cat">Category</label><select id="ss-cat" class="input-field">${CATEGORIES.map((c) => `<option value="${c}" ${c === (opts.prefillCategory || 'Shirts') ? 'selected' : ''}>${c}</option>`).join('')}</select></div><div class="form-group"><label class="form-label" for="ss-fit">Fit</label><select id="ss-fit" class="input-field">${FITS.map((f) => `<option value="${f}"> ${f}</option>`).join('')}</select></div></div><div class="form-row"><div class="form-group"><label class="form-label" for="ss-price">Cost (₹)</label><input id="ss-price" type="number" min="0" class="input-field" value="999"></div><div class="form-group"><label class="form-label" for="ss-tone">Tone</label><input id="ss-tone" type="color" class="input-field" value="${colorHex}" style="padding:0.2rem;height:38px;"></div></div><label class="switch-row"><div><strong>Coaching T-Shirt Priority</strong><div class="tiny-note">Prioritized for Coaching outfits</div></div><span class="switch"><input type="checkbox" id="ss-coach"><span class="switch-slider"></span></span></label><button type="submit" class="btn btn-primary">Save Piece</button></form>`,
+      bodyHtml: `<form id="ss-add-form" class="stack-sm"><div class="glass-subcard stack-sm" style="text-align:center;"><img id="ss-prev" class="ss-checker-canvas ${frontPhoto ? '' : 'hidden'}" src="${frontPhoto}" alt=""><label class="btn btn-ghost btn-sm" style="cursor:pointer;" for="ss-f-photo">Front Photo<input id="ss-f-photo" type="file" accept="image/*" class="hidden"></label><button type="button" class="btn btn-sage btn-sm" id="ss-cutout">1-Tap AI Cutout (Offline)</button><div id="ss-cut-st" class="tiny-note"></div></div><input id="ss-name" class="input-field" value="${esc(opts.prefillName || '')}" placeholder="Piece Name *" required><div class="form-row"><div class="form-group"><label class="form-label" for="ss-cat">Category</label><select id="ss-cat" class="input-field">${CATEGORIES.map((c) => `<option value="${c}" ${c === (opts.prefillCategory || 'Shirts') ? 'selected' : ''}>${c}</option>`).join('')}</select></div><div class="form-group"><label class="form-label" for="ss-fit">Fit</label><select id="ss-fit" class="input-field">${FITS.map((f) => `<option value="${f}">${f}</option>`).join('')}</select></div></div><div class="form-row"><div class="form-group"><label class="form-label" for="ss-price">Cost (₹)</label><input id="ss-price" type="number" min="0" class="input-field" value="999"></div><div class="form-group"><label class="form-label" for="ss-tone">Tone</label><input id="ss-tone" type="color" class="input-field" value="${colorHex}" style="padding:0.2rem;height:38px;"></div></div><label class="switch-row"><div><strong>Coaching T-Shirt Priority</strong><div class="tiny-note">Prioritized for Coaching outfits</div></div><span class="switch"><input type="checkbox" id="ss-coach"><span class="switch-slider"></span></span></label><button type="submit" class="btn btn-primary">Save Piece</button></form>`,
       onOpen: (body) => {
         const prev = body.querySelector('#ss-prev'); const stEl = body.querySelector('#ss-cut-st'); const toneInp = body.querySelector('#ss-tone');
         body.querySelector('#ss-f-photo').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { frontPhoto = r.result; prev.src = frontPhoto; prev.classList.remove('hidden'); const img = new Image(); img.onload = () => { const a = analyzeCroppedRegion(img, { left: 10, top: 10, width: 80, height: 80 }); colorHex = a.hex; colorName = a.colorName; toneInp.value = colorHex; }; img.src = frontPhoto; }; r.readAsDataURL(f); };
@@ -347,7 +304,6 @@
     });
   }
 
-  /* -------------------- Render -------------------- */
   async function render() {
     const root = document.getElementById('view-styleStudio'); if (!root) return;
     const st = S().getState(); const prof = st.styleStudio?.profile || { undertone: 'Warm', depth: 'Wheatish', build: 'Athletic', fit: 'Relaxed', vibe: 'Smart Casual' };
@@ -392,7 +348,7 @@
           </div>
           <div class="stack-sm"><div class="flex-between"><span class="tiny-note">Before / After Split</span><span class="tiny-note tabular-nums">${hairSplitPct}%</span></div><input type="range" id="ss-hair-split" min="15" max="85" value="${hairSplitPct}" style="width:100%;accent-color:var(--accent-primary);"></div>
           <div class="grid-2">${HAIR_PRESETS.map((h) => `<button type="button" class="palette-swatch-card ${selectedHairId === h.id ? 'active' : ''}" data-hair-id="${h.id}"><strong>${esc(h.label)}</strong><span class="tiny-note">${esc(h.match)}</span></button>`).join('')}</div>
-          <div class="tiny-note">${esc(cur.note)} • Local Canvas approximation (not a guaranteed salon result).</div>
+          <div class="tiny-note">${esc(cur.note)} • Local Canvas approximation.</div>
         </div>`;
       renderHairPreviewCanvas(body.querySelector('#ss-hair-cvs'));
       body.querySelector('#ss-selfie-inp').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { hairSelfieData = r.result; render(); }; r.readAsDataURL(f); };
@@ -403,18 +359,13 @@
     }
 
     if (activeTab === 'chat') {
-      const rep = buildWardrobeReport();
       body.innerHTML = `
-        <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
-          <div class="flex-between"><span class="badge-pill">GAP &amp; BUDGET RADAR</span><span class="tiny-note tabular-nums">Cap ₹${monthlyBudget}</span></div>
-          <div class="tiny-note">Gaps: ${rep.gaps.length ? esc(rep.gaps.join(', ')) : 'Balanced'} • Dark tops: ${rep.darkTops} • Unworn: ${rep.unworn.length}</div>
+        <div class="glass-card card-pad stack-sm">
           <div class="chip-group">
             <button type="button" class="chip-btn" data-sp-q="I want to buy a shirt">Buy a shirt</button>
             <button type="button" class="chip-btn" data-sp-q="Best pants for my fit">Pants for fit</button>
             <button type="button" class="chip-btn" data-sp-q="Give me links for the picks">Give me links</button>
           </div>
-        </div>
-        <div class="glass-card card-pad stack-sm">
           <div class="ss-chat-log">
             ${chatMessages.map((m) => `
               <div class="ss-msg ${m.role}">
@@ -474,7 +425,6 @@
           }).join('') || '<div class="glass-card card-pad" style="grid-column:1/-1;text-align:center;"><p class="tiny-note">No pieces in this category.</p></div>'}
         </div>`;
 
-      // Pointer drag on collage
       body.querySelectorAll('.ss-collage-piece').forEach((el) => {
         let drag = false, ox = 0, oy = 0;
         el.onpointerdown = (e) => { drag = true; ox = e.clientX - el.offsetLeft; oy = e.clientY - el.offsetTop; el.setPointerCapture?.(e.pointerId); };
@@ -501,7 +451,6 @@
       return;
     }
 
-    // My Capsule Tab (#9 + Fit Check History)
     const checks = st.styleStudio?.fitChecks || [];
     body.innerHTML = `
       <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
