@@ -1,6 +1,6 @@
 /**
- * Focusflow/js/stylestudio.js — Nexora V10.8 Style Studio 5D
- * • 4 Tabs: AI Haircuts (preset list + transform card at bottom) | Stylist Chat | Lookbook Canvas | My Capsule
+ * Focusflow/js/stylestudio.js — Nexora V10.10 Style Studio
+ * • 3 Tabs: Stylist Chat | Lookbook Canvas | My Capsule
  * • Offline AI Cutout: explicit ./assets/ai-bg/ publicPath + isnet_quint8 model
  * • Stylist Chat: zero store links by default; links strictly on request
  */
@@ -17,13 +17,6 @@
   const CATEGORIES = ['Shirts', 'Pants', 'Jeans', 'Cargos', 'Hoodies', 'Footwear', 'Accessories'];
   const FITS = ['Regular', 'Relaxed', 'Oversized', 'Boxy', 'Straight', 'Tapered', 'Slim'];
   const OCCASIONS = ['Coaching', 'Campus', 'Casual', 'Gym', 'Party'];
-
-  const HAIR_PRESETS = [
-    { id: 'curtain', label: 'Curtain Layers', match: '94%', note: 'Soft split framing cheekbones' },
-    { id: 'crop', label: 'Textured Crop Fade', match: '91%', note: 'Low-maintenance matte fringe' },
-    { id: 'taper', label: 'Modern Taper Fade', match: '89%', note: 'Clean temple & nape taper' },
-    { id: 'quiff', label: 'Brushed Quiff', match: '86%', note: 'Lifted front flow for events' }
-  ];
 
   const DISCOVER_CATALOG = [
     { id: 'dc_1', title: 'Heavyweight Relaxed Oxford Shirt', cat: 'Shirts', color: '#E6E0D4', accent: '#1F2937', priceEst: '₹899–₹1,499', note: 'Matte weave; pairs cleanly with dark trousers or open over a tee.' },
@@ -43,12 +36,8 @@
     { id: 'full', label: 'Full Fit', cat: 'Shirts', top: 6, height: 88, left: 8, width: 84 }
   ];
 
-  let activeTab = 'haircuts';
+  let activeTab = 'chat';
   let activeCategory = 'All';
-  let selectedHairId = 'curtain';
-  let hairSplitPct = 55;
-  let hairSelfieData = '';
-  let hairToneHex = '#231D1A';
   let chatMessages = [
     { role: 'ai', text: 'Ask for a garment recommendation (e.g., "I want to buy a shirt"). Links appear only if you ask.', cards: [], showLinks: false }
   ];
@@ -121,67 +110,6 @@
     } catch (err) {
       if (statusEl) statusEl.textContent = `Offline cutout unavailable here (${err?.message || 'verify assets/ai-bg/'}). Photo still saves cleanly.`;
       return null;
-    }
-  }
-
-  function renderHairPreviewCanvas(canvas) {
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const w = 420; const h = 560;
-    canvas.width = w; canvas.height = h;
-    ctx.clearRect(0, 0, w, h);
-
-    const drawStyledHair = (presetId) => {
-      ctx.save();
-      ctx.fillStyle = hairToneHex;
-      ctx.globalAlpha = 0.84;
-      if (presetId === 'curtain') {
-        ctx.beginPath();
-        ctx.moveTo(w * 0.5, h * 0.14);
-        ctx.bezierCurveTo(w * 0.22, h * 0.15, w * 0.17, h * 0.34, w * 0.22, h * 0.54);
-        ctx.quadraticCurveTo(w * 0.32, h * 0.44, w * 0.49, h * 0.25);
-        ctx.quadraticCurveTo(w * 0.68, h * 0.44, w * 0.78, h * 0.54);
-        ctx.bezierCurveTo(w * 0.83, h * 0.34, w * 0.78, h * 0.15, w * 0.5, h * 0.14);
-        ctx.fill();
-      } else if (presetId === 'crop') {
-        ctx.beginPath();
-        ctx.roundRect(w * 0.24, h * 0.15, w * 0.52, h * 0.21, [54, 54, 14, 14]);
-        ctx.fill();
-      } else if (presetId === 'taper') {
-        ctx.beginPath();
-        ctx.moveTo(w * 0.26, h * 0.36);
-        ctx.quadraticCurveTo(w * 0.5, h * 0.11, w * 0.74, h * 0.36);
-        ctx.quadraticCurveTo(w * 0.66, h * 0.25, w * 0.5, h * 0.23);
-        ctx.quadraticCurveTo(w * 0.34, h * 0.25, w * 0.26, h * 0.36);
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(w * 0.25, h * 0.35);
-        ctx.quadraticCurveTo(w * 0.44, h * 0.10, w * 0.76, h * 0.22);
-        ctx.quadraticCurveTo(w * 0.62, h * 0.33, w * 0.25, h * 0.35);
-        ctx.fill();
-      }
-      ctx.restore();
-    };
-
-    if (hairSelfieData) {
-      const img = new Image();
-      img.onload = () => {
-        ctx.drawImage(img, 0, 0, w, h);
-        const splitX = Math.round((hairSplitPct / 100) * w);
-        ctx.save(); ctx.beginPath(); ctx.rect(splitX, 0, w - splitX, h); ctx.clip(); drawStyledHair(selectedHairId); ctx.restore();
-        ctx.strokeStyle = 'rgba(200,180,142,0.85)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, h); ctx.stroke();
-      };
-      img.src = hairSelfieData;
-    } else {
-      ctx.fillStyle = '#111319'; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(200,180,142,0.28)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.49, w * 0.21, h * 0.25, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#9A9287'; ctx.font = '600 16px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('Upload a portrait selfie to preview', w * 0.5, h * 0.86);
-      const splitX = Math.round((hairSplitPct / 100) * w);
-      ctx.save(); ctx.beginPath(); ctx.rect(splitX, 0, w - splitX, h); ctx.clip(); drawStyledHair(selectedHairId); ctx.restore();
     }
   }
 
@@ -321,7 +249,6 @@
       </div>
 
       <div class="segmented-pill-row">
-        <button type="button" class="segmented-pill-item ${activeTab === 'haircuts' ? 'active' : ''}" data-st-tab="haircuts">AI Haircuts</button>
         <button type="button" class="segmented-pill-item ${activeTab === 'chat' ? 'active' : ''}" data-st-tab="chat">Stylist Chat</button>
         <button type="button" class="segmented-pill-item ${activeTab === 'canvas' ? 'active' : ''}" data-st-tab="canvas">Lookbook Canvas</button>
         <button type="button" class="segmented-pill-item ${activeTab === 'capsule' ? 'active' : ''}" data-st-tab="capsule">My Capsule</button>
@@ -335,33 +262,6 @@
     root.querySelectorAll('[data-st-tab]').forEach((b) => { b.onclick = () => { activeTab = b.dataset.stTab; render(); }; });
 
     const body = root.querySelector('#ss-body');
-
-    if (activeTab === 'haircuts') {
-      const cur = HAIR_PRESETS.find((h) => h.id === selectedHairId) || HAIR_PRESETS[0];
-      body.innerHTML = `
-        <div class="glass-card card-pad stack-md">
-          <div class="stack-sm">
-            <div class="flex-between"><span class="badge-pill">HAIRSTYLE LIST</span><span class="tiny-note">${esc(cur.match)} match</span></div>
-            <div class="grid-2">${HAIR_PRESETS.map((h) => `<button type="button" class="palette-swatch-card ${selectedHairId === h.id ? 'active' : ''}" data-hair-id="${h.id}"><strong>${esc(h.label)}</strong><span class="tiny-note">${esc(h.match)} • ${esc(h.note)}</span></button>`).join('')}</div>
-          </div>
-          <div class="glass-subcard stack-sm">
-            <div class="flex-between"><span class="badge-pill">SIMULATED TRANSFORM</span><span class="tiny-note">${esc(cur.label)}</span></div>
-            <div class="ss-hair-stage"><canvas id="ss-hair-cvs"></canvas></div>
-            <div class="flex-between" style="gap:0.5rem;">
-              <label class="btn btn-ghost btn-sm" style="cursor:pointer;flex:1;" for="ss-selfie-inp">Upload Selfie<input id="ss-selfie-inp" type="file" accept="image/*" class="hidden"></label>
-              <input id="ss-hair-tone" type="color" value="${hairToneHex}" style="width:42px;height:32px;border:none;background:transparent;cursor:pointer;">
-            </div>
-            <div class="stack-sm"><div class="flex-between"><span class="tiny-note">Before / After Split</span><span class="tiny-note tabular-nums">${hairSplitPct}%</span></div><input type="range" id="ss-hair-split" min="15" max="85" value="${hairSplitPct}" style="width:100%;accent-color:var(--accent-primary);"></div>
-            <div class="tiny-note">Simulated Canvas approximation — not a real-time salon render.</div>
-          </div>
-        </div>`;
-      renderHairPreviewCanvas(body.querySelector('#ss-hair-cvs'));
-      body.querySelector('#ss-selfie-inp').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { hairSelfieData = r.result; render(); }; r.readAsDataURL(f); };
-      body.querySelector('#ss-hair-tone').oninput = (e) => { hairToneHex = e.target.value; renderHairPreviewCanvas(body.querySelector('#ss-hair-cvs')); };
-      body.querySelector('#ss-hair-split').oninput = (e) => { hairSplitPct = Number(e.target.value); renderHairPreviewCanvas(body.querySelector('#ss-hair-cvs')); };
-      body.querySelectorAll('[data-hair-id]').forEach((b) => { b.onclick = () => { selectedHairId = b.dataset.hairId; render(); }; });
-      return;
-    }
 
     if (activeTab === 'chat') {
       body.innerHTML = `
