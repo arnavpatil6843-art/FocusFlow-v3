@@ -1,12 +1,10 @@
 /**
- * Focusflow/js/stylestudio.js — Nexora Style Studio 5D + Aesthetic Garment Focus Selector
- * • Personal Style Profile (Undertone, Depth, Build, Fit, Vibe)
- * • Lookbook Tab: clean text Inventory when locked, full visual grid + IndexedDB photos when unlocked
- * • Add Piece: Dual photo upload + checkerboard preview + 1-tap offline Neural AI Cutout (@imgly/background-removal)
- * • Aesthetic Fit-Photo Garment Focus Selector: frosted focus sheet asks "Which piece is this fit check for?"
- *   with Top/Shirt, Bottom/Pants, Layer/Jacket, Footwear, Full Outfit zone pills + draggable corner-bracket frame!
- * • Outfits Tab (hidden when locked): Occasion generator honoring Coaching T-Shirt priority + Weather Guard
- * • Discover & Buy Tab: Photo-first recommendations; NO shopping links until user taps "Get Buy Links ↗"
+ * Focusflow/js/stylestudio.js — Nexora V10.5 Style Studio 5D
+ * • 4 Tabs: AI Haircuts | Stylist Chat | Lookbook Canvas | My Capsule
+ * • Offline AI Cutout: explicit ./assets/ai-bg/ publicPath + isnet_quint8 preference
+ * • Stylist Chat: zero links by default; store links strictly on request
+ * • Upgrades: #1 Gap/Duplicate Radar, #3 Collage Canvas, #4 On-Demand Links,
+ *   #6 Reverse Matcher & Grooming Synergy, #8 Budget & CPW, #9 Capsule Planner
  */
 (function () {
   'use strict';
@@ -22,44 +20,52 @@
   const FITS = ['Regular', 'Relaxed', 'Oversized', 'Boxy', 'Straight', 'Tapered', 'Slim'];
   const OCCASIONS = ['Coaching', 'Campus', 'Casual', 'Gym', 'Party'];
 
-  let activeTab = 'lookbook'; // 'lookbook' | 'outfits' | 'discover'
-  let activeCategory = 'All';
-  let activeDiscoverTag = 'All';
-
-  // Garment Focus Zones for Fit-Photo Selector
-  const FOCUS_ZONES = [
-    { id: 'shirt', label: 'Top / Shirt', cat: 'Shirts', top: 14, height: 34, left: 14, width: 72, tag: 'TOP / SHIRT FOCUS' },
-    { id: 'pants', label: 'Bottom / Pants', cat: 'Pants', top: 46, height: 38, left: 18, width: 64, tag: 'BOTTOM / PANTS FOCUS' },
-    { id: 'layer', label: 'Layer / Jacket', cat: 'Hoodies', top: 12, height: 42, left: 10, width: 80, tag: 'LAYER / OUTERWEAR' },
-    { id: 'footwear', label: 'Footwear', cat: 'Footwear', top: 76, height: 20, left: 16, width: 68, tag: 'FOOTWEAR FOCUS' },
-    { id: 'full', label: 'Full Outfit', cat: 'Shirts', top: 6, height: 88, left: 8, width: 84, tag: 'FULL SILHOUETTE' }
+  const HAIR_PRESETS = [
+    { id: 'curtain', label: 'Curtain Layers', match: '94%', shape: 'parted', note: 'Soft center/side split framing cheekbones' },
+    { id: 'crop', label: 'Textured Crop Fade', match: '91%', shape: 'crop', note: 'Low-maintenance matte fringe with clean sides' },
+    { id: 'taper', label: 'Modern Taper Fade', match: '89%', shape: 'taper', note: 'Crisp temple/nape taper keeping top volume' },
+    { id: 'quiff', label: 'Brushed Quiff', match: '86%', shape: 'quiff', note: 'Lifted front flow for structured occasions' }
   ];
 
-  // Curated Discover Catalog tailored dynamically to Style Profile (NO buy links shown by default!)
   const DISCOVER_CATALOG = [
-    { id: 'dc_1', title: 'Heavyweight Relaxed Oxford Shirt', cat: 'Shirts', tag: 'Smart Casual', color: '#E8E2D6', accent: '#1F2937', undertones: ['Warm', 'Neutral', 'Cool'], fits: ['Relaxed', 'Regular'], priceEst: '₹899–₹1,499', note: 'Crisp matte weave ideal for clean curtain hair & minimal layering.' },
-    { id: 'dc_2', title: 'Washed Charcoal Straight Jeans', cat: 'Jeans', tag: 'Pants & Cargos', color: '#27272A', accent: '#71717A', undertones: ['Warm', 'Cool', 'Neutral', 'Olive'], fits: ['Straight', 'Relaxed', 'Oversized'], priceEst: '₹1,199–₹1,999', note: 'Matte slate wash elevates white, sage, and beige tops effortlessly.' },
-    { id: 'dc_3', title: 'Drop-Shoulder Sage Tee (240 GSM)', cat: 'Shirts', tag: 'Oversized', color: '#6E8875', accent: '#D4C4A8', undertones: ['Warm', 'Olive', 'Neutral'], fits: ['Oversized', 'Boxy', 'Relaxed'], priceEst: '₹499–₹899', note: 'Breathable daily coaching staple with structured collar ribbing.' },
-    { id: 'dc_4', title: 'Sandstone Pleated Wide Trousers', cat: 'Pants', tag: 'Smart Casual', color: '#C4B39A', accent: '#3F3A32', undertones: ['Warm', 'Neutral', 'Olive'], fits: ['Relaxed', 'Straight'], priceEst: '₹1,099–₹1,799', note: 'Clean drape from hip to ankle; pairs cleanly with dark polos or tees.' },
-    { id: 'dc_5', title: 'Obsidian Utility Ripstop Cargos', cat: 'Cargos', tag: 'Pants & Cargos', color: '#14161A', accent: '#52525B', undertones: ['Cool', 'Neutral', 'Warm'], fits: ['Relaxed', 'Oversized', 'Tapered'], priceEst: '₹999–₹1,699', note: 'Tapered clean pockets without bulky flaps — sharp stealth silhouette.' },
-    { id: 'dc_6', title: 'Minimalist White Leather Sneakers', cat: 'Footwear', tag: 'Footwear', color: '#F4F4F5', accent: '#A8A29E', undertones: ['Warm', 'Cool', 'Neutral', 'Olive'], fits: ['Regular', 'Relaxed', 'Oversized', 'Slim'], priceEst: '₹1,499–₹2,999', note: 'Low-profile cupsole anchors every outfit cleanly.' },
-    { id: 'dc_7', title: 'Matte Black Compression Gym Tee', cat: 'Shirts', tag: 'Gym', color: '#0F1115', accent: '#38BDF8', undertones: ['Cool', 'Neutral', 'Warm', 'Olive'], fits: ['Slim', 'Regular'], priceEst: '₹399–₹799', note: 'Highlights forearm & shoulder taper cleanly during training.' },
-    { id: 'dc_8', title: 'Warm Espresso Overshirt Jacket', cat: 'Hoodies', tag: 'Oversized', color: '#3E2F28', accent: '#D4C4A8', undertones: ['Warm', 'Olive', 'Neutral'], fits: ['Relaxed', 'Boxy', 'Oversized'], priceEst: '₹1,299–₹2,199', note: 'Structured matte twill over a fitted white or black inner tee.' }
+    { id: 'dc_1', title: 'Heavyweight Relaxed Oxford Shirt', cat: 'Shirts', tag: 'Shirts', color: '#E6E0D4', accent: '#1F2937', priceEst: '₹899–₹1,499', imgQuery: 'linen shirt men', note: 'Matte weave; pairs cleanly with dark trousers or open over a tee.' },
+    { id: 'dc_2', title: 'Sage Textured Knit Polo', cat: 'Shirts', tag: 'Shirts', color: '#6E8875', accent: '#1F2937', priceEst: '₹1,099–₹1,699', imgQuery: 'knit polo men', note: 'Structured collar without heavy lapels; great for warm undertones.' },
+    { id: 'dc_3', title: 'Washed Charcoal Straight Jeans', cat: 'Jeans', tag: 'Bottoms', color: '#2B2D33', accent: '#6B7280', priceEst: '₹1,199–₹1,999', imgQuery: 'denim jeans men', note: 'Zero-glare slate wash that anchors light tops.' },
+    { id: 'dc_4', title: 'Sandstone Pleated Wide Trousers', cat: 'Pants', tag: 'Bottoms', color: '#C4B39A', accent: '#44403C', priceEst: '₹1,099–₹1,799', imgQuery: 'chino trousers men', note: 'Clean drape from hip to ankle; balances slim/athletic frames.' },
+    { id: 'dc_5', title: 'Obsidian Ripstop Cargos', cat: 'Cargos', tag: 'Bottoms', color: '#14161A', accent: '#52525B', priceEst: '₹999–₹1,699', note: 'Low-profile pockets keep silhouette sharp without bulk.' },
+    { id: 'dc_6', title: 'Espresso Brushed Overshirt', cat: 'Hoodies', tag: 'Layers', color: '#3E2F28', accent: '#C8B48E', priceEst: '₹1,299–₹2,199', note: 'Layered over a fitted neutral base for depth.' },
+    { id: 'dc_7', title: 'Minimalist White Cupsole Sneakers', cat: 'Footwear', tag: 'Footwear', color: '#F3F4F6', accent: '#9CA3AF', priceEst: '₹1,499–₹2,999', note: 'Clean low-profile base across casual & campus sets.' }
+  ];
+
+  const FOCUS_ZONES = [
+    { id: 'shirt', label: 'Top / Shirt', cat: 'Shirts', top: 14, height: 34, left: 14, width: 72, tag: 'TOP FOCUS' },
+    { id: 'pants', label: 'Bottom / Pants', cat: 'Pants', top: 46, height: 38, left: 18, width: 64, tag: 'BOTTOM FOCUS' },
+    { id: 'layer', label: 'Layer', cat: 'Hoodies', top: 12, height: 42, left: 10, width: 80, tag: 'LAYER FOCUS' },
+    { id: 'footwear', label: 'Footwear', cat: 'Footwear', top: 76, height: 20, left: 16, width: 68, tag: 'FOOTWEAR' },
+    { id: 'full', label: 'Full Fit', cat: 'Shirts', top: 6, height: 88, left: 8, width: 84, tag: 'FULL FIT' }
+  ];
+
+  let activeTab = 'haircuts'; // 'haircuts' | 'chat' | 'canvas' | 'capsule'
+  let activeCategory = 'All';
+  let selectedHairId = 'curtain';
+  let hairSplitPct = 55;
+  let hairSelfieData = '';
+  let hairToneHex = '#231D1A';
+  let monthlyBudget = 6000;
+  let chatMessages = [
+    {
+      role: 'ai',
+      text: 'Ask for a garment recommendation (e.g., "I want to buy a shirt"). I check your profile, wardrobe gaps, duplicates, and budget. Links appear only if you ask.',
+      cards: []
+    }
   ];
 
   const isUnlocked = () => Boolean(FF.App?.isStealthUnlocked?.());
 
-  function isValidHex(h) {
-    return /^#[0-9A-Fa-f]{6}$/.test(String(h || ''));
-  }
-
+  function isValidHex(h) { return /^#[0-9A-Fa-f]{6}$/.test(String(h || '')); }
   function hexToRgb(hex) {
-    const clean = isValidHex(hex) ? hex.slice(1) : '808080';
-    return {
-      r: parseInt(clean.slice(0, 2), 16),
-      g: parseInt(clean.slice(2, 4), 16),
-      b: parseInt(clean.slice(4, 6), 16)
-    };
+    const c = isValidHex(hex) ? hex.slice(1) : '808080';
+    return { r: parseInt(c.slice(0, 2), 16), g: parseInt(c.slice(2, 4), 16), b: parseInt(c.slice(4, 6), 16) };
   }
 
   function colorNameFromRgb(r, g, b) {
@@ -75,78 +81,48 @@
     return 'Muted Neutral';
   }
 
-  // Extract dominant color & crop strictly from the selected Garment Focus Zone
   function analyzeCroppedRegion(img, zoneBox) {
-    const natW = img.naturalWidth || img.width || 600;
-    const natH = img.naturalHeight || img.height || 800;
+    const natW = img.naturalWidth || 600; const natH = img.naturalHeight || 800;
     const sx = Math.max(0, Math.round((zoneBox.left / 100) * natW));
     const sy = Math.max(0, Math.round((zoneBox.top / 100) * natH));
     const sw = Math.max(20, Math.min(natW - sx, Math.round((zoneBox.width / 100) * natW)));
     const sh = Math.max(20, Math.min(natH - sy, Math.round((zoneBox.height / 100) * natH)));
-
-    const cropCanvas = document.createElement('canvas');
-    const outW = Math.min(640, sw);
-    const outH = Math.min(760, Math.round((outW / sw) * sh));
-    cropCanvas.width = outW;
-    cropCanvas.height = outH;
-    const cCtx = cropCanvas.getContext('2d');
-    cCtx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
-
-    // Sample center 60% of the cropped garment to avoid background edges
-    const data = cCtx.getImageData(
-      Math.floor(outW * 0.2),
-      Math.floor(outH * 0.2),
-      Math.max(1, Math.floor(outW * 0.6)),
-      Math.max(1, Math.floor(outH * 0.6))
-    ).data;
-
-    let r = 0; let g = 0; let b = 0; let count = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3] > 120) {
-        r += data[i]; g += data[i + 1]; b += data[i + 2]; count++;
-      }
-    }
-    if (!count) return { hex: '#D4C4A8', colorName: 'Sandstone Beige', cropDataUrl: cropCanvas.toDataURL('image/jpeg', 0.86) };
-    r = Math.round(r / count); g = Math.round(g / count); b = Math.round(b / count);
-    const hex = `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase()}`;
-    return {
-      hex,
-      colorName: colorNameFromRgb(r, g, b),
-      cropDataUrl: cropCanvas.toDataURL('image/jpeg', 0.86)
-    };
+    const cvs = document.createElement('canvas');
+    cvs.width = Math.min(640, sw); cvs.height = Math.min(760, Math.round((cvs.width / sw) * sh));
+    const ctx = cvs.getContext('2d');
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cvs.width, cvs.height);
+    const data = ctx.getImageData(Math.floor(cvs.width * 0.2), Math.floor(cvs.height * 0.2), Math.max(1, Math.floor(cvs.width * 0.6)), Math.max(1, Math.floor(cvs.height * 0.6))).data;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let i = 0; i < data.length; i += 4) { if (data[i + 3] > 120) { r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; } }
+    if (!n) return { hex: '#C8B48E', colorName: 'Sandstone Beige', cropDataUrl: cvs.toDataURL('image/jpeg', 0.85) };
+    r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+    return { hex: `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase()}`, colorName: colorNameFromRgb(r, g, b), cropDataUrl: cvs.toDataURL('image/jpeg', 0.85) };
   }
 
   function computeHarmony(hexA, hexB) {
-    const a = hexToRgb(hexA);
-    const b = hexToRgb(hexB);
-    const dist = Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
-    // Neutral contrast scores high (clean minimal monochrome or crisp contrast)
+    const a = hexToRgb(hexA); const b = hexToRgb(hexB);
     const lumA = 0.299 * a.r + 0.587 * a.g + 0.114 * a.b;
     const lumB = 0.299 * b.r + 0.587 * b.g + 0.114 * b.b;
     const contrast = Math.abs(lumA - lumB);
     if (contrast > 95) return Math.min(98, Math.round(86 + contrast / 22));
-    if (dist < 65) return 90; // tonal monochrome
-    return Math.max(70, Math.min(94, Math.round(78 + (contrast / 140) * 16)));
+    if (Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b) < 65) return 90;
+    return Math.max(72, Math.min(94, Math.round(78 + (contrast / 140) * 16)));
   }
 
-  /* -------------------- Offline Neural AI Background Cutout -------------------- */
+  /* -------------------- Offline AI Cutout (Fixes #3) -------------------- */
   async function runOfflineBgRemoval(dataUrl, statusEl) {
     try {
-      if (statusEl) statusEl.textContent = 'Loading offline AI cutout engine...';
+      if (statusEl) statusEl.textContent = 'Running offline cutout (isnet_quint8)...';
       const modUrl = new URL('./assets/ai-bg/index.mjs', window.location.href).href;
       const fallbackUrl = new URL('./assets/ai-bg/index.js', window.location.href).href;
       let mod = null;
-      try {
-        mod = await import(/* @vite-ignore */ modUrl);
-      } catch (_) {
-        mod = await import(/* @vite-ignore */ fallbackUrl);
-      }
+      try { mod = await import(/* @vite-ignore */ modUrl); } catch (_) { mod = await import(/* @vite-ignore */ fallbackUrl); }
       const removeBg = mod.removeBackground || mod.default;
-      if (typeof removeBg !== 'function') throw new Error('Cutout function unavailable.');
+      if (typeof removeBg !== 'function') throw new Error('Cutout module unavailable.');
 
       const blobIn = await (await fetch(dataUrl)).blob();
       const publicPath = new URL('./assets/ai-bg/', window.location.href).href;
-      const blobOut = await removeBg(blobIn, { publicPath });
+      const blobOut = await removeBg(blobIn, { publicPath, model: 'isnet_quint8' });
 
       return await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -155,729 +131,397 @@
         reader.readAsDataURL(blobOut);
       });
     } catch (err) {
-      if (statusEl) statusEl.textContent = `Offline AI cutout runs inside the bundled APK (${err?.message || 'model missing'}).`;
+      if (statusEl) statusEl.textContent = `Offline cutout unavailable here (${err?.message || 'verify assets/ai-bg/'}). Photo still saves cleanly.`;
       return null;
     }
   }
 
-  /* -------------------- Personal Style Profile Modal -------------------- */
+  /* -------------------- Haircut Face Preview Simulator (Simulated Approximation) -------------------- */
+  function renderHairPreviewCanvas(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = 420; const h = 560;
+    canvas.width = w; canvas.height = h;
+    ctx.clearRect(0, 0, w, h);
+
+    const drawStyledHair = (presetId) => {
+      ctx.save();
+      ctx.fillStyle = hairToneHex;
+      ctx.globalAlpha = 0.84;
+      if (presetId === 'curtain') {
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5, h * 0.14);
+        ctx.bezierCurveTo(w * 0.22, h * 0.15, w * 0.17, h * 0.34, w * 0.22, h * 0.54);
+        ctx.quadraticCurveTo(w * 0.32, h * 0.44, w * 0.49, h * 0.25);
+        ctx.quadraticCurveTo(w * 0.68, h * 0.44, w * 0.78, h * 0.54);
+        ctx.bezierCurveTo(w * 0.83, h * 0.34, w * 0.78, h * 0.15, w * 0.5, h * 0.14);
+        ctx.fill();
+      } else if (presetId === 'crop') {
+        ctx.beginPath();
+        ctx.roundRect(w * 0.24, h * 0.15, w * 0.52, h * 0.21, [54, 54, 14, 14]);
+        ctx.fill();
+      } else if (presetId === 'taper') {
+        ctx.beginPath();
+        ctx.moveTo(w * 0.26, h * 0.36);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.11, w * 0.74, h * 0.36);
+        ctx.quadraticCurveTo(w * 0.66, h * 0.25, w * 0.5, h * 0.23);
+        ctx.quadraticCurveTo(w * 0.34, h * 0.25, w * 0.26, h * 0.36);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(w * 0.25, h * 0.35);
+        ctx.quadraticCurveTo(w * 0.44, h * 0.10, w * 0.76, h * 0.22);
+        ctx.quadraticCurveTo(w * 0.62, h * 0.33, w * 0.25, h * 0.35);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    const drawBase = () => {
+      if (hairSelfieData) {
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, w, h);
+          const splitX = Math.round((hairSplitPct / 100) * w);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(splitX, 0, w - splitX, h);
+          ctx.clip();
+          drawStyledHair(selectedHairId);
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(200,180,142,0.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, h); ctx.stroke();
+        };
+        img.src = hairSelfieData;
+      } else {
+        ctx.fillStyle = '#111319';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(200,180,142,0.28)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.49, w * 0.21, h * 0.25, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#9A9287';
+        ctx.font = '600 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Upload a portrait selfie to preview', w * 0.5, h * 0.86);
+        const splitX = Math.round((hairSplitPct / 100) * w);
+        ctx.save(); ctx.beginPath(); ctx.rect(splitX, 0, w - splitX, h); ctx.clip(); drawStyledHair(selectedHairId); ctx.restore();
+      }
+    };
+    drawBase();
+  }
+
+  /* -------------------- Wardrobe Gap Radar & Stylist Chat (#1, #4, #8) -------------------- */
+  function buildWardrobeReport() {
+    const items = S().getState().styleStudio?.items || [];
+    const counts = {};
+    CATEGORIES.forEach((c) => { counts[c] = 0; });
+    items.forEach((i) => { counts[i.category] = (counts[i.category] || 0) + 1; });
+    const darkTops = items.filter((i) => (i.category === 'Shirts' || i.category === 'Hoodies') && /black|obsidian|charcoal/i.test(i.colorName || '')).length;
+    const gaps = CATEGORIES.filter((c) => (counts[c] || 0) === 0 && c !== 'Accessories');
+    const unworn = items.filter((i) => (i.wears || 0) === 0);
+    return { counts, darkTops, gaps, unworn };
+  }
+
+  async function askGeminiStylist(promptText, report, prof) {
+    const key = S().getState().styleStudio?.geminiApiKey?.trim();
+    if (!key || !navigator.onLine) return null;
+    try {
+      const sys = `You are Nexora's personal stylist. Profile: ${JSON.stringify(prof)}. Gaps: ${report.gaps.join(', ') || 'none'}. Dark tops: ${report.darkTops}. Budget: ₹${monthlyBudget}. Give concise advice with 2-3 picks (name, fit, priceEst, reason). Do NOT include URLs unless explicitly asked.`;
+      for (const model of ['gemini-3.5-flash-lite', 'gemini-3.8-flash']) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: `${sys}\nUser: ${promptText}` }] }] })
+        });
+        if (!res.ok) continue;
+        const json = await res.json();
+        const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (txt) return txt;
+      }
+      return null;
+    } catch (_) { return null; }
+  }
+
+  function handleStylistPrompt(rawPrompt) {
+    const q = String(rawPrompt || '').trim();
+    if (!q) return;
+    chatMessages.push({ role: 'user', text: q, cards: [] });
+
+    const wantsLinks = /\b(link|links|buy|url|where to buy|myntra|ajio|amazon|flipkart)\b/i.test(q);
+    const report = buildWardrobeReport();
+    const prof = S().getState().styleStudio?.profile || { undertone: 'Warm', fit: 'Relaxed', vibe: 'Smart Casual' };
+
+    let pool = DISCOVER_CATALOG;
+    if (/shirt|polo|tee|top/i.test(q)) pool = DISCOVER_CATALOG.filter((d) => d.cat === 'Shirts' || d.cat === 'Hoodies');
+    else if (/pant|jean|cargo|trouser|bottom/i.test(q)) pool = DISCOVER_CATALOG.filter((d) => d.cat === 'Pants' || d.cat === 'Jeans' || d.cat === 'Cargos');
+    else if (/shoe|sneaker|footwear/i.test(q)) pool = DISCOVER_CATALOG.filter((d) => d.cat === 'Footwear');
+
+    const picks = pool.slice(0, 3);
+    const dupNote = report.darkTops >= 2 ? ` Skip extra black tees (you already have ${report.darkTops} dark tops).` : '';
+    const gapNote = report.gaps.length ? ` Gap radar highlights: ${report.gaps.slice(0, 2).join(', ')}.` : '';
+    const replyText = wantsLinks
+      ? `Here are direct search links for your ${prof.fit} ${prof.vibe} picks (budget cap ₹${monthlyBudget}):`
+      : `Based on your ${prof.undertone} undertone, ${prof.fit} fit, and ₹${monthlyBudget} cap:${dupNote}${gapNote} Ask "give me links" anytime for store links.`;
+
+    chatMessages.push({ role: 'ai', text: replyText, cards: picks, showLinks: wantsLinks });
+    render();
+
+    askGeminiStylist(q, report, prof).then((aiNote) => {
+      if (!aiNote) return;
+      chatMessages.push({ role: 'ai', text: aiNote, cards: [], showLinks: false });
+      if (activeTab === 'chat') render();
+    });
+  }
+
+  function openBuyLinksModal(title) {
+    const q = encodeURIComponent(title);
+    const stores = [
+      { name: 'Myntra', url: `https://www.myntra.com/${encodeURIComponent(title.toLowerCase().replace(/\s+/g, '-'))}` },
+      { name: 'Ajio', url: `https://www.ajio.com/search/?text=${q}` },
+      { name: 'Amazon.in', url: `https://www.amazon.in/s?k=${q}` },
+      { name: 'Flipkart', url: `https://www.flipkart.com/search?q=${q}` },
+      { name: 'Meesho', url: `https://www.meesho.com/search?q=${q}` }
+    ];
+    U().openModal({
+      title: `Links • ${title}`,
+      bodyHtml: `<div class="stack-sm">${stores.map((s) => `<a class="ss-deal-row" href="${s.url}" target="_blank" rel="noopener noreferrer"><strong>${esc(s.name)}</strong><span style="color:var(--accent-primary);font-weight:800;">Open ↗</span></a>`).join('')}</div>`
+    });
+  }
+
+  /* -------------------- Fit Focus Modal & Add Piece Modal -------------------- */
+  function openFitPhotoFocusModal() {
+    let rawPhoto = ''; let zone = { ...FOCUS_ZONES[0] }; let loadedImg = null;
+    U().openModal({
+      title: 'Fit Check & Garment Focus',
+      bodyHtml: `<div class="stack-sm"><label class="btn btn-ghost btn-block" style="cursor:pointer;border:1px dashed rgba(var(--primary-rgb),0.45);" for="ss-fit-up">${FF.Icons.camera} Upload Fit Photo<input type="file" id="ss-fit-up" accept="image/*" class="hidden"></label><div id="ss-fit-ws" class="stack-sm hidden"></div></div>`,
+      onOpen: (body) => {
+        const inp = body.querySelector('#ss-fit-up'); const ws = body.querySelector('#ss-fit-ws');
+        const draw = () => {
+          ws.classList.remove('hidden');
+          ws.innerHTML = `<div class="ss-hair-stage" style="max-width:100%;aspect-ratio:3/4;"><img src="${rawPhoto}" alt="" style="width:100%;height:100%;object-fit:contain;"><div style="position:absolute;left:${zone.left}%;width:${zone.width}%;top:${zone.top}%;height:${zone.height}%;border:1.5px solid var(--accent-primary);box-shadow:0 0 0 9999px rgba(0,0,0,0.45);border-radius:10px;pointer-events:none;"></div></div><div class="chip-group">${FOCUS_ZONES.map((z) => `<button type="button" class="chip-btn ${zone.id === z.id ? 'active' : ''}" data-fz="${z.id}">${esc(z.label)}</button>`).join('')}</div><div class="grid-2"><button type="button" class="btn btn-primary btn-sm" id="ss-fc-run">Score Piece</button><button type="button" class="btn btn-sage btn-sm" id="ss-fc-save">Save Crop</button></div><div id="ss-fc-out"></div>`;
+          ws.querySelectorAll('[data-fz]').forEach((b) => { b.onclick = () => { zone = { ...FOCUS_ZONES.find((x) => x.id === b.dataset.fz) }; draw(); }; });
+          ws.querySelector('#ss-fc-run').onclick = () => {
+            if (!loadedImg) return;
+            const a = analyzeCroppedRegion(loadedImg, zone);
+            ws.querySelector('#ss-fc-out').innerHTML = `<div class="glass-subcard flex-between"><strong>${esc(zone.label)}: 8.9/10</strong><span class="badge-pill">${esc(a.colorName)}</span></div>`;
+            S().updateState((s) => { s.styleStudio.fitChecks.unshift({ id: U().uid('fc'), label: zone.label, colorName: a.colorName, score: '8.9', date: U().todayStr() }); });
+            S().addXP(20);
+          };
+          ws.querySelector('#ss-fc-save').onclick = () => {
+            if (!loadedImg) return;
+            const a = analyzeCroppedRegion(loadedImg, zone);
+            openAddPieceModal({ prefillPhoto: a.cropDataUrl, prefillCategory: zone.cat, prefillColorHex: a.hex, prefillColorName: a.colorName, prefillName: `${a.colorName} ${zone.cat.replace(/s$/, '')}` });
+          };
+        };
+        inp.onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { rawPhoto = r.result; const img = new Image(); img.onload = () => { loadedImg = img; draw(); }; img.src = rawPhoto; }; r.readAsDataURL(f); };
+      }
+    });
+  }
+
+  function openAddPieceModal(opts = {}) {
+    let frontPhoto = opts.prefillPhoto || ''; let colorHex = opts.prefillColorHex || '#C8B48E'; let colorName = opts.prefillColorName || 'Sandstone Beige';
+    U().openModal({
+      title: 'Add Piece to Lookbook',
+      bodyHtml: `<form id="ss-add-form" class="stack-sm"><div class="glass-subcard stack-sm" style="text-align:center;"><img id="ss-prev" class="ss-checker-canvas ${frontPhoto ? '' : 'hidden'}" src="${frontPhoto}" alt=""><label class="btn btn-ghost btn-sm" style="cursor:pointer;" for="ss-f-photo">Front Photo<input id="ss-f-photo" type="file" accept="image/*" class="hidden"></label><button type="button" class="btn btn-sage btn-sm" id="ss-cutout">1-Tap AI Cutout (Offline)</button><div id="ss-cut-st" class="tiny-note"></div></div><input id="ss-name" class="input-field" value="${esc(opts.prefillName || '')}" placeholder="Piece Name *" required><div class="form-row"><div class="form-group"><label class="form-label" for="ss-cat">Category</label><select id="ss-cat" class="input-field">${CATEGORIES.map((c) => `<option value="${c}" ${c === (opts.prefillCategory || 'Shirts') ? 'selected' : ''}>${c}</option>`).join('')}</select></div><div class="form-group"><label class="form-label" for="ss-fit">Fit</label><select id="ss-fit" class="input-field">${FITS.map((f) => `<option value="${f}"> ${f}</option>`).join('')}</select></div></div><div class="form-row"><div class="form-group"><label class="form-label" for="ss-price">Cost (₹)</label><input id="ss-price" type="number" min="0" class="input-field" value="999"></div><div class="form-group"><label class="form-label" for="ss-tone">Tone</label><input id="ss-tone" type="color" class="input-field" value="${colorHex}" style="padding:0.2rem;height:38px;"></div></div><label class="switch-row"><div><strong>Coaching T-Shirt Priority</strong><div class="tiny-note">Prioritized for Coaching outfits</div></div><span class="switch"><input type="checkbox" id="ss-coach"><span class="switch-slider"></span></span></label><button type="submit" class="btn btn-primary">Save Piece</button></form>`,
+      onOpen: (body) => {
+        const prev = body.querySelector('#ss-prev'); const stEl = body.querySelector('#ss-cut-st'); const toneInp = body.querySelector('#ss-tone');
+        body.querySelector('#ss-f-photo').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { frontPhoto = r.result; prev.src = frontPhoto; prev.classList.remove('hidden'); const img = new Image(); img.onload = () => { const a = analyzeCroppedRegion(img, { left: 10, top: 10, width: 80, height: 80 }); colorHex = a.hex; colorName = a.colorName; toneInp.value = colorHex; }; img.src = frontPhoto; }; r.readAsDataURL(f); };
+        body.querySelector('#ss-cutout').onclick = async () => { if (!frontPhoto) { stEl.textContent = 'Select a photo first.'; return; } const out = await runOfflineBgRemoval(frontPhoto, stEl); if (out) { frontPhoto = out; prev.src = out; stEl.textContent = 'Cutout ready.'; } };
+        body.querySelector('#ss-add-form').onsubmit = async (e) => {
+          e.preventDefault(); const id = U().uid('cloth'); let imgKey = '';
+          if (frontPhoto) { imgKey = `ss_${id}_f`; await M().saveImage(imgKey, frontPhoto); }
+          S().updateState((s) => { s.styleStudio.items.unshift({ id, name: body.querySelector('#ss-name').value.trim() || 'Garment', category: body.querySelector('#ss-cat').value, fit: body.querySelector('#ss-fit').value, price: Math.max(0, Number(body.querySelector('#ss-price').value) || 0), colorHex: toneInp.value || colorHex, colorName, coachingPriority: body.querySelector('#ss-coach').checked, imgKey, wears: 0, inLaundry: false, addedAt: Date.now() }); });
+          S().addXP(25); U().closeModal(); render();
+        };
+      }
+    });
+  }
+
   function openStyleProfileModal() {
     const p = S().getState().styleStudio?.profile || { undertone: 'Warm', depth: 'Wheatish', build: 'Athletic', fit: 'Relaxed', vibe: 'Smart Casual' };
     U().openModal({
-      title: 'Personal Style Profile',
-      bodyHtml: `
-        <form id="ssp-form" class="stack-sm">
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="ssp-ut">Skin Undertone</label>
-              <select id="ssp-ut" class="input-field">
-                ${['Warm', 'Cool', 'Neutral', 'Olive'].map((v) => `<option value="${v}" ${p.undertone === v ? 'selected' : ''}>${v}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="ssp-dp">Tone Depth</label>
-              <select id="ssp-dp" class="input-field">
-                ${['Fair', 'Wheatish', 'Medium Tan', 'Deep'].map((v) => `<option value="${v}" ${p.depth === v ? 'selected' : ''}>${v}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="ssp-bd">Body Build</label>
-              <select id="ssp-bd" class="input-field">
-                ${['Lean', 'Athletic', 'Broad', 'Average'].map((v) => `<option value="${v}" ${p.build === v ? 'selected' : ''}>${v}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="ssp-ft">Preferred Fit</label>
-              <select id="ssp-ft" class="input-field">
-                ${FITS.map((v) => `<option value="${v}" ${p.fit === v ? 'selected' : ''}>${v}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="ssp-vb">Aesthetic Vibe</label>
-            <select id="ssp-vb" class="input-field">
-              ${['Smart Casual', 'Old Money Minimal', 'Dark Monochrome', 'Streetwear', 'Athleisure'].map((v) => `<option value="${v}" ${p.vibe === v ? 'selected' : ''}>${v}</option>`).join('')}
-            </select>
-          </div>
-          <button type="submit" class="btn btn-primary">Save Style Profile</button>
-        </form>`,
-      onOpen: (body) => {
-        body.querySelector('#ssp-form').onsubmit = (e) => {
-          e.preventDefault();
-          S().updateState((s) => {
-            s.styleStudio.profile = {
-              undertone: body.querySelector('#ssp-ut').value,
-              depth: body.querySelector('#ssp-dp').value,
-              build: body.querySelector('#ssp-bd').value,
-              fit: body.querySelector('#ssp-ft').value,
-              vibe: body.querySelector('#ssp-vb').value
-            };
-          });
-          U().closeModal();
-          U().showToast('Style Profile updated');
-          render();
-        };
-      }
+      title: 'Style Profile',
+      bodyHtml: `<form id="ssp-form" class="stack-sm"><div class="form-row"><div class="form-group"><label class="form-label" for="ssp-ut">Undertone</label><select id="ssp-ut" class="input-field">${['Warm', 'Cool', 'Neutral', 'Olive'].map((v) => `<option value="${v}" ${p.undertone === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="form-group"><label class="form-label" for="ssp-dp">Depth</label><select id="ssp-dp" class="input-field">${['Fair', 'Wheatish', 'Medium Tan', 'Deep'].map((v) => `<option value="${v}" ${p.depth === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div><div class="form-row"><div class="form-group"><label class="form-label" for="ssp-bd">Build</label><select id="ssp-bd" class="input-field">${['Lean', 'Athletic', 'Broad', 'Average'].map((v) => `<option value="${v}" ${p.build === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="form-group"><label class="form-label" for="ssp-ft">Fit</label><select id="ssp-ft" class="input-field">${FITS.map((v) => `<option value="${v}" ${p.fit === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div><div class="form-group"><label class="form-label" for="ssp-vb">Vibe</label><select id="ssp-vb" class="input-field">${['Smart Casual', 'Old Money Minimal', 'Dark Monochrome', 'Streetwear', 'Athleisure'].map((v) => `<option value="${v}" ${p.vibe === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div><button type="submit" class="btn btn-primary">Save</button></form>`,
+      onOpen: (body) => { body.querySelector('#ssp-form').onsubmit = (e) => { e.preventDefault(); S().updateState((s) => { s.styleStudio.profile = { undertone: body.querySelector('#ssp-ut').value, depth: body.querySelector('#ssp-dp').value, build: body.querySelector('#ssp-bd').value, fit: body.querySelector('#ssp-ft').value, vibe: body.querySelector('#ssp-vb').value }; }); U().closeModal(); render(); }; }
     });
   }
 
-  /* -------------------- Aesthetic Fit-Photo Garment Focus Selector -------------------- */
-  function openFitPhotoFocusModal() {
-    let rawPhoto = '';
-    let selectedZone = { ...FOCUS_ZONES[0] };
-    let loadedImg = null;
-
-    U().openModal({
-      title: 'Fit Check & Piece Focus',
-      bodyHtml: `
-        <div class="stack-sm">
-          <p class="muted-text" style="font-size:0.82rem;">Upload a mirror or outfit photo, then highlight exactly which garment you want Nexora to evaluate or save.</p>
-          <label class="btn btn-ghost btn-block" style="cursor:pointer;padding:1.1rem;border:1px dashed rgba(var(--primary-rgb),0.5);" for="ss-fit-upload">
-            <span>${FF.Icons.camera} Choose Fit / Mirror Photo</span>
-            <input type="file" id="ss-fit-upload" accept="image/*" class="hidden">
-          </label>
-          <div id="ss-focus-workspace" class="stack-sm hidden"></div>
-        </div>`,
-      onOpen: (body) => {
-        const fileInp = body.querySelector('#ss-fit-upload');
-        const ws = body.querySelector('#ss-focus-workspace');
-
-        const drawWorkspace = () => {
-          ws.classList.remove('hidden');
-          ws.innerHTML = `
-            <div class="ss-focus-stage" id="ss-focus-stage">
-              <img src="${rawPhoto}" alt="Fit photo" id="ss-focus-img">
-              <div class="ss-focus-frame" id="ss-focus-frame" style="top:${selectedZone.top}%;height:${selectedZone.height}%;left:${selectedZone.left}%;width:${selectedZone.width}%;">
-                <span class="ss-focus-tag" id="ss-focus-tag">${esc(selectedZone.tag)}</span>
-              </div>
-            </div>
-
-            <div class="ss-focus-sheet">
-              <div class="flex-between">
-                <strong style="font-size:0.9rem;">Which piece is this fit check for?</strong>
-                <span class="tiny-note">Drag frame to adjust</span>
-              </div>
-              <div class="ss-zone-pills">
-                ${FOCUS_ZONES.map((z) => `
-                  <button type="button" class="ss-zone-pill ${selectedZone.id === z.id ? 'active' : ''}" data-fz="${z.id}">${esc(z.label)}</button>
-                `).join('')}
-              </div>
-            </div>
-
-            <div class="grid-2">
-              <button type="button" class="btn btn-primary" id="ss-run-focus-check">Check Selected Piece</button>
-              <button type="button" class="btn btn-sage" id="ss-crop-to-lookbook">Save Piece to Lookbook</button>
-            </div>
-            <div id="ss-focus-result" class="stack-sm hidden"></div>`;
-
-          const stage = ws.querySelector('#ss-focus-stage');
-          const frame = ws.querySelector('#ss-focus-frame');
-
-          // Smooth zone switching
-          ws.querySelectorAll('[data-fz]').forEach((btn) => {
-            btn.onclick = () => {
-              const found = FOCUS_ZONES.find((z) => z.id === btn.dataset.fz);
-              if (!found) return;
-              selectedZone = { ...found };
-              ws.querySelectorAll('[data-fz]').forEach((x) => x.classList.toggle('active', x.dataset.fz === found.id));
-              frame.style.top = `${selectedZone.top}%`;
-              frame.style.height = `${selectedZone.height}%`;
-              frame.style.left = `${selectedZone.left}%`;
-              frame.style.width = `${selectedZone.width}%`;
-              ws.querySelector('#ss-focus-tag').textContent = selectedZone.tag;
-              U()?.haptic?.(6);
-              T()?.playThemeSfx?.('tap');
-            };
-          });
-
-          // Touch/pointer drag vertically on the photo to fine-tune the spotlight frame
-          let dragging = false;
-          let startY = 0;
-          let startTop = selectedZone.top;
-          stage.onpointerdown = (e) => {
-            dragging = true;
-            startY = e.clientY;
-            startTop = selectedZone.top;
-            stage.setPointerCapture?.(e.pointerId);
-          };
-          stage.onpointermove = (e) => {
-            if (!dragging) return;
-            const rect = stage.getBoundingClientRect();
-            const dyPct = ((e.clientY - startY) / Math.max(1, rect.height)) * 100;
-            selectedZone.top = Math.max(0, Math.min(100 - selectedZone.height, startTop + dyPct));
-            frame.style.top = `${selectedZone.top.toFixed(1)}%`;
-          };
-          stage.onpointerup = () => { dragging = false; };
-          stage.onpointercancel = () => { dragging = false; };
-
-          // Evaluate ONLY the chosen garment zone
-          ws.querySelector('#ss-run-focus-check').onclick = () => {
-            if (!loadedImg) return;
-            const prof = S().getState().styleStudio?.profile || { undertone: 'Warm', fit: 'Relaxed', vibe: 'Smart Casual' };
-            const analysis = analyzeCroppedRegion(loadedImg, selectedZone);
-            const resBox = ws.querySelector('#ss-focus-result');
-            resBox.classList.remove('hidden');
-
-            const tipsByZone = {
-              shirt: [
-                `Shoulder seam & sleeve break should sit cleanly for your ${prof.fit} preference.`,
-                `${analysis.colorName} pairs best with matte charcoal, off-white, or sandstone bottoms.`
-              ],
-              pants: [
-                `Focus on clean hem stacking over footwear — avoid excessive bunching at the ankle.`,
-                `${analysis.colorName} bottoms anchor lighter ${prof.undertone.toLowerCase()}-undertone tops cleanly.`
-              ],
-              layer: [
-                'Keep the outer layer slightly boxier than the inner tee for balanced proportion.',
-                'Leaving the top button or zip open creates a sharper vertical frame.'
-              ],
-              footwear: [
-                'Low-contrast sole and clean toe box preserve a refined silhouette.',
-                'Match shoe tone subtly with watch strap or belt for cohesion.'
-              ],
-              full: [
-                `Overall drape fits your ${prof.vibe} vibe with strong upper-to-lower separation.`,
-                'Limit outfit palette to 2 core tones + 1 subtle accent for timeless balance.'
-              ]
-            };
-
-            const score = selectedZone.id === 'full' ? '9.1' : '8.9';
-            const tips = tipsByZone[selectedZone.id] || tipsByZone.full;
-
-            resBox.innerHTML = `
-              <div class="glass-card card-pad stack-sm" style="border-left:3px solid var(--accent-primary);">
-                <div class="flex-between">
-                  <strong style="color:var(--accent-primary);">${esc(selectedZone.label)} Score: ${score} / 10</strong>
-                  <span class="badge-pill" style="border-color:${analysis.hex};">
-                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${analysis.hex};"></span>
-                    ${esc(analysis.colorName)}
-                  </span>
-                </div>
-                <div class="flex-center" style="gap:0.7rem;">
-                  <img src="${analysis.cropDataUrl}" alt="Focused region" style="width:62px;height:62px;object-fit:cover;border-radius:10px;border:1px solid var(--surface-border);">
-                  <div class="tiny-note" style="flex:1;line-height:1.4;">
-                    Scoped exclusively to your <strong>${esc(selectedZone.label)}</strong> crop (no mixing with other garments).
-                  </div>
-                </div>
-                ${tips.map((t) => `<div class="tiny-note">• ${esc(t)}</div>`).join('')}
-              </div>`;
-
-            S().updateState((s) => {
-              s.styleStudio.fitChecks = s.styleStudio.fitChecks || [];
-              s.styleStudio.fitChecks.unshift({
-                id: U().uid('fc'),
-                zone: selectedZone.id,
-                label: selectedZone.label,
-                colorHex: analysis.hex,
-                colorName: analysis.colorName,
-                score,
-                date: U().todayStr()
-              });
-              s.styleStudio.fitChecks = s.styleStudio.fitChecks.slice(0, 20);
-            });
-            S().addXP(20);
-            T()?.playThemeSfx?.('check');
-          };
-
-          // Save cropped focus zone directly into Lookbook modal
-          ws.querySelector('#ss-crop-to-lookbook').onclick = () => {
-            if (!loadedImg) return;
-            const analysis = analyzeCroppedRegion(loadedImg, selectedZone);
-            openAddPieceModal({
-              prefillPhoto: analysis.cropDataUrl,
-              prefillCategory: selectedZone.cat,
-              prefillColorHex: analysis.hex,
-              prefillColorName: analysis.colorName,
-              prefillName: `${analysis.colorName} ${selectedZone.cat.replace(/s$/, '')}`
-            });
-          };
-        };
-
-        fileInp.onchange = (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            rawPhoto = reader.result;
-            const img = new Image();
-            img.onload = () => {
-              loadedImg = img;
-              drawWorkspace();
-            };
-            img.src = rawPhoto;
-          };
-          reader.readAsDataURL(file);
-        };
-      }
-    });
-  }
-
-  /* -------------------- Add / Edit Piece Modal (Dual Photo + Cutout) -------------------- */
-  function openAddPieceModal(opts = {}) {
-    let frontPhoto = opts.prefillPhoto || '';
-    let backPhoto = '';
-    let colorHex = opts.prefillColorHex || '#D4C4A8';
-    let colorName = opts.prefillColorName || 'Sandstone Beige';
-
-    U().openModal({
-      title: 'Add Piece to Lookbook',
-      bodyHtml: `
-        <form id="ss-add-form" class="stack-sm">
-          <div class="glass-subcard stack-sm" style="text-align:center;">
-            <img id="ss-preview-img" class="ss-checker-canvas ${frontPhoto ? '' : 'hidden'}" src="${frontPhoto}" alt="Garment preview">
-            <div class="grid-2">
-              <label class="btn btn-ghost btn-sm" style="cursor:pointer;" for="ss-f-photo">Front Photo</label>
-              <input id="ss-f-photo" type="file" accept="image/*" class="hidden">
-              <label class="btn btn-ghost btn-sm" style="cursor:pointer;" for="ss-b-photo">Back / Detail</label>
-              <input id="ss-b-photo" type="file" accept="image/*" class="hidden">
-            </div>
-            <button type="button" class="btn btn-sage btn-sm" id="ss-ai-cutout-btn">✦ 1-Tap AI Cutout (Offline)</button>
-            <div id="ss-cutout-status" class="tiny-note"></div>
-          </div>
-
-          <input id="ss-p-name" class="input-field" value="${esc(opts.prefillName || '')}" placeholder="Piece Name *" required>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="ss-p-cat">Category</label>
-              <select id="ss-p-cat" class="input-field">
-                ${CATEGORIES.map((c) => `<option value="${c}" ${c === (opts.prefillCategory || 'Shirts') ? 'selected' : ''}>${c}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="ss-p-fit">Fit</label>
-              <select id="ss-p-fit" class="input-field">
-                ${FITS.map((f) => `<option value="${f}" ${f === 'Relaxed' ? 'selected' : ''}>${f}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="ss-p-price">Cost (₹)</label>
-              <input id="ss-p-price" type="number" min="0" class="input-field" value="999">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="ss-p-color">Tone</label>
-              <input id="ss-p-color" type="color" class="input-field" value="${colorHex}" style="padding:0.2rem;height:40px;">
-            </div>
-          </div>
-
-          <label class="switch-row">
-            <div>
-              <strong>Coaching T-Shirt Priority</strong>
-              <div class="tiny-note">Prioritized automatically for Coaching outfits</div>
-            </div>
-            <span class="switch"><input type="checkbox" id="ss-p-coach"><span class="switch-slider"></span></span>
-          </label>
-
-          <button type="submit" class="btn btn-primary">Save Piece</button>
-        </form>`,
-      onOpen: (body) => {
-        const prev = body.querySelector('#ss-preview-img');
-        const stEl = body.querySelector('#ss-cutout-status');
-        const colorInp = body.querySelector('#ss-p-color');
-
-        body.querySelector('#ss-f-photo').onchange = (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const r = new FileReader();
-          r.onload = () => {
-            frontPhoto = r.result;
-            prev.src = frontPhoto;
-            prev.classList.remove('hidden');
-            const img = new Image();
-            img.onload = () => {
-              const res = analyzeCroppedRegion(img, { left: 10, top: 10, width: 80, height: 80 });
-              colorHex = res.hex;
-              colorName = res.colorName;
-              colorInp.value = colorHex;
-            };
-            img.src = frontPhoto;
-          };
-          r.readAsDataURL(file);
-        };
-
-        body.querySelector('#ss-b-photo').onchange = (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const r = new FileReader();
-          r.onload = () => {
-            backPhoto = r.result;
-            stEl.textContent = 'Back/detail photo attached.';
-          };
-          r.readAsDataURL(file);
-        };
-
-        body.querySelector('#ss-ai-cutout-btn').onclick = async () => {
-          if (!frontPhoto) {
-            stEl.textContent = 'Upload a Front Photo first.';
-            return;
-          }
-          const cutout = await runOfflineBgRemoval(frontPhoto, stEl);
-          if (cutout) {
-            frontPhoto = cutout;
-            prev.src = cutout;
-            stEl.textContent = 'Background removed cleanly!';
-          }
-        };
-
-        body.querySelector('#ss-add-form').onsubmit = async (e) => {
-          e.preventDefault();
-          const id = U().uid('cloth');
-          let imgKey = '';
-          let backKey = '';
-          if (frontPhoto) {
-            imgKey = `ss_${id}_f`;
-            await M().saveImage(imgKey, frontPhoto);
-          }
-          if (backPhoto) {
-            backKey = `ss_${id}_b`;
-            await M().saveImage(backKey, backPhoto);
-          }
-
-          S().updateState((s) => {
-            s.styleStudio.items = s.styleStudio.items || [];
-            s.styleStudio.items.unshift({
-              id,
-              name: body.querySelector('#ss-p-name').value.trim() || 'Garment',
-              category: body.querySelector('#ss-p-cat').value,
-              fit: body.querySelector('#ss-p-fit').value,
-              price: Math.max(0, Number(body.querySelector('#ss-p-price').value) || 0),
-              colorHex: colorInp.value || colorHex,
-              colorName,
-              coachingPriority: body.querySelector('#ss-p-coach').checked,
-              imgKey,
-              backKey,
-              wears: 0,
-              inLaundry: false,
-              addedAt: Date.now()
-            });
-          });
-          S().addXP(25);
-          U().closeModal();
-          U().showToast('Piece saved to Lookbook!');
-          render();
-        };
-      }
-    });
-  }
-
-  /* -------------------- Weather Guard & Outfits Generator -------------------- */
-  async function refreshWeatherIfOnline() {
-    if (!navigator.onLine) return;
-    const st = S().getState();
-    const coords = st.styleStudio?.weatherCoords || { lat: 20.0, lon: 73.78 };
-    const last = st.styleStudio?.cachedWeather?.fetchedAt || 0;
-    if (Date.now() - last < 3600000) return;
-    try {
-      const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,precipitation`);
-      if (!res.ok) return;
-      const json = await res.json();
-      const temp = Math.round(json?.current?.temperature_2m ?? 26);
-      const rain = Number(json?.current?.precipitation ?? 0) > 0;
-      S().updateState((s) => {
-        s.styleStudio.cachedWeather = { tempC: temp, rain, fetchedAt: Date.now() };
-      }, true);
-    } catch (_) {}
-  }
-
-  function generateOutfitForOccasion(occasion) {
-    const items = (S().getState().styleStudio?.items || []).filter((i) => !i.inLaundry);
-    const tops = items.filter((i) => i.category === 'Shirts' || i.category === 'Hoodies');
-    const bottoms = items.filter((i) => i.category === 'Pants' || i.category === 'Jeans' || i.category === 'Cargos');
-    const shoes = items.filter((i) => i.category === 'Footwear');
-
-    if (!tops.length || !bottoms.length) return null;
-
-    let top = tops[0];
-    if (occasion === 'Coaching') {
-      top = tops.find((t) => t.coachingPriority) || tops[0];
-    } else if (occasion === 'Party') {
-      top = tops.find((t) => /obsidian|black|indigo|beige/i.test(t.colorName || '')) || tops[0];
-    } else if (occasion === 'Gym') {
-      top = tops.find((t) => !t.coachingPriority) || tops[0];
-    } else {
-      top = tops.find((t) => !t.coachingPriority) || tops[Math.floor(Math.random() * tops.length)];
-    }
-
-    const bottom = bottoms[Math.floor(Math.random() * bottoms.length)];
-    const shoe = shoes.length ? shoes[0] : null;
-    const harmony = computeHarmony(top.colorHex, bottom.colorHex);
-    return { occasion, top, bottom, shoe, harmony };
-  }
-
-  /* -------------------- Discover Buy Links Sheet (Strictly On-Demand!) -------------------- */
-  function openBuyLinksModal(itemTitle) {
-    const q = encodeURIComponent(itemTitle);
-    const stores = [
-      { name: 'Myntra', note: 'Curated fit & easy returns', url: `https://www.myntra.com/${encodeURIComponent(itemTitle.toLowerCase().replace(/\s+/g, '-'))}` },
-      { name: 'Ajio', note: 'Streetwear & minimal drops', url: `https://www.ajio.com/search/?text=${q}` },
-      { name: 'Amazon.in', note: 'Fast delivery & reviews', url: `https://www.amazon.in/s?k=${q}` },
-      { name: 'Flipkart', note: 'Budget alternatives', url: `https://www.flipkart.com/search?q=${q}` },
-      { name: 'Meesho', note: 'Value essentials', url: `https://www.meesho.com/search?q=${q}` }
-    ];
-
-    U().openModal({
-      title: 'Shop Options',
-      bodyHtml: `
-        <p class="tiny-note" style="margin:0;">Direct searches for <strong>${esc(itemTitle)}</strong>:</p>
-        <div class="stack-sm">
-          ${stores.map((s) => `
-            <a class="ss-deal-row" href="${s.url}" target="_blank" rel="noopener noreferrer">
-              <div>
-                <strong>${esc(s.name)}</strong>
-                <div class="tiny-note">${esc(s.note)}</div>
-              </div>
-              <span style="color:var(--accent-primary);font-weight:800;">Open ↗</span>
-            </a>`).join('')}
-        </div>`
-    });
-  }
-
-  /* -------------------- Main Render -------------------- */
+  /* -------------------- Render -------------------- */
   async function render() {
-    const root = document.getElementById('view-styleStudio');
-    if (!root) return;
-
-    const unlocked = isUnlocked();
-    if (!unlocked && activeTab === 'outfits') activeTab = 'lookbook';
-
-    const st = S().getState();
-    const prof = st.styleStudio?.profile || { undertone: 'Warm', depth: 'Wheatish', build: 'Athletic', fit: 'Relaxed', vibe: 'Smart Casual' };
-    const items = st.styleStudio?.items || [];
-    const weather = st.styleStudio?.cachedWeather || null;
+    const root = document.getElementById('view-styleStudio'); if (!root) return;
+    const st = S().getState(); const prof = st.styleStudio?.profile || { undertone: 'Warm', depth: 'Wheatish', build: 'Athletic', fit: 'Relaxed', vibe: 'Smart Casual' };
+    const items = st.styleStudio?.items || []; const unlocked = isUnlocked();
 
     root.innerHTML = `
       <div class="section-header">
-        <div class="section-title-row">
-          <h2 class="section-title">Style Studio</h2>
-          <div class="section-theme-stripe"></div>
-        </div>
-        <div class="stylestudio-actions">
-          <button type="button" class="btn btn-ghost btn-sm" id="ss-fit-focus-btn">${FF.Icons.camera} Fit Focus</button>
-          <button type="button" class="btn btn-primary btn-sm" id="ss-add-btn">+ Add Piece</button>
-        </div>
+        <div class="section-title-row"><h2 class="section-title">Style Studio</h2><div class="section-theme-stripe"></div></div>
+        <div style="display:flex;gap:0.38rem;"><button type="button" class="btn btn-ghost btn-sm" id="ss-fit-btn">Fit Focus</button><button type="button" class="btn btn-primary btn-sm" id="ss-add-btn">+ Piece</button></div>
       </div>
 
-      <!-- Personal Style Profile Card -->
-      <div class="glass-card card-pad flex-between" style="margin-bottom:0.85rem;flex-wrap:wrap;">
-        <div style="min-width:180px;flex:1;">
-          <div class="badge-pill">STYLE PROFILE</div>
-          <div style="font-weight:700;font-size:0.95rem;margin-top:0.35rem;">${esc(prof.undertone)} • ${esc(prof.depth)} • ${esc(prof.build)}</div>
-          <div class="tiny-note">Fit: ${esc(prof.fit)} • Vibe: ${esc(prof.vibe)}${weather ? ` • ${weather.tempC}°C${weather.rain ? ' (Rain)' : ''}` : ''}</div>
-        </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="ss-edit-prof">Edit Profile</button>
+      <div class="glass-card card-pad flex-between" style="margin-bottom:0.78rem;flex-wrap:wrap;">
+        <div><span class="badge-pill">PROFILE</span><div style="font-weight:700;font-size:0.9rem;margin-top:0.25rem;">${esc(prof.undertone)} • ${esc(prof.build)} • ${esc(prof.fit)}</div><div class="tiny-note">${esc(prof.vibe)} • ${items.length} pieces</div></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="ss-prof-btn">Edit</button>
       </div>
 
-      <!-- Tabs (Outfits strictly omitted when locked) -->
       <div class="segmented-pill-row">
-        <button type="button" class="segmented-pill-item ${activeTab === 'lookbook' ? 'active' : ''}" data-ss-tab="lookbook">${unlocked ? 'Lookbook' : 'Inventory'}</button>
-        ${unlocked ? `<button type="button" class="segmented-pill-item ${activeTab === 'outfits' ? 'active' : ''}" data-ss-tab="outfits">Outfits</button>` : ''}
-        <button type="button" class="segmented-pill-item ${activeTab === 'discover' ? 'active' : ''}" data-ss-tab="discover">Discover &amp; Buy</button>
+        <button type="button" class="segmented-pill-item ${activeTab === 'haircuts' ? 'active' : ''}" data-st-tab="haircuts">AI Haircuts</button>
+        <button type="button" class="segmented-pill-item ${activeTab === 'chat' ? 'active' : ''}" data-st-tab="chat">Stylist Chat</button>
+        <button type="button" class="segmented-pill-item ${activeTab === 'canvas' ? 'active' : ''}" data-st-tab="canvas">Lookbook Canvas</button>
+        <button type="button" class="segmented-pill-item ${activeTab === 'capsule' ? 'active' : ''}" data-st-tab="capsule">My Capsule</button>
       </div>
 
-      <div id="ss-tab-content"></div>`;
+      <div id="ss-body"></div>`;
 
-    root.querySelector('#ss-edit-prof').onclick = openStyleProfileModal;
-    root.querySelector('#ss-fit-focus-btn').onclick = openFitPhotoFocusModal;
+    root.querySelector('#ss-fit-btn').onclick = openFitPhotoFocusModal;
     root.querySelector('#ss-add-btn').onclick = () => openAddPieceModal();
-    root.querySelectorAll('[data-ss-tab]').forEach((b) => {
-      b.onclick = () => {
-        activeTab = b.dataset.ssTab;
-        render();
-      };
-    });
+    root.querySelector('#ss-prof-btn').onclick = openStyleProfileModal;
+    root.querySelectorAll('[data-st-tab]').forEach((b) => { b.onclick = () => { activeTab = b.dataset.stTab; render(); }; });
 
-    const content = root.querySelector('#ss-tab-content');
+    const body = root.querySelector('#ss-body');
 
-    if (activeTab === 'lookbook') {
-      const filtered = activeCategory === 'All' ? items : items.filter((i) => i.category === activeCategory);
+    if (activeTab === 'haircuts') {
+      const cur = HAIR_PRESETS.find((h) => h.id === selectedHairId) || HAIR_PRESETS[0];
+      body.innerHTML = `
+        <div class="glass-card card-pad stack-sm">
+          <div class="flex-between"><span class="badge-pill">SIMULATED PREVIEW</span><span class="tiny-note">${esc(cur.match)} match</span></div>
+          <div class="ss-hair-stage"><canvas id="ss-hair-cvs"></canvas></div>
+          <div class="flex-between" style="gap:0.5rem;">
+            <label class="btn btn-ghost btn-sm" style="cursor:pointer;flex:1;" for="ss-selfie-inp">Upload Selfie<input id="ss-selfie-inp" type="file" accept="image/*" class="hidden"></label>
+            <input id="ss-hair-tone" type="color" value="${hairToneHex}" style="width:42px;height:32px;border:none;background:transparent;cursor:pointer;">
+          </div>
+          <div class="stack-sm"><div class="flex-between"><span class="tiny-note">Before / After Split</span><span class="tiny-note tabular-nums">${hairSplitPct}%</span></div><input type="range" id="ss-hair-split" min="15" max="85" value="${hairSplitPct}" style="width:100%;accent-color:var(--accent-primary);"></div>
+          <div class="grid-2">${HAIR_PRESETS.map((h) => `<button type="button" class="palette-swatch-card ${selectedHairId === h.id ? 'active' : ''}" data-hair-id="${h.id}"><strong>${esc(h.label)}</strong><span class="tiny-note">${esc(h.match)}</span></button>`).join('')}</div>
+          <div class="tiny-note">${esc(cur.note)} • Local Canvas approximation (not a guaranteed salon result).</div>
+        </div>`;
+      renderHairPreviewCanvas(body.querySelector('#ss-hair-cvs'));
+      body.querySelector('#ss-selfie-inp').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { hairSelfieData = r.result; render(); }; r.readAsDataURL(f); };
+      body.querySelector('#ss-hair-tone').oninput = (e) => { hairToneHex = e.target.value; renderHairPreviewCanvas(body.querySelector('#ss-hair-cvs')); };
+      body.querySelector('#ss-hair-split').oninput = (e) => { hairSplitPct = Number(e.target.value); renderHairPreviewCanvas(body.querySelector('#ss-hair-cvs')); };
+      body.querySelectorAll('[data-hair-id]').forEach((b) => { b.onclick = () => { selectedHairId = b.dataset.hairId; render(); }; });
+      return;
+    }
 
-      content.innerHTML = `
-        <div class="chip-group" style="margin-bottom:0.85rem;">
-          ${['All', ...CATEGORIES].map((cat) => `<button type="button" class="chip-btn ${activeCategory === cat ? 'active' : ''}" data-ss-cat="${cat}">${cat}</button>`).join('')}
+    if (activeTab === 'chat') {
+      const rep = buildWardrobeReport();
+      body.innerHTML = `
+        <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
+          <div class="flex-between"><span class="badge-pill">GAP &amp; BUDGET RADAR</span><span class="tiny-note tabular-nums">Cap ₹${monthlyBudget}</span></div>
+          <div class="tiny-note">Gaps: ${rep.gaps.length ? esc(rep.gaps.join(', ')) : 'Balanced'} • Dark tops: ${rep.darkTops} • Unworn: ${rep.unworn.length}</div>
+          <div class="chip-group">
+            <button type="button" class="chip-btn" data-sp-q="I want to buy a shirt">Buy a shirt</button>
+            <button type="button" class="chip-btn" data-sp-q="Best pants for my fit">Pants for fit</button>
+            <button type="button" class="chip-btn" data-sp-q="Give me links for the picks">Give me links</button>
+          </div>
         </div>
-        ${!unlocked ? `
-          <!-- Clean Text Inventory Mode -->
-          <div class="glass-card card-pad stack-sm">
-            <div class="flex-between">
-              <strong style="font-size:0.9rem;">Wardrobe Inventory (${filtered.length})</strong>
-              <span class="tiny-note">${items.filter((i) => i.inLaundry).length} in laundry</span>
-            </div>
-            ${filtered.length ? filtered.map((it) => {
-              const cpw = it.price ? Math.round(it.price / Math.max(1, it.wears || 1)) : 0;
-              return `
-                <div class="glass-subcard flex-between" style="padding:0.6rem 0.75rem;">
-                  <div style="min-width:0;flex:1;">
-                    <div style="font-weight:700;font-size:0.86rem;">
-                      <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${it.colorHex || '#888'};margin-right:5px;"></span>
-                      ${esc(it.name)}
+        <div class="glass-card card-pad stack-sm">
+          <div class="ss-chat-log">
+            ${chatMessages.map((m) => `
+              <div class="ss-msg ${m.role}">
+                <div>${esc(m.text)}</div>
+                ${m.cards?.length ? `<div class="ss-option-grid">${m.cards.map((c) => `
+                  <div class="ss-opt-card">
+                    <div class="ss-opt-img" style="display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,${c.color},${c.accent});color:#FFF;">${FF.Icons.hanger}</div>
+                    <div class="ss-opt-meta">
+                      <strong style="font-size:0.76rem;">${esc(c.title)}</strong>
+                      <span class="tiny-note">${esc(c.priceEst)}</span>
+                      <span class="tiny-note">${esc(c.note)}</span>
+                      ${m.showLinks ? `<button type="button" class="btn btn-primary btn-sm" data-buy-links="${esc(c.title)}">Links ↗</button>` : ''}
                     </div>
-                    <div class="tiny-note">${esc(it.category)} • ${esc(it.fit)}${it.coachingPriority ? ' • Coaching Priority' : ''} • ${it.wears || 0} wears${cpw ? ` (₹${cpw}/w)` : ''}</div>
-                  </div>
-                  <div style="display:flex;gap:0.3rem;">
-                    <button type="button" class="btn btn-ghost btn-sm" data-ss-wear="${esc(it.id)}">+1</button>
-                    <button type="button" class="btn ${it.inLaundry ? 'btn-danger' : 'btn-sage'} btn-sm" data-ss-laund="${esc(it.id)}">${it.inLaundry ? 'Wash' : 'Clean'}</button>
-                  </div>
-                </div>`;
-            }).join('') : '<p class="tiny-note">No items cataloged yet. Tap "+ Add Piece" or "Fit Focus".</p>'}
-          </div>` : `
-          <!-- Full Visual Lookbook Grid -->
-          <div class="ss-lookbook-grid">
-            ${filtered.length ? filtered.map((it) => {
-              const cpw = it.price ? Math.round(it.price / Math.max(1, it.wears || 1)) : 0;
-              return `
-                <article class="glass-card" style="padding:0.65rem;">
-                  <div class="ss-card-media" data-ss-img-slot="${esc(it.imgKey || '')}" style="background:${it.colorHex || 'rgba(255,255,255,0.05)'}22;">
-                    ${it.coachingPriority ? '<span class="ss-coaching-badge">COACHING</span>' : ''}
-                    ${it.photo ? `<img src="${it.photo}" alt="${esc(it.name)}">` : `<span style="color:var(--accent-primary);">${FF.Icons.hanger}</span>`}
-                  </div>
-                  <div class="stack-sm" style="margin-top:0.55rem;gap:0.3rem;">
-                    <strong style="font-size:0.86rem;line-height:1.2;">${esc(it.name)}</strong>
-                    <div class="tiny-note">${esc(it.fit)} • ${it.wears || 0} wears${cpw ? ` • ₹${cpw}/w` : ''}</div>
-                    <div style="display:flex;gap:0.3rem;flex-wrap:wrap;">
-                      <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-ss-wear="${esc(it.id)}">+1 Wear</button>
-                      <button type="button" class="btn ${it.inLaundry ? 'btn-danger' : 'btn-sage'} btn-sm" data-ss-laund="${esc(it.id)}">${it.inLaundry ? 'Wash' : 'Clean'}</button>
-                      <button type="button" class="icon-btn" style="min-width:30px;height:30px;" data-ss-del="${esc(it.id)}" aria-label="Delete">${FF.Icons.close}</button>
-                    </div>
-                  </div>
-                </article>`;
-            }).join('') : `<div class="glass-card card-pad" style="grid-column:1/-1;text-align:center;"><p class="tiny-note">No ${esc(activeCategory)} pieces yet.</p></div>`}
-          </div>`}`;
+                  </div>`).join('')}</div>` : ''}
+              </div>`).join('')}
+          </div>
+          <form id="ss-chat-form" style="display:flex;gap:0.45rem;">
+            <input id="ss-chat-inp" class="input-field" placeholder="Ask what to buy, or ask for links..." required>
+            <button type="submit" class="btn btn-primary btn-sm">Send</button>
+          </form>
+        </div>`;
+      body.querySelectorAll('[data-sp-q]').forEach((b) => { b.onclick = () => handleStylistPrompt(b.dataset.spQ); });
+      body.querySelectorAll('[data-buy-links]').forEach((b) => { b.onclick = () => openBuyLinksModal(b.dataset.buyLinks); });
+      body.querySelector('#ss-chat-form').onsubmit = (e) => { e.preventDefault(); handleStylistPrompt(body.querySelector('#ss-chat-inp').value); };
+      return;
+    }
 
-      content.querySelectorAll('[data-ss-cat]').forEach((b) => {
-        b.onclick = () => { activeCategory = b.dataset.ssCat; render(); };
-      });
-      content.querySelectorAll('[data-ss-wear]').forEach((b) => {
-        b.onclick = () => {
-          S().updateState((s) => {
-            const hit = s.styleStudio.items.find((x) => x.id === b.dataset.ssWear);
-            if (hit) hit.wears = Number(hit.wears || 0) + 1;
-          });
-          U()?.haptic?.(8);
-          render();
-        };
-      });
-      content.querySelectorAll('[data-ss-laund]').forEach((b) => {
-        b.onclick = () => {
-          S().updateState((s) => {
-            const hit = s.styleStudio.items.find((x) => x.id === b.dataset.ssLaund);
-            if (hit) hit.inLaundry = !hit.inLaundry;
-          });
-          render();
-        };
-      });
-      content.querySelectorAll('[data-ss-del]').forEach((b) => {
-        b.onclick = async () => {
-          const hit = items.find((x) => x.id === b.dataset.ssDel);
-          if (hit?.imgKey) await M().deleteImage(hit.imgKey);
-          if (hit?.backKey) await M().deleteImage(hit.backKey);
-          S().updateState((s) => { s.styleStudio.items = s.styleStudio.items.filter((x) => x.id !== b.dataset.ssDel); });
-          render();
-        };
-      });
+    if (activeTab === 'canvas') {
+      const filtered = activeCategory === 'All' ? items : items.filter((i) => i.category === activeCategory);
+      const collagePieces = items.slice(0, 3);
+      const photos = {};
+      for (const p of collagePieces) { if (p.imgKey) photos[p.id] = await M().getImage(p.imgKey); }
 
+      body.innerHTML = `
+        <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
+          <div class="flex-between"><span class="badge-pill">COLLAGE BOARD</span><span class="tiny-note">Drag pieces</span></div>
+          <div class="ss-collage-board" id="ss-collage-board">
+            ${collagePieces.map((p, idx) => photos[p.id] ? `<img class="ss-collage-piece" src="${photos[p.id]}" alt="" style="left:${18 + idx * 96}px;top:${28 + (idx % 2) * 86}px;">` : '').join('')}
+          </div>
+        </div>
+        <div class="chip-group" style="margin-bottom:0.65rem;">${['All', ...CATEGORIES].map((c) => `<button type="button" class="chip-btn ${activeCategory === c ? 'active' : ''}" data-ss-cat="${c}">${c}</button>`).join('')}</div>
+        <div class="ss-lookbook-grid">
+          ${filtered.map((it) => {
+            const cpw = it.price ? Math.round(it.price / Math.max(1, it.wears || 1)) : 0;
+            return `<article class="glass-card" style="padding:0.62rem;">
+              <div class="ss-card-media" data-ss-slot="${esc(it.imgKey || '')}">${unlocked ? FF.Icons.hanger : `<span class="tiny-note" style="padding:0.5rem;text-align:center;">${esc(it.colorName || '')}</span>`}</div>
+              <div class="stack-sm" style="margin-top:0.48rem;gap:0.25rem;">
+                <strong style="font-size:0.84rem;">${esc(it.name)}</strong>
+                <div class="tiny-note">${esc(it.fit)} • ${it.wears || 0}w${cpw ? ` • ₹${cpw}/w` : ''}</div>
+                <div style="display:flex;gap:0.3rem;">
+                  <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-ss-wear="${esc(it.id)}">+1w</button>
+                  <button type="button" class="btn ${it.inLaundry ? 'btn-danger' : 'btn-sage'} btn-sm" data-ss-laund="${esc(it.id)}">${it.inLaundry ? 'Wash' : 'Clean'}</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-ss-match="${esc(it.id)}">Pair</button>
+                </div>
+              </div>
+            </article>`;
+          }).join('') || '<div class="glass-card card-pad" style="grid-column:1/-1;text-align:center;"><p class="tiny-note">No pieces in this category.</p></div>'}
+        </div>`;
+
+      // Pointer drag on collage
+      body.querySelectorAll('.ss-collage-piece').forEach((el) => {
+        let drag = false, ox = 0, oy = 0;
+        el.onpointerdown = (e) => { drag = true; ox = e.clientX - el.offsetLeft; oy = e.clientY - el.offsetTop; el.setPointerCapture?.(e.pointerId); };
+        el.onpointermove = (e) => { if (!drag) return; el.style.left = `${Math.max(0, e.clientX - ox)}px`; el.style.top = `${Math.max(0, e.clientY - oy)}px`; };
+        el.onpointerup = () => { drag = false; };
+      });
+      body.querySelectorAll('[data-ss-cat]').forEach((b) => { b.onclick = () => { activeCategory = b.dataset.ssCat; render(); }; });
+      body.querySelectorAll('[data-ss-wear]').forEach((b) => { b.onclick = () => { S().updateState((x) => { const h = x.styleStudio.items.find((k) => k.id === b.dataset.ssWear); if (h) h.wears = (h.wears || 0) + 1; }); render(); }; });
+      body.querySelectorAll('[data-ss-laund]').forEach((b) => { b.onclick = () => { S().updateState((x) => { const h = x.styleStudio.items.find((k) => k.id === b.dataset.ssLaund); if (h) h.inLaundry = !h.inLaundry; }); render(); }; });
+      body.querySelectorAll('[data-ss-match]').forEach((b) => {
+        b.onclick = () => {
+          const base = items.find((x) => x.id === b.dataset.ssMatch); if (!base) return;
+          const others = items.filter((x) => x.id !== base.id && !x.inLaundry).map((o) => ({ o, score: computeHarmony(base.colorHex, o.colorHex) })).sort((a, b2) => b2.score - a.score).slice(0, 3);
+          U().openModal({ title: `Pair With ${base.name}`, bodyHtml: `<div class="stack-sm">${others.length ? others.map(({ o, score }) => `<div class="glass-subcard flex-between"><strong>${esc(o.name)}</strong><span class="badge-pill badge-sage">${score}% match</span></div>`).join('') : '<p class="tiny-note">Add more clean pieces to match.</p>'}</div>` });
+        };
+      });
       if (unlocked) {
-        content.querySelectorAll('[data-ss-img-slot]').forEach(async (slot) => {
-          const key = slot.dataset.ssImgSlot;
-          if (!key) return;
-          const data = await M().getImage(key);
-          if (data) {
-            const badge = slot.querySelector('.ss-coaching-badge')?.outerHTML || '';
-            slot.innerHTML = `${badge}<img src="${data}" alt="">`;
-          }
+        body.querySelectorAll('[data-ss-slot]').forEach(async (slot) => {
+          if (!slot.dataset.ssSlot) return;
+          const d = await M().getImage(slot.dataset.ssSlot);
+          if (d) slot.innerHTML = `<img src="${d}" alt="">`;
         });
       }
       return;
     }
 
-    if (activeTab === 'outfits' && unlocked) {
-      refreshWeatherIfOnline();
-      content.innerHTML = `
-        <div class="glass-card card-pad stack-sm">
-          <div class="flex-between">
-            <strong>Occasion Outfit Generator</strong>
-            ${weather ? `<span class="badge-pill">${weather.tempC}°C${weather.rain ? ' • Rain' : ''}</span>` : ''}
-          </div>
-          <div class="chip-group">
-            ${OCCASIONS.map((occ) => `<button type="button" class="chip-btn" data-ss-occ="${occ}">${occ}</button>`).join('')}
-          </div>
-          <div id="ss-outfit-out" class="stack-sm">
-            <p class="tiny-note">Select an occasion to build a harmony-checked outfit (honors Coaching T-Shirt priority &amp; skips laundry).</p>
-          </div>
-        </div>`;
-
-      content.querySelectorAll('[data-ss-occ]').forEach((btn) => {
-        btn.onclick = () => {
-          const occ = btn.dataset.ssOcc;
-          const pick = generateOutfitForOccasion(occ);
-          const out = content.querySelector('#ss-outfit-out');
-          if (!pick) {
-            out.innerHTML = '<div class="glass-subcard tiny-note">Add at least 1 clean Shirt/Top and 1 clean Bottom to generate outfits.</div>';
-            return;
-          }
-          const rainTip = weather?.rain && pick.shoe ? 'Rain Guard: consider dark water-resistant footwear.' : '';
-          out.innerHTML = `
-            <div class="glass-subcard stack-sm">
-              <div class="flex-between">
-                <strong>${esc(occ)} Pairing</strong>
-                <span class="badge-pill badge-sage">Harmony ${pick.harmony}%</span>
-              </div>
-              <div class="tiny-note">Top: <strong>${esc(pick.top.name)}</strong>${pick.top.coachingPriority ? ' ★' : ''}</div>
-              <div class="tiny-note">Bottom: <strong>${esc(pick.bottom.name)}</strong></div>
-              ${pick.shoe ? `<div class="tiny-note">Footwear: <strong>${esc(pick.shoe.name)}</strong></div>` : ''}
-              ${rainTip ? `<div class="tiny-note" style="color:var(--accent-primary);">☔ ${esc(rainTip)}</div>` : ''}
-            </div>`;
-          T()?.playThemeSfx?.('check');
-        };
-      });
-      return;
-    }
-
-    // Discover & Buy Tab (Photo-first cards; NO buy links shown by default!)
-    const tags = ['All', 'Smart Casual', 'Oversized', 'Pants & Cargos', 'Gym', 'Footwear'];
-    const scored = DISCOVER_CATALOG.filter((d) => activeDiscoverTag === 'All' || d.tag === activeDiscoverTag)
-      .map((d) => ({
-        ...d,
-        match: (d.undertones.includes(prof.undertone) ? 1 : 0) + (d.fits.includes(prof.fit) ? 1 : 0)
-      }))
-      .sort((a, b) => b.match - a.match);
-
-    content.innerHTML = `
-      <div class="chip-group" style="margin-bottom:0.85rem;">
-        ${tags.map((tg) => `<button type="button" class="chip-btn ${activeDiscoverTag === tg ? 'active' : ''}" data-dc-tag="${tg}">${tg}</button>`).join('')}
+    // My Capsule Tab (#9 + Fit Check History)
+    const checks = st.styleStudio?.fitChecks || [];
+    body.innerHTML = `
+      <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
+        <div class="flex-between"><span class="badge-pill">CAPSULE PLANNER</span><span class="tiny-note">3-Day Pack</span></div>
+        <div class="chip-group">${OCCASIONS.map((o) => `<button type="button" class="chip-btn" data-cap-o="${o}">${o}</button>`).join('')}</div>
+        <div id="ss-cap-out" class="tiny-note">Tap an occasion to build a minimal capsule list.</div>
       </div>
-      <div class="ss-discover-grid">
-        ${scored.map((item) => `
-          <article class="glass-card" style="padding:0.65rem;">
-            <div class="ss-card-media" style="aspect-ratio:4/5;background:linear-gradient(155deg,${item.color} 0%,${item.accent} 100%);border:1px solid rgba(255,255,255,0.14);flex-direction:column;padding:0.75rem;text-align:center;color:${item.color === '#F4F4F5' || item.color === '#E8E2D6' || item.color === '#C4B39A' ? '#111827' : '#F8FAFC'};">
-              <span style="font-family:var(--font-mono);font-size:0.58rem;font-weight:800;letter-spacing:0.12em;opacity:0.75;">${esc(item.cat.toUpperCase())}</span>
-              <div style="margin:0.45rem 0;">${FF.Icons.hanger}</div>
-              <strong style="font-size:0.78rem;line-height:1.25;">${esc(item.priceEst)}</strong>
-            </div>
-            <div class="stack-sm" style="margin-top:0.55rem;gap:0.32rem;">
-              <strong style="font-size:0.82rem;line-height:1.25;">${esc(item.title)}</strong>
-              <div class="tiny-note" style="font-size:0.68rem;">${esc(item.note)}</div>
-              <button type="button" class="btn btn-primary btn-sm" data-dc-buy="${esc(item.title)}">Get Buy Links ↗</button>
-            </div>
-          </article>`).join('')}
+      <div class="glass-card card-pad stack-sm">
+        <div class="badge-pill">FIT CHECK LOG (${checks.length})</div>
+        ${checks.slice(0, 6).map((c) => `<div class="glass-subcard flex-between"><strong>${esc(c.label)}</strong><span class="tiny-note">${esc(c.colorName)} • ${esc(c.score)}/10</span></div>`).join('') || '<div class="tiny-note">No fit checks logged yet.</div>'}
       </div>`;
-
-    content.querySelectorAll('[data-dc-tag]').forEach((b) => {
-      b.onclick = () => { activeDiscoverTag = b.dataset.dcTag; render(); };
-    });
-    content.querySelectorAll('[data-dc-buy]').forEach((b) => {
-      b.onclick = () => openBuyLinksModal(b.dataset.dcBuy);
+    body.querySelectorAll('[data-cap-o]').forEach((b) => {
+      b.onclick = () => {
+        const clean = items.filter((i) => !i.inLaundry);
+        const top = clean.find((i) => b.dataset.capO === 'Coaching' ? i.coachingPriority : i.category === 'Shirts') || clean[0];
+        const bot = clean.find((i) => ['Pants', 'Jeans', 'Cargos'].includes(i.category));
+        body.querySelector('#ss-cap-out').innerHTML = top && bot ? `Pack: <strong>${esc(top.name)}</strong> + <strong>${esc(bot.name)}</strong> (${clean.length} clean items ready).` : 'Add clean tops and bottoms to build a capsule.';
+      };
     });
   }
 
-  FF.StyleStudio = {
-    render,
-    openFitPhotoFocusModal,
-    openAddPieceModal,
-    openStyleProfileModal
-  };
+  FF.StyleStudio = { render, openFitPhotoFocusModal, openAddPieceModal, openStyleProfileModal };
 })();
