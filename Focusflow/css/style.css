@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NEXORA V10.14 — 3D HARDWARE SPRITE ENGINE, 60FPS EDIT MODE & GLASS PICKERS
+   NEXORA V10.15 — SELF-CONTAINED 3D HARDWARE SVG ICONS, 60FPS EDIT & PICKERS
    ========================================================================== */
 
 :root {
@@ -130,52 +130,16 @@ body.theme-light {
 [data-ui="coastal-glass"] { --cream: #EDF7F6; --accent-primary: #0F766E; --accent-secondary: #0D9488; --accent-tertiary: #2DD4BF; --primary-rgb: 15,118,110; --secondary-rgb: 13,148,136; }
 [data-ui="neo-brutalism"] { --cream: #F7EBE8; --accent-primary: #C43B5A; --accent-secondary: #1A7F8B; --accent-tertiary: #C98E1D; --primary-rgb: 196,59,90; --secondary-rgb: 26,127,139; }
 
-/* ==========================================================================
-   3D HARDWARE SPRITE ENGINE (Auto-Crops 5 Aligned 3x3 Sheets + SVG Fallback)
-   ========================================================================== */
-.nx-ico-tile {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  border-radius: 24%;
-  overflow: hidden;
-}
-.nx-ico-tile .nx-ico-fb {
-  width: 19px;
-  height: 19px;
+/* Self-Contained 3D Hardware SVG Icons */
+.nx-hw-svg {
   display: block;
-  transition: opacity 0.18s ease;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.52));
 }
-.nx-ico-tile.nx-crest-tile .nx-ico-fb {
-  width: 100%;
-  height: 100%;
+.nx-micro-svg {
+  display: block;
+  flex-shrink: 0;
 }
-.nx-ico-tile .nx-ico-img {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-repeat: no-repeat;
-  background-size: 386% 386%;
-  background-position: var(--nx-bx, 50%) var(--nx-by, 50%);
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  pointer-events: none;
-}
-
-html[data-nx-sheet-w1="1"] .nx-s-w1 .nx-ico-img { background-image: url('../assets/icons/worlds-1.png'); opacity: 1; }
-html[data-nx-sheet-w1="1"] .nx-s-w1 .nx-ico-fb { opacity: 0; }
-html[data-nx-sheet-w2="1"] .nx-s-w2 .nx-ico-img { background-image: url('../assets/icons/worlds-2.png'); opacity: 1; }
-html[data-nx-sheet-w2="1"] .nx-s-w2 .nx-ico-fb { opacity: 0; }
-html[data-nx-sheet-w3="1"] .nx-s-w3 .nx-ico-img { background-image: url('../assets/icons/worlds-3.png'); opacity: 1; }
-html[data-nx-sheet-w3="1"] .nx-s-w3 .nx-ico-fb { opacity: 0; }
-html[data-nx-sheet-ui1="1"] .nx-s-ui1 .nx-ico-img { background-image: url('../assets/icons/ui-1.png'); opacity: 1; }
-html[data-nx-sheet-ui1="1"] .nx-s-ui1 .nx-ico-fb { opacity: 0; }
-html[data-nx-sheet-ui2="1"] .nx-s-ui2 .nx-ico-img { background-image: url('../assets/icons/ui-2.png'); opacity: 1; }
-html[data-nx-sheet-ui2="1"] .nx-s-ui2 .nx-ico-fb { opacity: 0; }
 
 /* Ambient Engine */
 .ambient-lighting-engine { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--cream); }
@@ -238,8 +202,8 @@ html[data-nx-sheet-ui2="1"] .nx-s-ui2 .nx-ico-fb { opacity: 0; }
 .brand-wordmark { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.14em; font-size: 1rem; color: var(--accent-primary); }
 .nav-live-telemetry { margin-bottom: 0.75rem; font-size: 0.72rem; color: var(--taupe); }
 .desktop-nav-links { display: flex; flex-direction: column; gap: 0.24rem; }
-.nav-item-btn { display: flex; align-items: center; gap: 0.68rem; width: 100%; padding: 0.62rem 0.8rem; border: 1px solid transparent; background: transparent; border-radius: var(--radius-sm); color: var(--ink-soft); font-size: 0.86rem; font-weight: 600; cursor: pointer; text-align: left; }
-.nav-item-btn .nx-ico-tile { width: 24px; height: 24px; }
+.nav-item-btn { display: flex; align-items: center; gap: 0.68rem; width: 100%; padding: 0.58rem 0.78rem; border: 1px solid transparent; background: transparent; border-radius: var(--radius-sm); color: var(--ink-soft); font-size: 0.86rem; font-weight: 600; cursor: pointer; text-align: left; }
+.nav-item-btn .nx-hw-svg { width: 26px; height: 26px; }
 .nav-item-btn.active { background: rgba(var(--primary-rgb), 0.14); border-color: rgba(var(--primary-rgb), 0.34); color: var(--accent-primary); }
 
 .main-column { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: calc(var(--safe-top) + 0.65rem) 0.95rem calc(var(--safe-bottom) + 104px); max-width: 1040px; margin: 0 auto; width: 100%; }
@@ -256,8 +220,8 @@ html[data-nx-sheet-ui2="1"] .nx-s-ui2 .nx-ico-fb { opacity: 0; }
 .header-greeting { font-family: var(--font-display); font-size: 1.18rem; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .header-inline-nav { display: none; gap: 0.28rem; }
 .header-actions { display: flex; align-items: center; gap: 0.42rem; flex-shrink: 0; }
-.header-actions .icon-btn { width: 34px; height: 34px; border-radius: 10px; }
-.header-actions .icon-btn .nx-ico-tile { width: 32px; height: 32px; }
+.header-actions .icon-btn { width: 34px; height: 34px; border-radius: 10px; background: transparent; border: none; }
+.header-actions .icon-btn .nx-hw-svg { width: 34px; height: 34px; }
 
 .dashboard-view { display: none; }
 .dashboard-view.active { display: block; animation: nxViewIn 0.22s var(--spring-easing) forwards; }
@@ -265,10 +229,10 @@ html[data-nx-sheet-ui2="1"] .nx-s-ui2 .nx-ico-fb { opacity: 0; }
 
 .mobile-nav { position: fixed; left: 12px; right: 12px; bottom: calc(var(--safe-bottom) + 10px); z-index: 90; padding: 0.3rem 0.4rem; border-radius: 26px; }
 .mobile-nav-buttons { display: flex; align-items: center; justify-content: space-around; width: 100%; min-height: 54px; }
-.mobile-nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.18rem; border: none; background: transparent; color: var(--ink-muted); font-size: 0.6rem; font-weight: 700; padding: 0.28rem 0.45rem; border-radius: 14px; cursor: pointer; min-width: 52px; }
-.mobile-nav-btn .nx-ico-tile { width: 25px; height: 25px; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.45)); }
+.mobile-nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.18rem; border: none; background: transparent; color: var(--ink-muted); font-size: 0.6rem; font-weight: 700; padding: 0.26rem 0.44rem; border-radius: 14px; cursor: pointer; min-width: 52px; }
+.mobile-nav-btn .nx-hw-svg { width: 26px; height: 26px; opacity: 0.84; transition: transform 0.18s ease, opacity 0.18s ease; }
 .mobile-nav-btn.active { color: var(--accent-primary); background: rgba(var(--primary-rgb), 0.14); }
-.mobile-nav-btn.active .nx-ico-tile { box-shadow: 0 0 0 1px rgba(var(--primary-rgb), 0.55); }
+.mobile-nav-btn.active .nx-hw-svg { opacity: 1; transform: scale(1.06); }
 .center-orb-btn { transform: translateY(-16px); padding: 0; min-width: 58px; background: transparent !important; }
 .center-orb-ring { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(145deg, var(--accent-primary), var(--accent-secondary)); color: #090A0D; border: 2px solid rgba(255,255,255,0.36); box-shadow: 0 8px 22px rgba(var(--primary-rgb), 0.36); }
 .center-orb-ring svg { width: 22px; height: 22px; stroke: #090A0D; fill: none; stroke-width: 2; }
@@ -303,10 +267,11 @@ html[data-nx-sheet-ui2="1"] .nx-s-ui2 .nx-ico-fb { opacity: 0; }
 .btn-sage { background: rgba(var(--secondary-rgb), 0.18); color: var(--accent-tertiary); border-color: rgba(var(--secondary-rgb), 0.4); }
 .btn-ghost { background: var(--surface-sub); color: var(--ink); border-color: var(--glass-border); }
 .btn-danger { background: rgba(217, 75, 75, 0.16); color: #F5A3A3; border-color: rgba(217, 75, 75, 0.42); }
+.btn .nx-hw-svg { width: 20px; height: 20px; }
 
 .icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; width: 34px; height: 34px; padding: 0; line-height: 0; border-radius: 50%; background: var(--surface-sub); border: 1px solid var(--glass-border); color: var(--ink); cursor: pointer; flex-shrink: 0; }
-.icon-btn svg { width: 16px; height: 16px; display: block; stroke: currentColor; }
-.icon-btn .nx-ico-tile { width: 26px; height: 26px; }
+.icon-btn .nx-micro-svg { width: 16px; height: 16px; }
+.icon-btn .nx-hw-svg { width: 28px; height: 28px; }
 
 .input-field { width: 100%; min-height: 40px; padding: 0.52rem 0.78rem; border-radius: var(--radius-sm); border: 1px solid var(--glass-border); background: rgba(0,0,0,0.34); color: var(--ink); font-size: 0.86rem; outline: none; }
 body.theme-light .input-field { background: rgba(255,255,255,0.75); }
@@ -351,7 +316,7 @@ textarea.input-field { min-height: 70px; resize: vertical; }
 .nx-rank-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary)); }
 
 .nx-symbol-chip { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 9px; background: transparent; flex-shrink: 0; }
-.nx-symbol-chip .nx-ico-tile { width: 28px; height: 28px; }
+.nx-symbol-chip .nx-hw-svg { width: 28px; height: 28px; }
 
 /* Frosted Glass Select, Date & Time Pickers */
 #ff-glass-picker-backdrop { z-index: 999999 !important; }
@@ -659,9 +624,9 @@ body.home-edit-active .nx-widget-body { opacity: 0.72; pointer-events: none; use
 .settings-group-card { padding: 0.2rem; display: flex; flex-direction: column; }
 .settings-row-btn { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; width: 100%; padding: 0.75rem 0.8rem; background: transparent; border: none; border-bottom: 1px solid var(--surface-border); cursor: pointer; text-align: left; }
 .settings-row-btn:last-child { border-bottom: none; }
-.settings-row-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
-.settings-icon-badge { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: rgba(var(--primary-rgb), 0.12); color: var(--accent-primary); flex-shrink: 0; overflow: hidden; }
-.settings-icon-badge .nx-ico-tile { width: 36px; height: 36px; border-radius: 10px; }
+.settings-row-left { display: flex; align-items: center; gap: 0.78rem; min-width: 0; }
+.settings-icon-badge { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; background: transparent; color: var(--accent-primary); flex-shrink: 0; }
+.settings-icon-badge .nx-hw-svg { width: 38px; height: 38px; }
 .settings-row-title { font-weight: 700; font-size: 0.88rem; }
 .settings-row-sub { font-size: 0.7rem; color: var(--taupe); margin-top: 0.1rem; }
 
@@ -670,7 +635,7 @@ body.home-edit-active .nx-widget-body { opacity: 0.72; pointer-events: none; use
 .nx-theme-showcase { position: relative; display: flex; align-items: center; gap: 0.84rem; padding: 0.82rem 0.92rem; border-radius: var(--radius-md); border: 1px solid var(--glass-border); background: rgba(10,12,17,0.78); cursor: pointer; text-align: left; overflow: hidden; min-height: 78px; }
 .nx-theme-showcase.active { border-color: var(--accent-primary); box-shadow: 0 0 18px rgba(var(--primary-rgb), 0.28); }
 .nx-theme-showcase-bg { position: absolute; inset: 0; background-size: cover; background-position: right center; opacity: 0.52; -webkit-mask-image: linear-gradient(90deg, transparent 10%, #000 72%); mask-image: linear-gradient(90deg, transparent 10%, #000 72%); pointer-events: none; }
-.nx-theme-crest { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: transparent; border: none; flex-shrink: 0; filter: drop-shadow(0 5px 12px rgba(0,0,0,0.62)); }
+.nx-theme-crest { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: transparent; border: none; flex-shrink: 0; }
 .nx-theme-info { position: relative; z-index: 1; min-width: 0; }
 .nx-theme-name { font-weight: 800; font-size: 0.88rem; }
 .nx-theme-sub { font-size: 0.68rem; color: var(--ink-soft); margin-top: 0.14rem; line-height: 1.28; }
