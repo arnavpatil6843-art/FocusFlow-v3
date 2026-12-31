@@ -1,5 +1,5 @@
 /**
- * Focusflow/js/utils.js — Utilities, Glass Pickers (Select, Calendar, Time Wheel) & Modal
+ * Focusflow/js/utils.js — Nexora V10.9 Utilities, Formatters, Glass Pickers & Modal
  */
 (function () {
   'use strict';
@@ -31,6 +31,33 @@
     const [y, m, d] = String(dateStr || todayStr()).split('-').map(Number);
     const dt = new Date(y || 2026, (m || 1) - 1, (d || 1) + Number(delta || 0));
     return todayStr(dt);
+  }
+
+  function formatDateDisplay(dateStr) {
+    if (!dateStr) return 'Today';
+    const [y, m, d] = String(dateStr).split('-').map(Number);
+    if (!y || !m || !d) return String(dateStr);
+    const dt = new Date(y, m - 1, d);
+    const today = todayStr();
+    const short = dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    if (dateStr === today) return `Today • ${short}`;
+    if (dateStr === addDays(today, 1)) return `Tomorrow • ${short}`;
+    if (dateStr === addDays(today, -1)) return `Yesterday • ${short}`;
+    return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+
+  function formatTime12h(hhmm) {
+    const [hRaw, mRaw] = String(hhmm || '09:00').split(':').map(Number);
+    const h = Number.isFinite(hRaw) ? hRaw : 9;
+    const m = Number.isFinite(mRaw) ? mRaw : 0;
+    const suf = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12}:${String(m).padStart(2, '0')} ${suf}`;
+  }
+
+  function parseTimeToMinutes(hhmm) {
+    const [h, m] = String(hhmm || '00:00').split(':').map(Number);
+    return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
   }
 
   function hashPin(pin) {
@@ -94,7 +121,7 @@
     const dlg = document.getElementById('ff-glass-picker-dialog');
     if (!bd || !dlg || !inputEl) return;
     const base = /^\d{4}-\d{2}-\d{2}$/.test(inputEl.value) ? inputEl.value : todayStr();
-    let [yr, mo, dy] = base.split('-').map(Number);
+    let [yr, mo] = base.split('-').map(Number);
 
     const draw = () => {
       const firstDay = new Date(yr, mo - 1, 1).getDay();
@@ -226,7 +253,7 @@
   }
 
   FF.Utils = {
-    escapeHtml, uid, todayStr, addDays, hashPin, haptic, showToast,
-    openModal, closeModal, hydrateGlassPickers, closeGlassPicker
+    escapeHtml, uid, todayStr, addDays, formatDateDisplay, formatTime12h, parseTimeToMinutes,
+    hashPin, haptic, showToast, openModal, closeModal, hydrateGlassPickers, closeGlassPicker
   };
 })();
