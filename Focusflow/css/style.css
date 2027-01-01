@@ -1189,3 +1189,44 @@ body.home-edit-active .nx-widget-body { opacity: 0.72; pointer-events: none; use
   0% { height: 5px; }
   100% { height: 24px; }
 }
+
+/* Android Home Screen Widget Edit Mode — Wiggle, Grab & Drop */
+body.home-edit-active .bento-card {
+  cursor: grab;
+  border-style: dashed !important;
+  border-color: rgba(var(--primary-rgb), 0.52) !important;
+  animation: nxAndroidWiggle 0.36s ease-in-out infinite alternate;
+  user-select: none;
+}
+body.home-edit-active .bento-card:nth-child(2n) { animation-delay: 0.14s; }
+body.home-edit-active .bento-card.nx-dragging-card {
+  animation: none !important;
+  transform: scale(1.04) !important;
+  opacity: 0.88;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 22px rgba(var(--primary-rgb), 0.45) !important;
+  z-index: 30;
+}
+body.home-edit-active .bento-card.nx-drop-target {
+  outline: 2px solid var(--accent-primary);
+}
+@keyframes nxAndroidWiggle {
+  0% { transform: rotate(-0.45deg); }
+  100% { transform: rotate(0.45deg); }
+}
+
+/* Deeper 21-World Badge, Switch & Card Title Polish */
+[data-concept]:not([data-concept="none"]) .switch input:checked + .switch-slider {
+  background: var(--nx-oklch-grad, var(--accent-primary));
+  box-shadow: 0 0 12px rgba(var(--primary-rgb), 0.45);
+}
+[data-concept]:not([data-concept="none"]) .badge-pill,
+[data-concept]:not([data-concept="none"]) .widget-label-badge {
+  border-color: rgba(var(--primary-rgb), 0.42);
+  box-shadow: 0 0 10px rgba(var(--primary-rgb), 0.14);
+}
+[data-concept="f1-pitwall"] .badge-pill,
+[data-concept="f22-stealth"] .badge-pill,
+[data-concept="crimson-tactical"] .badge-pill,
+[data-concept="abyssal-monarch"] .badge-pill {
+  border-radius: 4px;
+}

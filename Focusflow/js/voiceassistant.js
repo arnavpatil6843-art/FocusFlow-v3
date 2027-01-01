@@ -193,37 +193,91 @@
       actions.push(`Added "${pieceName}" to Style Capsule`);
     }
 
-    // Build Emotion + Language-Adaptive Reply
+    // 5. Habit Planner: Add or Complete Habit
+    const addHabitMatch = text.match(/\b(?:add|create|naya)\s+habit\s+(.+)/i);
+    if (addHabitMatch) {
+      const hName = addHabitMatch[1].trim();
+      FF.Storage?.updateState?.((s) => {
+        s.habits = s.habits || { items: [] };
+        s.habits.items = s.habits.items || [];
+        s.habits.items.push({ id: FF.Utils?.uid?.('hab') || `hab_${Date.now()}`, name: hName, streak: 0, freezes: 0, mvaMinutes: 10, completedDates: {} });
+      });
+      actions.push(`Added habit "${hName}"`);
+    } else if (/\b(habit done|complete habit|mark habit|habit complete|habit ho gaya|habit zala)\b/i.test(lower)) {
+      const st = FF.Storage?.getState?.();
+      const pending = (st?.habits?.items || []).find((h) => !h.completedDates?.[today]);
+      if (pending) {
+        FF.Habits?.toggleHabit?.(pending.id, today);
+        actions.push(`Marked habit "${pending.name}" complete`);
+      }
+    }
+
+    // 6. Workout Logger
+    if (/\b(log workout|workout done|gym done|log gym|workout log|gym log)\b/i.test(lower)) {
+      const minsMatch = lower.match(/(\d+)\s*(min|mins|minute|minutes)/);
+      const mins = minsMatch ? Number(minsMatch[1]) : 45;
+      FF.Storage?.updateState?.((s) => {
+        s.fitness = s.fitness || { logs: {} };
+        s.fitness.logs = s.fitness.logs || {};
+        s.fitness.logs[today] = { date: today, durationMinutes: mins, type: 'Strength', notes: 'Logged via AI Buddy' };
+      });
+      actions.push(`Logged ${mins}m workout`);
+    }
+
+    // 7. Daily Briefing / Buddy Status Check
+    const wantsBriefing = /\b(how is my day|hows my day|how's my day|my plan|aaj ka plan|pending|status|kya baki|kya baaki|kaise chal)\b/i.test(lower);
+    const stNow = FF.Storage?.getState?.() || {};
+    const userName = (stNow.profile?.name || 'Buddy').split(' ')[0];
+    const studyToday = (stNow.study?.sessions || []).filter((x) => x.date === today).reduce((a, b) => a + (Number(b.durationMinutes) || 0), 0);
+    const tasksLeft = (stNow.timetable?.tasks || []).filter((t) => (t.date || today) === today && !t.completedDates?.[today]).length;
+    const habitsLeft = (stNow.habits?.items || []).filter((h) => !h.completedDates?.[today]).length;
+
+    // Buddy Mood Engine (real-life emotional state that colors how he talks)
+    let buddyMood = 'Locked In';
+    if (emotion === 'stress' || emotion === 'fatigue') buddyMood = 'Caring';
+    else if (emotion === 'procrastination') buddyMood = 'Playful';
+    else if (emotion === 'excited' || studyToday >= 120) buddyMood = 'Hyped';
+    else if (studyToday >= 45 || (stNow.fitness?.streak || 0) >= 3) buddyMood = 'Proud';
+
+    // Build Natural Human Buddy Reply
     let reply = '';
-    if (emotion === 'procrastination') {
-      reply = `${persona.prefix} Focus loose mat karo, yeh topic important hai! Bas 15 minute shuru karo, momentum apne aap banega.`;
+    if (wantsBriefing && !actions.length) {
+      if (lang === 'hinglish') {
+        reply = `Arre ${userName}, sun — aaj abhi tak ${(studyToday / 60).toFixed(1)}h padhai ho chuki hai. ${tasksLeft} tasks aur ${habitsLeft} habits baaki hain. Chal ek saath milke uda dete hain!`;
+      } else if (lang === 'manglish') {
+        reply = `Are ${userName}, aaj ${(studyToday / 60).toFixed(1)}h abhyas zala aahe. ${tasksLeft} tasks ani ${habitsLeft} habits baki aahet. Chala lavkar purna karu ya!`;
+      } else {
+        reply = `Hey ${userName}, you've locked in ${(studyToday / 60).toFixed(1)}h of study today, with ${tasksLeft} tasks and ${habitsLeft} habits left. Let's knock out the next one together.`;
+      }
+    } else if (emotion === 'procrastination') {
+      reply = `Arre ${userName}, sun yaar — sabka aisa din aata hai jab bilkul mood nahi hota. Force mat kar khud ko, bas 15 min ka ek easy sprint saath mein shuru karte hain. Main hoon na!`;
     } else if (emotion === 'fatigue') {
-      if (lang === 'hinglish') reply = `${persona.prefix} Bohat padh liya, 10 min ka stretch break lo — phir 25 min ka light sprint rakhte hain.`;
-      else if (lang === 'manglish') reply = `${persona.prefix} Thakva janavto aahe — 10 min break ghe ani mag 25 min focus kar.`;
-      else reply = `${persona.prefix} Detecting fatigue. Take a 10m stretch break, then run a 25m sprint.`;
+      if (lang === 'hinglish') reply = `Yaar ${userName}, tu kaafi thak gaya hai aaj. 10 min paani pi ke stretch kar le — phir agar energy ho toh sirf 25 min light revision, warna rest kar!`;
+      else if (lang === 'manglish') reply = `${userName}, thakva janavto aahe re. 10 min aaram ghe ani mag 25 min halka abhyas kar, mi aahe sobat.`;
+      else reply = `Hey ${userName}, I can hear you're drained. Grab water, take a 10-minute breather, and we'll keep the next block super light.`;
     } else if (emotion === 'stress') {
-      if (lang === 'hinglish') reply = `${persona.prefix} Tension mat lo — main yahin hoon. Ek-ek slot clear karenge, sab set hai.`;
-      else if (lang === 'manglish') reply = `${persona.prefix} Kalji nako — ek ek slot purna karu ya. Schedule clear kela aahe.`;
-      else reply = `${persona.prefix} Steady breathing. I'm right here — one clean block at a time.`;
+      if (lang === 'hinglish') reply = `Hey ${userName}, deep breath le yaar. Tension mat le — backlog dekh ke ghabra mat, ek-ek slot clear karenge. Tu akela nahi hai, main saath hoon.`;
+      else if (lang === 'manglish') reply = `${userName}, kalji nako karu yaar. Mi sobat aahe — ek ek slot purna karu ya, sagla set hoil.`;
+      else reply = `Take a slow breath, ${userName}. Don't look at the whole mountain — we'll clear one block at a time together.`;
     } else if (emotion === 'excited') {
-      if (lang === 'hinglish') reply = `${persona.prefix} High energy! Full throttle lock kar diya hai.`;
-      else if (lang === 'manglish') reply = `${persona.prefix} Josh bhari aahe! Full speed ne suru karu ya.`;
-      else reply = `${persona.prefix} Momentum peaked. Locking in high-output execution.`;
+      if (lang === 'hinglish') reply = `Bhaiii ${userName}! Kya josh hai aaj! Full throttle lock kar diya maine — chalo record todte hain!`;
+      else if (lang === 'manglish') reply = `Ekdam bhari ${userName}! Full speed ne suru karu ya aaj!`;
+      else reply = `Let's go ${userName}! Love this energy — locking everything in at full throttle!`;
     } else {
-      if (lang === 'hinglish') reply = `${persona.prefix} Command execute ho gaya hai.`;
-      else if (lang === 'manglish') reply = `${persona.prefix} Command purna zala aahe.`;
-      else reply = `${persona.prefix} Command executed.`;
+      if (lang === 'hinglish') reply = `Done yaar ${userName}! Sab set kar diya maine.`;
+      else if (lang === 'manglish') reply = `Ho ${userName}, sagla set kela aahe!`;
+      else reply = `Got you, ${userName} — all set.`;
     }
 
     if (actions.length) {
       reply += ` ${actions.join(' • ')}.`;
       try { window.dispatchEvent(new CustomEvent('nexora:data-updated')); } catch (_) {}
       FF.Navigation?.refreshActiveView?.();
-    } else {
-      reply += ` Try: "Aaj Physics ke 2 chapters complete karne hai aur gym bhi jana hai, schedule kar de" or "Start 50 min focus".`;
+    } else if (!wantsBriefing) {
+      reply += ` Tell me what's on your mind, or say: "Aaj ka plan batao", "Add habit Reading", or "Aaj Physics ke 2 chapters aur gym schedule kar de".`;
     }
 
-    return { reply, actions, lang, emotion, persona: persona.name };
+    return { reply, actions, lang, emotion, buddyMood, persona: persona.name };
   }
 
   let handsFree = true;
@@ -435,10 +489,17 @@
       return;
     }
     const p = PERSONAS[getPersonaKey('steady')];
+    const st = FF.Storage?.getState?.() || {};
+    const uName = (st.profile?.name || 'Buddy').split(' ')[0];
+    const hr = new Date().getHours();
+    const tod = hr < 12 ? 'Good morning' : (hr < 17 ? 'Hey' : 'Evening');
     const bodyHtml = `
       <div class="nx-voice-sheet">
         <div class="nx-voice-header-badge">
-          <span class="badge accent">${p.name}</span>
+          <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
+            <span class="badge accent">${p.name}</span>
+            <span class="badge-pill" id="nx-voice-mood-badge">Mood: Locked In</span>
+          </div>
           <button type="button" id="nx-voice-handsfree-pill" class="chip-btn ${handsFree ? 'active' : ''}" style="font-size:0.68rem;">Hands-Free: ${handsFree ? 'ON' : 'OFF'}</button>
         </div>
 
@@ -456,23 +517,24 @@
         </div>
 
         <div id="nx-voice-log" class="nx-voice-log">
-          <div class="nx-voice-msg bot">${p.prefix} Speak freely — I'll listen, respond in voice, and execute your schedule.</div>
+          <div class="nx-voice-msg bot">${tod} ${FF.Utils?.escapeHtml?.(uName) || uName}! Main yahin hoon — bol kya plan hai aaj? Studies, habits, workout, ya bas baat karni hai?</div>
         </div>
 
         <div class="nx-voice-chips">
-          <button type="button" class="chip-btn" data-voice-sample="Aaj Physics ke 2 chapters complete karne hai aur gym bhi jana hai, schedule kar de">Hinglish Schedule</button>
-          <button type="button" class="chip-btn" data-voice-sample="Aaj abhyas 50 min focus suru kar">Manglish Focus</button>
-          <button type="button" class="chip-btn" data-voice-sample="Log 45 mins Chemistry">Log 45m</button>
+          <button type="button" class="chip-btn" data-voice-sample="Aaj ka plan batao">Aaj ka plan?</button>
+          <button type="button" class="chip-btn" data-voice-sample="Aaj Physics ke 2 chapters complete karne hai aur gym bhi jana hai, schedule kar de">Plan Physics + Gym</button>
+          <button type="button" class="chip-btn" data-voice-sample="Yaar aaj bilkul mood nahi hai padhne ka">Mood nahi hai</button>
+          <button type="button" class="chip-btn" data-voice-sample="Add habit Reading 20 mins">+ Habit</button>
         </div>
 
         <div class="nx-voice-input-row">
-          <input type="text" id="nx-voice-input" class="input input-field" placeholder="Or type command here..." />
+          <input type="text" id="nx-voice-input" class="input input-field" placeholder="Talk to your buddy or type..." />
           <button type="button" id="nx-voice-send-btn" class="btn btn-primary btn-sm">Run</button>
         </div>
       </div>`;
 
     FF.Utils?.openModal?.({
-      title: 'Nexora Voice Guardian',
+      title: 'Nexora Voice Companion',
       bodyHtml,
       onOpen: () => {
         const logEl = document.getElementById('nx-voice-log');
@@ -480,6 +542,7 @@
         const mainOrb = document.getElementById('nx-voice-main-orb');
         const sendBtn = document.getElementById('nx-voice-send-btn');
         const hfPill = document.getElementById('nx-voice-handsfree-pill');
+        const moodBadge = document.getElementById('nx-voice-mood-badge');
 
         const runText = (txt, fromVoice = false) => {
           const clean = String(txt || '').trim();
@@ -488,8 +551,9 @@
             logEl.insertAdjacentHTML('beforeend', `<div class="nx-voice-msg user">${FF.Utils?.escapeHtml?.(clean) || clean}</div>`);
           }
           const res = parseIntents(clean);
+          if (moodBadge && res.buddyMood) moodBadge.textContent = `Mood: ${res.buddyMood}`;
           if (logEl) {
-            logEl.insertAdjacentHTML('beforeend', `<div class="nx-voice-msg bot"><strong>${res.persona} (${res.lang}/${res.emotion}):</strong> ${FF.Utils?.escapeHtml?.(res.reply) || res.reply}</div>`);
+            logEl.insertAdjacentHTML('beforeend', `<div class="nx-voice-msg bot"><strong>${res.persona} • ${res.buddyMood}:</strong> ${FF.Utils?.escapeHtml?.(res.reply) || res.reply}</div>`);
             logEl.scrollTop = logEl.scrollHeight;
           }
           speak(res.reply, res.emotion, () => {

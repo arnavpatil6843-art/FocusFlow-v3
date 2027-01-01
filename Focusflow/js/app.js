@@ -499,8 +499,8 @@
     const editControls = editHomeMode
       ? `<div class="nx-edit-bar">
            <div class="nx-edit-left">
-             <button type="button" class="nx-drag-handle" data-w-drag="${esc(w.id)}" aria-label="Drag to move">${SVG_GRIP}</button>
-             <button type="button" class="nx-size-chip" data-w-resize="${esc(w.id)}" aria-label="Resize widget">${spec.label}</button>
+             <span class="nx-drag-handle" data-w-drag="${esc(w.id)}" title="Drag anywhere">${SVG_GRIP}</span>
+             <button type="button" class="nx-size-chip" data-w-resize="${esc(w.id)}" aria-label="Resize widget">${spec.label} ⤢</button>
            </div>
            <div class="nx-edit-right">
              <button type="button" class="nx-nudge-btn" data-w-move="${esc(w.id)}" data-w-dir="-1" aria-label="Move back">${SVG_PREV}</button>
@@ -606,11 +606,15 @@
     if (window.Sortable && grid) {
       if (grid._nxSortable) { try { grid._nxSortable.destroy(); } catch (_) {} }
       grid._nxSortable = window.Sortable.create(grid, {
-        handle: '[data-w-drag]',
-        animation: 180,
+        draggable: '.bento-card[data-w-id]',
+        filter: 'button, a, input, select, textarea',
+        preventOnFilter: false,
+        animation: 220,
         ghostClass: 'nx-dragging-card',
+        chosenClass: 'nx-drop-target',
+        swapThreshold: 0.65,
         delay: 0,
-        onStart: () => U().haptic?.(8),
+        onStart: () => U().haptic?.(10),
         onEnd: () => {
           const orderedIds = Array.from(grid.querySelectorAll('.bento-card[data-w-id]')).map((el) => el.dataset.wId);
           FF.Motion?.captureHomeFlip?.();
@@ -676,14 +680,28 @@
     const hiddenWidgets = widgets.filter((w) => w.visible === false);
 
     root.innerHTML = `
-      ${editHomeMode ? `<div class="nx-home-edit-pill">${hiddenWidgets.length ? `<button type="button" class="btn btn-ghost btn-sm" id="home-add-widget-btn">+ Add (${hiddenWidgets.length})</button>` : ''}<button type="button" class="btn btn-primary btn-sm" id="home-edit-done">Done</button></div>` : ''}
+      ${editHomeMode ? `<div class="nx-home-edit-pill" style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+        <span class="tiny-note" style="font-weight:700;letter-spacing:0.04em;">HOLD & DRAG ANY WIDGET</span>
+        <div style="display:flex;gap:0.45rem;align-items:center;">
+          ${hiddenWidgets.length ? `<button type="button" class="btn btn-ghost btn-sm" id="home-add-widget-btn">+ Widget (${hiddenWidgets.length})</button>` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" id="home-reset-widgets-btn">Reset</button>
+          <button type="button" class="btn btn-primary btn-sm" id="home-edit-done">Done</button>
+        </div>
+      </div>` : ''}
       <div class="home-bento-grid" id="home-bento-grid">${visibleWidgets.map((w) => renderWidgetHtml(w, { st, today, score, meta, theme, ready, boss, steps, rank })).join('')}</div>`;
 
     root.querySelector('#home-edit-done')?.addEventListener('click', () => { editHomeMode = false; renderHome(); });
+    root.querySelector('#home-reset-widgets-btn')?.addEventListener('click', () => {
+      FF.Motion?.captureHomeFlip?.();
+      S().updateState((s) => { (s.homeLayout?.widgets || []).forEach((w) => { w.visible = true; }); });
+      U().showToast('Home widgets restored');
+      renderHome();
+      FF.Motion?.playHomeFlip?.();
+    });
     root.querySelector('#home-add-widget-btn')?.addEventListener('click', () => {
       U().openModal({
-        title: 'Add Home Widget',
-        bodyHtml: `<div class="stack-sm">${hiddenWidgets.map((hw) => `<button type="button" class="ff-select-opt" data-w-show="${esc(hw.id)}"><strong>${esc(hw.title)}</strong><span>+ Add</span></button>`).join('')}</div>`,
+        title: 'Android Widget Gallery',
+        bodyHtml: `<div class="stack-sm">${hiddenWidgets.map((hw) => `<button type="button" class="ff-select-opt" data-w-show="${esc(hw.id)}"><div><strong>${esc(hw.title)}</strong><div class="tiny-note">Size ${esc(hw.size || '2x1')} • Tap to pin to Home</div></div><span class="badge accent">+ Pin</span></button>`).join('')}</div>`,
         onOpen: (body) => {
           body.querySelectorAll('[data-w-show]').forEach((b) => {
             b.onclick = () => { FF.Motion?.captureHomeFlip?.(); S().updateState((s) => { const h = s.homeLayout.widgets.find((x) => x.id === b.dataset.wShow); if (h) h.visible = true; }); U().closeModal(); renderHome(); FF.Motion?.playHomeFlip?.(); };
