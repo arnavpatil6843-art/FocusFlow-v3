@@ -1,6 +1,7 @@
 /**
- * Focusflow/js/app.js — Nexora V10.16 Orchestrator
+ * Focusflow/js/app.js — Nexora V10.21 Orchestrator
  * • Cached-rect 60fps GPU translate3d Home widget drag + 1-tap nudge + centered SVG ×
+ * • Floating mini-timer auto-hides while on Study tab (shows on all other tabs)
  * • Stealth/Panic:
  *   - First time: type "stealth mode" in Smart Typer to set a 6-digit PIN
  *   - After setup: type the set 6-digit PIN in Smart Typer to open Stealth Settings & Vault
@@ -652,7 +653,7 @@
     root.querySelector('#home-launch-focus')?.addEventListener('click', () => {
       if (editHomeMode) return;
       if (st.study?.timer?.status === 'running') enterZen();
-      else T()?.playLaunchSequence?.(() => { FF.Study?.startTimer?.(); enterZen(); });
+      else T()?.playLaunchSequence?.(() => { FF.Study?.startTimer?.({ emerge: true }); enterZen(); });
     });
     root.querySelector('#home-quick-task')?.addEventListener('click', () => { if (!editHomeMode) FF.Timetable?.openTaskModal?.(null, today); });
     root.querySelector('#home-boss-btn')?.addEventListener('click', () => { if (!editHomeMode) openBossBattleModal(); });
@@ -700,17 +701,34 @@
   function renderLiveFocusPill() {
     const pill = document.getElementById('floating-mini-timer'); if (!pill) return;
     const t = S().getState().study?.timer; const meta = T()?.getMeta?.() || {};
-    if (!t || t.status === 'idle') { pill.classList.add('hidden'); clearInterval(miniTimerIv); miniTimerIv = null; return; }
-    pill.classList.remove('hidden');
+    if (!t || t.status === 'idle') {
+      pill.classList.add('hidden');
+      clearInterval(miniTimerIv);
+      miniTimerIv = null;
+      return;
+    }
+
+    const onStudyTab = FF.Navigation?.getCurrentView?.() === 'study';
+    pill.classList.toggle('hidden', onStudyTab);
+
     document.getElementById('mini-timer-clock').textContent = fmtMMSS(t.remainingSeconds);
     document.getElementById('mini-timer-label').textContent = t.phase === 'study' ? (meta.focus || 'FOCUS') : (meta.rest || 'BREAK');
     const tog = document.getElementById('mini-timer-toggle'); tog.textContent = t.status === 'running' ? 'Pause' : 'Resume';
     tog.onclick = () => (S().getState().study.timer.status === 'running' ? FF.Study?.pauseTimer?.() : FF.Study?.startTimer?.());
     document.getElementById('mini-timer-zen').onclick = enterZen;
+
     if (!miniTimerIv) {
       miniTimerIv = setInterval(() => {
         const cur = S().getState().study?.timer;
-        if (!cur || cur.status === 'idle') { pill.classList.add('hidden'); clearInterval(miniTimerIv); miniTimerIv = null; return; }
+        if (!cur || cur.status === 'idle') {
+          pill.classList.add('hidden');
+          clearInterval(miniTimerIv);
+          miniTimerIv = null;
+          return;
+        }
+        const curOnStudy = FF.Navigation?.getCurrentView?.() === 'study';
+        pill.classList.toggle('hidden', curOnStudy);
+
         const rem = cur.status === 'running' && cur.endTimestamp ? Math.max(0, Math.ceil((cur.endTimestamp - Date.now()) / 1000)) : cur.remainingSeconds;
         const f = fmtMMSS(rem);
         const c1 = document.getElementById('mini-timer-clock'); if (c1) c1.textContent = f;
