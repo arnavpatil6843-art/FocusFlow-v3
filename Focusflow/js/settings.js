@@ -131,6 +131,7 @@
     const isNative = FF.Native?.isNativeAndroid?.();
     const slots = FF.Navigation?.getExplicitSlots?.() || { slot1: 'home', slot2: 'timetable', slot4: 'fitness' };
     const perf = FF.Engines?.getPerfProfile?.() || { dpr: 1.5, fbmOctaves: 5, lowPower: false };
+    const aiOn = f.aiAssistant !== false && f.voiceAssistant !== false;
 
     const row = (id, icon, title, sub) => `
       <button type="button" class="settings-row-btn" data-open-sub="${id}">
@@ -150,169 +151,69 @@
         <span class="settings-chevron">${FF.Icons.chevronRight}</span>
       </button>`;
 
-    const featSwitch = (key, title, sub, def = true) => `
-      <label class="switch-row" style="padding:0.65rem 0.9rem;border-top:1px solid var(--surface-border);">
-        <div><div class="settings-row-title" style="font-size:0.86rem;">${esc(title)}</div><div class="settings-row-sub">${esc(sub)}</div></div>
-        <span class="switch"><input type="checkbox" data-feat-key="${key}" ${(f[key] ?? def) ? 'checked' : ''}><span class="switch-slider"></span></span>
-      </label>`;
-
     root.innerHTML = `
       <div class="section-header"><div class="section-title-row"><h2 class="section-title">Settings</h2><div class="section-theme-stripe"></div></div></div>
       <div class="stack-md">
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">01 Profile &amp; Identity</div>
+          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">01 Profile &amp; Identity</div>
           <div class="glass-card settings-group-card">
-            ${row('profile', FF.Icons.profile || FF.Icons.home, 'Profile, Call-Wordmark & Goals', `${st.profile.name} • ${st.profile.examGoal?.name || 'Exam Goal'}`)}
-            ${actionRow('wizard', FF.Icons.sparkle, 'Streamlined Setup Wizard', 'Calibrate call-sign, primary mission & spotlight tour')}
-            ${row('nav_dock', FF.Icons.more, 'Explicit 5-Slot Navigation Dock', `${slots.slot1} • ${slots.slot2} • [Study Orb] • ${slots.slot4} • More`)}
+            ${row('profile', FF.Icons.profile || FF.Icons.home, 'Profile & Main Goal', `${st.profile.name} • ${st.profile.examGoal?.name || 'Exam Goal'}`)}
+            ${actionRow('wizard', FF.Icons.sparkle, 'Quick Setup & Tour', 'Set your name, main mission, and start the app tour')}
+            ${row('nav_dock', FF.Icons.more, 'Bottom Navigation Bar', `${slots.slot1} • ${slots.slot2} • [Study] • ${slots.slot4}`)}
           </div>
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">02 Themes &amp; Aesthetics</div>
+          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">02 Themes &amp; Aesthetics</div>
           <div class="glass-card settings-group-card">
-            ${row('worlds', FF.Icons.sparkle, '21 Flagship Theme Worlds', `${themeObj.name} • ${Math.round((s.videoOpacity ?? 0.9) * 100)}% clarity`)}
-            ${featSwitch('videoAutoPlay', 'Background Video Auto-Play', 'Loop ambient world video behind glass', true)}
-            ${row('palettes', FF.Icons.palette, '20 Whole-App Palettes', `${pal.name} (${pal.category.toUpperCase()})`)}
-            ${featSwitch('oklchEngine', 'Culori OKLCH True-Color Engine', 'Perceptual gradient & glow calibration', true)}
-            <div style="padding:0.55rem 0.9rem;border-top:1px solid var(--surface-border);">
-              <div class="settings-row-title" style="font-size:0.86rem;">Optics: Glass Surface Finish</div>
-              <div class="settings-row-sub" style="margin-bottom:0.35rem;">Matte (Velvet Diffusion) vs. Shiny (Crystalline Specular Highlight)</div>
-              <div class="chip-group">
-                ${[{ id: 'matte', label: 'Matte (Velvet)' }, { id: 'shiny', label: 'Shiny (Crystalline)' }].map((gf) => `<button type="button" class="chip-btn ${(s.glassFinish || 'shiny') === gf.id ? 'active' : ''}" data-glass-finish="${gf.id}">${gf.label}</button>`).join('')}
-              </div>
-            </div>
-            ${row('glass', FF.Icons.font, 'Optics, Corners, Fonts & Wallpaper', `${s.glassStyle || 'crystal'} • ${s.glassFinish || 'shiny'} • ${font.name}`)}
-            ${row('layouts', FF.Icons.layers, 'Compositions & Shell Layouts', `${s.homeComposition || 'bento-deck'} • ${s.layoutPreset || 'nebula-bento'}`)}
-            ${row('widgets', FF.Icons.layers, 'Android Home Widgets', `${s.themeWidgets !== false ? 'Themed artwork' : `Glass ${s.widgetGlassAlpha ?? 12}%`}`)}
+            ${row('worlds', FF.Icons.sparkle, '21 Cinema Worlds', `${themeObj.name} • ${Math.round((s.videoOpacity ?? 0.9) * 100)}% video clarity`)}
+            ${row('palettes', FF.Icons.palette, 'Colors & True-Color Engine', `${pal.name} • ${f.oklchEngine !== false ? 'OKLCH On' : 'Standard'}`)}
+            ${row('glass', FF.Icons.font, 'Glass Finish, Fonts & Wallpaper', `${(s.glassFinish || 'shiny') === 'matte' ? 'Matte Velvet' : 'Shiny Crystal'} • ${font.name}`)}
+            ${row('layouts', FF.Icons.layers, 'Home Layout & Widgets', `${s.homeComposition || 'bento-deck'} • ${s.themeWidgets !== false ? 'Themed Widgets' : 'Glass Widgets'}`)}
           </div>
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">03 Motion &amp; Cinema VFX</div>
+          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">03 Motion &amp; Cinema VFX</div>
           <div class="glass-card settings-group-card">
-            ${featSwitch('cinemaLaunch', 'Cinema Launch Sequences', '3D PBR & shader intros on theme switch', true)}
-            <div style="padding:0.55rem 0.9rem;border-top:1px solid var(--surface-border);">
-              <div class="tiny-note" style="margin-bottom:0.35rem;">Launch &amp; Motion Speed</div>
-              <div class="chip-group">
-                ${['cinema', 'calm', 'zero'].map((m) => `<button type="button" class="chip-btn ${(s.motionSpeed || 'cinema') === m ? 'active' : ''}" data-inline-motion="${m}">${m.toUpperCase()}</button>`).join('')}
-              </div>
-            </div>
-            ${featSwitch('virtualCockpit', 'Interactive Virtual Cockpit (Zen)', 'Gyro F1 RPM, Kyoto rain & Stark wireframe', true)}
-            ${featSwitch('physicsEngine', 'Interactive Physics Engine', 'Matter.js coin tumble & Lookbook gravity', true)}
-            ${featSwitch('confettiFx', 'Celebration Fireworks & Sparks', 'Theme-tinted bursts on PRs & Boss wins', true)}
-            ${featSwitch('smoothScroll', 'Smooth Inertia Scrolling', 'Lenis synced to GSAP ticker', true)}
-            ${featSwitch('batterySaver', 'Galaxy F23 Auto Battery Saver', `DPR ≤ 1.5 • ${perf.fbmOctaves} octaves • ${perf.lowPower ? '30FPS SAVER' : '60FPS LOCKED'}`, true)}
-            ${row('animations', FF.Icons.zap, '24 Animation Channels', `Live Galaxy F23 5G Profiler & channel toggles`)}
+            ${row('motion_studio', FF.Icons.zap, 'Launch Intros, 3D Cockpit & Physics', `${(s.motionSpeed || 'cinema').toUpperCase()} • ${perf.lowPower ? '30fps Saver' : '60fps Locked'}`)}
+            ${row('animations', FF.Icons.layers, '24 Animation Channels', 'Fine-tune individual animations & Galaxy F23 5G profile')}
           </div>
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">04 Audio &amp; Guardian AI</div>
+          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">04 Audio &amp; AI Guardian</div>
           <div class="glass-card settings-group-card">
-            ${row('notifications', FF.Icons.bell, 'Master Sound & Alerts', `${s.notificationsMaster !== false ? 'Active' : 'Muted'} • ${s.notifLeadMinutes || 10}m lead`)}
-            ${featSwitch('voiceAssistant', 'Multilingual AI Teacher & Guardian', 'Hindi, Marathi, English, Hinglish & Manglish', true)}
-            <div style="padding:0.55rem 0.9rem;border-top:1px solid var(--surface-border);">
-              <div class="tiny-note" style="margin-bottom:0.35rem;">Guardian Persona Filter</div>
-              <div class="chip-group">
-                ${['auto', 'pitwall', 'jarvis', 'capcom', 'monarch', 'zen'].map((p) => `<button type="button" class="chip-btn ${(f.voicePersona || 'auto') === p ? 'active' : ''}" data-voice-persona="${p}">${p.toUpperCase()}</button>`).join('')}
-              </div>
-            </div>
-            ${featSwitch('spatialAudio', '3D Positional Audio', 'StereoPannerNode touch panning', true)}
-            ${featSwitch('focusSoundscapes', 'Focus Soundscapes (Zen)', 'Rain, Station, Vinyl, Wind, Ocean, Sanctuary', true)}
-            <div style="padding:0.55rem 0.9rem;border-top:1px solid var(--surface-border);">
-              <div class="tiny-note" style="margin-bottom:0.35rem;">Haptic Strength</div>
-              <div class="chip-group">
-                ${['off', 'light', 'medium', 'crisp'].map((h) => `<button type="button" class="chip-btn ${(f.hapticTier || s.hapticTier || 'medium') === h ? 'active' : ''}" data-haptic-tier="${h}">${h.charAt(0).toUpperCase() + h.slice(1)}</button>`).join('')}
-              </div>
-            </div>
+            ${row('ai_guardian', FF.Icons.sparkle, 'AI Study Guardian', `${aiOn ? 'Active in Header & Study' : 'Turned Off'} • ${(f.voicePersona || 'auto').toUpperCase()}`)}
+            ${row('notifications', FF.Icons.bell, 'Sound, Spatial Audio & Haptics', `${s.notificationsMaster !== false ? 'Alerts On' : 'Muted'} • ${(f.hapticTier || s.hapticTier || 'medium').toUpperCase()} Haptics`)}
           </div>
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">05 AI &amp; Biometrics</div>
+          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">05 AI &amp; Biometrics</div>
           <div class="glass-card settings-group-card">
-            ${featSwitch('semanticSearch', 'Smart Semantic Search', 'Offline cosine synonym search in Smart Typer', true)}
-            ${featSwitch('eyeTracker', 'Distraction Eye-Tracker (1-Min Alert)', 'MediaPipe 4Hz Zen gaze monitor (camera)', false)}
-            ${featSwitch('autoGarmentTag', 'Auto Garment Tagger', 'On-device color, warmth & fabric estimator', true)}
+            ${row('biometrics', FF.Icons.shield, 'Smart Search, Eye-Tracker & Style AI', `Search ${f.semanticSearch !== false ? 'On' : 'Off'} • Eye-Tracker ${f.eyeTracker ? 'On' : 'Off'}`)}
           </div>
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">06 Telemetry &amp; System</div>
+          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">06 Telemetry &amp; System</div>
           <div class="glass-card settings-group-card">
-            ${featSwitch('ebbinghausDecay', 'Study & Spaced Repetition', 'Ebbinghaus retention decay & PYQ velocity', true)}
-            ${featSwitch('collisionGuard', 'Schedule Collision Guard', 'Overlap alerts, +10m buffers & midnight triage', true)}
-            ${featSwitch('overloadMath', 'Fitness & Overload Math', 'Epley E1RM PRs & 48h muscle recovery radar', true)}
-            ${featSwitch('habitFreeze', 'Habit Discipline Rules', 'Never Miss Twice & Streak Freeze economy', true)}
-            ${actionRow('recap', FF.Icons.sparkle, 'Blockbuster 15s Daily Recap', 'Compile 9:16 vertical reel with Time Conversion')}
-            ${row('permissions', FF.Icons.shield, 'Android Permissions & Shield', isNative ? 'Accessibility, Overlay, Usage & Steps' : 'APK native hooks')}
-            ${row('backup', FF.Icons.database, 'Full Backup & Vault (.nexora)', 'State, media, wallpaper & PDFs')}
-            ${row('guide', FF.Icons.book, 'Interactive Field Guide & Tour', 'Gestures, 12 modules & Driver.js spotlight')}
+            ${row('telemetry_rules', FF.Icons.zap, 'Smart Study, Schedule & Gym Rules', 'Revision decay, overlap guard, PR math & habit freezes')}
+            ${actionRow('recap', FF.Icons.sparkle, '15s Daily Recap Video', 'Create a vertical 9:16 video of your daily focus')}
+            ${row('permissions', FF.Icons.shield, 'Android Permissions', isNative ? 'Accessibility, Overlay, Usage & Steps' : 'Android APK permissions')}
+            ${row('backup', FF.Icons.database, 'Backup & Restore (.nexora)', 'Save or restore all data, photos, and PDFs')}
+            ${row('guide', FF.Icons.book, 'Field Guide & Interactive Tour', 'Gestures, 12 module cards, and spotlight walkthrough')}
           </div>
         </div>
       </div>`;
 
     root.querySelectorAll('[data-open-sub]').forEach((b) => { b.onclick = () => { FF.Utils.haptic?.(6); openSubPage(b.dataset.openSub); }; });
-    root.querySelectorAll('[data-glass-finish]').forEach((b) => {
-      b.onclick = () => {
-        const gf = b.dataset.glassFinish;
-        FF.Storage.updateState((x) => { x.settings.glassFinish = gf; });
-        applyGlassAndCornerStyle();
-        renderMainMenu(root, FF.Storage.getState());
-      };
-    });
     root.querySelectorAll('[data-set-act]').forEach((b) => {
       b.onclick = () => {
         const act = b.dataset.setAct;
         if (act === 'wizard') FF.SetupWizard?.open?.();
         else if (act === 'recap') FF.CinemaTrailer?.open?.();
-      };
-    });
-    root.querySelectorAll('[data-feat-key]').forEach((chk) => {
-      chk.onchange = () => {
-        const k = chk.dataset.featKey;
-        FF.Storage.updateState((x) => {
-          x.settings.features = x.settings.features || {};
-          x.settings.features[k] = chk.checked;
-        });
-        if (k === 'oklchEngine') FF.Engines?.applyOklchPalette?.();
-        if (k === 'smoothScroll') FF.Motion?.syncLenis?.();
-        if (k === 'voiceAssistant') FF.VoiceAssistant?.syncVisibility?.();
-        if (k === 'batterySaver') renderMainMenu(root, FF.Storage.getState());
-        if (k === 'videoAutoPlay') FF.App?.applyAllAppearance?.();
-      };
-    });
-    root.querySelectorAll('[data-inline-motion]').forEach((b) => {
-      b.onclick = () => {
-        const m = b.dataset.inlineMotion;
-        FF.Storage.updateState((x) => { x.settings.motionSpeed = m; });
-        document.documentElement.setAttribute('data-motion', m);
-        T()?.mountEffects?.();
-        renderMainMenu(root, FF.Storage.getState());
-      };
-    });
-    root.querySelectorAll('[data-voice-persona]').forEach((b) => {
-      b.onclick = () => {
-        const p = b.dataset.voicePersona;
-        FF.Storage.updateState((x) => {
-          x.settings.features = x.settings.features || {};
-          x.settings.features.voicePersona = p;
-        });
-        renderMainMenu(root, FF.Storage.getState());
-      };
-    });
-    root.querySelectorAll('[data-haptic-tier]').forEach((b) => {
-      b.onclick = () => {
-        const h = b.dataset.hapticTier;
-        FF.Storage.updateState((x) => {
-          x.settings.hapticTier = h;
-          x.settings.hapticsEnabled = h !== 'off';
-          x.settings.features = x.settings.features || {};
-          x.settings.features.hapticTier = h;
-        });
-        FF.Utils.haptic?.(10);
-        renderMainMenu(root, FF.Storage.getState());
       };
     });
   }
@@ -324,9 +225,17 @@
 
   function renderSubPage(root, st) {
     const s = st.settings || {};
+    const f = s.features || {};
     const curConcept = s.conceptTheme || 'none';
     const curPalette = s.palettePreset || 'obsidian-champagne';
+    const perf = FF.Engines?.getPerfProfile?.() || { dpr: 1.5, maxDpr: 1.5, fbmOctaves: 5, lowPower: false };
     let bodyHtml = '';
+
+    const featSwitch = (key, title, sub, def = true) => `
+      <label class="switch-row" style="padding:0.65rem 0;border-bottom:1px solid var(--surface-border);">
+        <div><strong style="font-size:0.86rem;">${esc(title)}</strong><div class="tiny-note">${esc(sub)}</div></div>
+        <span class="switch"><input type="checkbox" data-feat-key="${key}" ${(f[key] ?? def) ? 'checked' : ''}><span class="switch-slider"></span></span>
+      </label>`;
 
     if (activeSubPage === 'nav_dock') {
       const slots = FF.Navigation?.getExplicitSlots?.() || { slot1: 'home', slot2: 'timetable', slot4: 'fitness' };
@@ -339,7 +248,7 @@
         </div>`;
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
-          <div class="tiny-note">Slot 3 is locked to the raised <strong>Study</strong> orb. Slot 5 is <strong>More</strong>. Changing one slot never shuffles others.</div>
+          <div class="tiny-note">Slot 3 is locked to the center <strong>Study</strong> button. Slot 5 is <strong>More</strong>.</div>
           ${mkSelect('slot1', 'Slot 1 (Left)', slots.slot1)}
           ${mkSelect('slot2', 'Slot 2 (Inner-Left)', slots.slot2)}
           ${mkSelect('slot4', 'Slot 4 (Inner-Right)', slots.slot4)}
@@ -349,9 +258,10 @@
       const brightPct = Math.round((s.videoOpacity ?? 0.90) * 100);
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
+          ${featSwitch('videoAutoPlay', 'Auto-Play Background Videos', 'Play looping cinema video behind the app', true)}
           <div class="stack-sm">
             <div class="flex-between">
-              <strong>Video Clarity</strong>
+              <strong>Background Video Clarity</strong>
               <span id="vb-readout" class="badge-pill tabular-nums">${brightPct}%</span>
             </div>
             <input type="range" id="vb-slider" min="30" max="100" step="2" value="${brightPct}" style="width:100%;accent-color:var(--accent-primary);">
@@ -370,20 +280,106 @@
         </div>`;
     } else if (activeSubPage === 'palettes') {
       const list = activeThemeCategory === 'all' ? UI_THEMES : UI_THEMES.filter((t) => t.category === activeThemeCategory);
-      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="chip-group">${['all', 'dark', 'light', 'minimal', 'trendy'].map((c) => `<button type="button" class="chip-btn ${activeThemeCategory === c ? 'active' : ''}" data-cat-flt="${c}">${c.toUpperCase()}</button>`).join('')}</div><div class="palette-grid">${list.map((pal) => `<button type="button" class="palette-swatch-card ${curPalette === pal.id ? 'active' : ''}" data-palette-key="${pal.id}"><div class="palette-multi-strip"><span class="palette-strip-color" style="background:${pal.cream};"></span><span class="palette-strip-color" style="background:${pal.primary};"></span><span class="palette-strip-color" style="background:${pal.secondary};"></span><span class="palette-strip-color" style="background:${pal.tertiary};"></span></div><strong style="font-size:0.84rem;margin-top:0.2rem;">${esc(pal.name)}</strong><div class="tiny-note">${esc(pal.desc)}</div></button>`).join('')}</div></div>`;
+      bodyHtml = `<div class="glass-card card-pad stack-md">${featSwitch('oklchEngine', 'True-Color Smooth Gradients (OKLCH)', 'Removes color banding on screens', true)}<div class="chip-group">${['all', 'dark', 'light', 'minimal', 'trendy'].map((c) => `<button type="button" class="chip-btn ${activeThemeCategory === c ? 'active' : ''}" data-cat-flt="${c}">${c.toUpperCase()}</button>`).join('')}</div><div class="palette-grid">${list.map((pal) => `<button type="button" class="palette-swatch-card ${curPalette === pal.id ? 'active' : ''}" data-palette-key="${pal.id}"><div class="palette-multi-strip"><span class="palette-strip-color" style="background:${pal.cream};"></span><span class="palette-strip-color" style="background:${pal.primary};"></span><span class="palette-strip-color" style="background:${pal.secondary};"></span><span class="palette-strip-color" style="background:${pal.tertiary};"></span></div><strong style="font-size:0.84rem;margin-top:0.2rem;">${esc(pal.name)}</strong><div class="tiny-note">${esc(pal.desc)}</div></button>`).join('')}</div></div>`;
     } else if (activeSubPage === 'layouts') {
-      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="grid-2">${HOME_COMPOSITIONS.map((hc) => `<button type="button" class="palette-swatch-card ${(s.homeComposition || 'bento-deck') === hc.id ? 'active' : ''}" data-hc-pick="${hc.id}"><strong>${esc(hc.name)}</strong><span class="tiny-note">${esc(hc.desc)}</span></button>`).join('')}</div><div class="chip-group">${SHELL_LAYOUTS.map((ly) => `<button type="button" class="chip-btn ${(s.layoutPreset || 'nebula-bento') === ly.id ? 'active' : ''}" data-ly-pick="${ly.id}">${esc(ly.name)}</button>`).join('')}</div></div>`;
+      const alpha = Number.isFinite(Number(s.widgetGlassAlpha)) ? Number(s.widgetGlassAlpha) : 12;
+      bodyHtml = `
+        <div class="glass-card card-pad stack-md">
+          <strong>Home Grid Style</strong>
+          <div class="grid-2">${HOME_COMPOSITIONS.map((hc) => `<button type="button" class="palette-swatch-card ${(s.homeComposition || 'bento-deck') === hc.id ? 'active' : ''}" data-hc-pick="${hc.id}"><strong>${esc(hc.name)}</strong><span class="tiny-note">${esc(hc.desc)}</span></button>`).join('')}</div>
+          <strong>Navigation Bar Style</strong>
+          <div class="chip-group">${SHELL_LAYOUTS.map((ly) => `<button type="button" class="chip-btn ${(s.layoutPreset || 'nebula-bento') === ly.id ? 'active' : ''}" data-ly-pick="${ly.id}">${esc(ly.name)}</button>`).join('')}</div>
+          <label class="switch-row"><div><strong>Themed Android Widgets</strong><div class="tiny-note">On: theme art • Off: frosted glass</div></div><span class="switch"><input type="checkbox" id="wg-theme-tog" ${s.themeWidgets !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label>
+          <div class="chip-group">${[0, 12, 28, 45].map((pct) => `<button type="button" class="chip-btn ${alpha === pct ? 'active' : ''}" data-wg-alpha="${pct}">${pct}% Glass</button>`).join('')}</div>
+          <button type="button" class="btn btn-primary btn-sm" id="wg-push-btn">Refresh Android Widgets</button>
+        </div>`;
     } else if (activeSubPage === 'glass') {
-      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="grid-3">${GLASS_STYLES.map((g) => `<button type="button" class="palette-swatch-card ${(s.glassStyle || 'crystal') === g.id ? 'active' : ''}" data-glass-key="${g.id}"><strong>${esc(g.name)}</strong><span class="tiny-note">${esc(g.desc)}</span></button>`).join('')}</div><div class="grid-3">${CORNER_STYLES.map((c) => `<button type="button" class="palette-swatch-card ${(s.cornerStyle || 'editorial') === c.id ? 'active' : ''}" data-corner-key="${c.id}"><strong>${esc(c.name)}</strong><span class="tiny-note">${esc(c.desc)}</span></button>`).join('')}</div><div class="grid-2">${Object.entries(FONT_PRESETS).map(([k, fp]) => `<button type="button" class="palette-swatch-card ${(s.fontPreset || 'editorial') === k ? 'active' : ''}" data-font-key="${k}"><div style="font-family:${fp.serif};font-size:1.1rem;color:var(--accent-primary);">Nexora</div><strong>${esc(fp.name)}</strong></button>`).join('')}</div><div class="grid-2"><label class="btn btn-primary btn-sm" style="cursor:pointer;" for="set-wp-inp">Wallpaper<input id="set-wp-inp" type="file" accept="image/*" class="hidden"></label><button type="button" class="btn btn-danger btn-sm" id="set-wp-clear">Clear</button></div></div>`;
+      bodyHtml = `
+        <div class="glass-card card-pad stack-md">
+          <div>
+            <strong>Optics: Glass Surface Finish</strong>
+            <div class="tiny-note" style="margin-bottom:0.45rem;">Choose between soft velvet diffusion or crisp crystalline shine.</div>
+            <div class="grid-2">
+              <button type="button" class="palette-swatch-card ${(s.glassFinish || 'shiny') === 'matte' ? 'active' : ''}" data-glass-finish="matte"><strong>Matte</strong><span class="tiny-note">Velvet Diffusion</span></button>
+              <button type="button" class="palette-swatch-card ${(s.glassFinish || 'shiny') === 'shiny' ? 'active' : ''}" data-glass-finish="shiny"><strong>Shiny</strong><span class="tiny-note">Crystalline Specular Highlight</span></button>
+            </div>
+          </div>
+          <strong>Glass Blur Density</strong>
+          <div class="grid-3">${GLASS_STYLES.map((g) => `<button type="button" class="palette-swatch-card ${(s.glassStyle || 'crystal') === g.id ? 'active' : ''}" data-glass-key="${g.id}"><strong>${esc(g.name)}</strong><span class="tiny-note">${esc(g.desc)}</span></button>`).join('')}</div>
+          <strong>Card Corners</strong>
+          <div class="grid-3">${CORNER_STYLES.map((c) => `<button type="button" class="palette-swatch-card ${(s.cornerStyle || 'editorial') === c.id ? 'active' : ''}" data-corner-key="${c.id}"><strong>${esc(c.name)}</strong><span class="tiny-note">${esc(c.desc)}</span></button>`).join('')}</div>
+          <strong>Typography</strong>
+          <div class="grid-2">${Object.entries(FONT_PRESETS).map(([k, fp]) => `<button type="button" class="palette-swatch-card ${(s.fontPreset || 'editorial') === k ? 'active' : ''}" data-font-key="${k}"><div style="font-family:${fp.serif};font-size:1.1rem;color:var(--accent-primary);">Nexora</div><strong>${esc(fp.name)}</strong></button>`).join('')}</div>
+          <div class="grid-2"><label class="btn btn-primary btn-sm" style="cursor:pointer;" for="set-wp-inp">Custom Wallpaper<input id="set-wp-inp" type="file" accept="image/*" class="hidden"></label><button type="button" class="btn btn-danger btn-sm" id="set-wp-clear">Clear Wallpaper</button></div>
+        </div>`;
+    } else if (activeSubPage === 'motion_studio') {
+      bodyHtml = `
+        <div class="glass-card card-pad stack-md">
+          <div>
+            <strong>Launch &amp; Animation Speed</strong>
+            <div class="chip-group" style="margin-top:0.4rem;">
+              ${['cinema', 'calm', 'zero'].map((m) => `<button type="button" class="chip-btn ${(s.motionSpeed || 'cinema') === m ? 'active' : ''}" data-inline-motion="${m}">${m.toUpperCase()}</button>`).join('')}
+            </div>
+          </div>
+          ${featSwitch('cinemaLaunch', 'Cinema Launch Intros', 'Play 3D or video intro when starting Focus', true)}
+          ${featSwitch('virtualCockpit', '3D Virtual Cockpit (Zen Mode)', 'Gyroscope F1 wheel, Kyoto rain, and Stark rings', true)}
+          ${featSwitch('physicsEngine', '2D Physics Engine', 'Bouncing gold coins and rigid-body Style Canvas', true)}
+          ${featSwitch('confettiFx', 'Celebration Fireworks', 'Burst confetti when breaking gym PRs or Boss targets', true)}
+          ${featSwitch('smoothScroll', 'Smooth Scrolling', 'Silky inertia scrolling synced with GSAP', true)}
+          ${featSwitch('batterySaver', 'Galaxy F23 Auto Battery Saver', 'Drop to 30fps & 3 shader octaves when battery is low', true)}
+        </div>`;
     } else if (activeSubPage === 'animations') {
       const anims = s.animations || {};
-      const perf = FF.Engines?.getPerfProfile?.() || { dpr: 1.5, fbmOctaves: 5, lowPower: false };
       bodyHtml = `<div class="glass-card card-pad stack-md"><div class="glass-subcard flex-between"><div><strong>Galaxy F23 5G Profile</strong><div class="tiny-note">DPR ≤ ${perf.maxDpr || 1.5} • ${perf.fbmOctaves} FBM Octaves</div></div><span class="badge accent">${perf.lowPower ? 'SAVER 30FPS' : 'LOCKED 60FPS'}</span></div><div class="grid-3">${SIGNATURE_ANIMATIONS.map((m) => `<button type="button" class="palette-swatch-card ${(s.motionSpeed || 'cinema') === m.id ? 'active' : ''}" data-motion-pick="${m.id}"><strong>${esc(m.name)}</strong><span class="tiny-note">${esc(m.desc)}</span></button>`).join('')}</div><div class="stack-sm">${(FF.Storage.ANIMATION_META || []).map((m) => `<label class="switch-row" style="border-bottom:1px solid var(--surface-border);"><div><strong style="font-size:0.82rem;">${esc(m.label)}</strong><div class="tiny-note">${esc(m.desc)}</div></div><span class="switch"><input type="checkbox" data-anim-key="${esc(m.key)}" ${anims[m.key] !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label>`).join('')}</div></div>`;
-    } else if (activeSubPage === 'widgets') {
-      const alpha = Number.isFinite(Number(s.widgetGlassAlpha)) ? Number(s.widgetGlassAlpha) : 12;
-      bodyHtml = `<div class="glass-card card-pad stack-md"><label class="switch-row"><div><strong>Themed Widgets</strong><div class="tiny-note">On: theme art • Off: crystal glass</div></div><span class="switch"><input type="checkbox" id="wg-theme-tog" ${s.themeWidgets !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><div class="chip-group">${[0, 12, 28, 45].map((pct) => `<button type="button" class="chip-btn ${alpha === pct ? 'active' : ''}" data-wg-alpha="${pct}">${pct}%</button>`).join('')}</div><button type="button" class="btn btn-primary btn-sm" id="wg-push-btn">Refresh Widgets</button></div>`;
+    } else if (activeSubPage === 'ai_guardian') {
+      const aiOn = f.aiAssistant !== false && f.voiceAssistant !== false;
+      bodyHtml = `
+        <div class="glass-card card-pad stack-md">
+          <label class="switch-row" style="padding:0.4rem 0;border-bottom:1px solid var(--surface-border);">
+            <div><strong>AI Study Guardian &amp; Header Orb</strong><div class="tiny-note">Shows the glowing AI orb in the header and keeps Guardian active during study sessions</div></div>
+            <span class="switch"><input type="checkbox" id="set-ai-master" ${aiOn ? 'checked' : ''}><span class="switch-slider"></span></span>
+          </label>
+          <div>
+            <strong>Guardian Voice Persona</strong>
+            <div class="tiny-note" style="margin-bottom:0.4rem;">Automatically speaks mixed Hindi, Marathi, and English with emotion mirroring.</div>
+            <div class="chip-group">
+              ${['auto', 'pitwall', 'jarvis', 'capcom', 'monarch', 'zen'].map((p) => `<button type="button" class="chip-btn ${(f.voicePersona || 'auto') === p ? 'active' : ''}" data-voice-persona="${p}">${p.toUpperCase()}</button>`).join('')}
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="set-open-ai-now">Open AI Guardian Drawer</button>
+        </div>`;
     } else if (activeSubPage === 'notifications') {
-      bodyHtml = `<div class="glass-card card-pad stack-sm"><label class="switch-row"><strong>Master Alerts</strong><span class="switch"><input type="checkbox" id="set-notif-master" ${s.notificationsMaster !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><label class="switch-row"><strong>Haptics</strong><span class="switch"><input type="checkbox" id="set-haptics" ${s.hapticsEnabled !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><div class="form-group"><label class="form-label" for="set-sound">Sound Profile</label><select id="set-sound" class="input-field"><option value="chimes" ${(s.soundProfile || 'chimes') === 'chimes' ? 'selected' : ''}>Short Tactile Ticks</option><option value="silent" ${s.soundProfile === 'silent' ? 'selected' : ''}>Silent</option></select></div><div class="form-group"><label class="form-label" for="set-lead">Reminder Lead (Mins)</label><input id="set-lead" type="number" min="0" max="60" class="input-field" value="${s.notifLeadMinutes ?? 10}"></div><button type="button" class="btn btn-primary btn-sm" id="set-notif-save">Save</button></div>`;
+      bodyHtml = `
+        <div class="glass-card card-pad stack-md">
+          ${featSwitch('spatialAudio', '3D Positional Audio', 'Pan tap sounds left/right based on where you touch', true)}
+          ${featSwitch('focusSoundscapes', 'Zen Focus Soundscapes', 'Rain, Station, Vinyl, Wind, Ocean & Sanctuary', true)}
+          <div>
+            <strong>Vibration / Haptic Strength</strong>
+            <div class="chip-group" style="margin-top:0.4rem;">
+              ${['off', 'light', 'medium', 'crisp'].map((h) => `<button type="button" class="chip-btn ${(f.hapticTier || s.hapticTier || 'medium') === h ? 'active' : ''}" data-haptic-tier="${h}">${h.charAt(0).toUpperCase() + h.slice(1)}</button>`).join('')}
+            </div>
+          </div>
+          <label class="switch-row"><strong>Master Alerts</strong><span class="switch"><input type="checkbox" id="set-notif-master" ${s.notificationsMaster !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label>
+          <label class="switch-row"><strong>Haptics Enabled</strong><span class="switch"><input type="checkbox" id="set-haptics" ${s.hapticsEnabled !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label>
+          <div class="form-group"><label class="form-label" for="set-sound">Sound Profile</label><select id="set-sound" class="input-field"><option value="chimes" ${(s.soundProfile || 'chimes') === 'chimes' ? 'selected' : ''}>Short Tactile Ticks</option><option value="silent" ${s.soundProfile === 'silent' ? 'selected' : ''}>Silent</option></select></div>
+          <div class="form-group"><label class="form-label" for="set-lead">Reminder Lead (Mins)</label><input id="set-lead" type="number" min="0" max="60" class="input-field" value="${s.notifLeadMinutes ?? 10}"></div>
+          <button type="button" class="btn btn-primary btn-sm" id="set-notif-save">Save Sound &amp; Alert Settings</button>
+        </div>`;
+    } else if (activeSubPage === 'biometrics') {
+      bodyHtml = `
+        <div class="glass-card card-pad stack-sm">
+          ${featSwitch('semanticSearch', 'Smart Semantic Search', 'Understand related words in Smart Typer Search (100% offline)', true)}
+          ${featSwitch('eyeTracker', '1-Minute Distraction Eye-Tracker', 'Alert if you look away from study for 60 continuous seconds (camera)', false)}
+          ${featSwitch('autoGarmentTag', 'Auto Clothing Tagger', 'Detect dominant color, warmth & fabric on wardrobe photo upload', true)}
+        </div>`;
+    } else if (activeSubPage === 'telemetry_rules') {
+      bodyHtml = `
+        <div class="glass-card card-pad stack-sm">
+          ${featSwitch('ebbinghausDecay', 'Spaced Repetition Decay', 'Track chapter memory strength & show Revision Due alerts', true)}
+          ${featSwitch('collisionGuard', 'Schedule Overlap Guard', 'Warn on overlapping tasks, +10m buffers & midnight triage', true)}
+          ${featSwitch('overloadMath', 'Gym E1RM & Muscle Recovery', 'Calculate estimated 1-rep max & 48h muscle recovery radar', true)}
+          ${featSwitch('habitFreeze', 'Habit Never-Miss-Twice Rules', 'Highlight missed habits & award Streak Freeze tokens', true)}
+        </div>`;
     } else if (activeSubPage === 'permissions') {
       bodyHtml = `<div class="glass-card card-pad stack-sm"><div class="glass-subcard flex-between"><strong>Accessibility</strong><button type="button" class="btn btn-primary btn-sm" id="p-grant-acc">Open</button></div><div class="glass-subcard flex-between"><strong>Overlay</strong><button type="button" class="btn btn-ghost btn-sm" id="p-grant-ov">Open</button></div><div class="glass-subcard flex-between"><strong>Usage Stats</strong><button type="button" class="btn btn-ghost btn-sm" id="p-grant-usg">Open</button></div><div class="glass-subcard flex-between"><strong>Steps</strong><button type="button" class="btn btn-sage btn-sm" id="p-grant-stp">Allow</button></div></div>`;
     } else if (activeSubPage === 'backup') {
@@ -392,16 +388,90 @@
     } else if (activeSubPage === 'guide') {
       bodyHtml = renderGuideSection();
     } else {
-      bodyHtml = `<div class="glass-card card-pad stack-sm"><div class="form-row"><div class="form-group"><label class="form-label" for="set-name">Name</label><input id="set-name" class="input-field" value="${esc(st.profile.name || '')}" placeholder="Name"></div><div class="form-group"><label class="form-label" for="set-alias">App Alias</label><input id="set-alias" class="input-field" value="${esc(st.profile.appAlias || 'NEXORA')}" placeholder="Alias"></div></div><div class="form-group"><label class="form-label" for="set-focus">Primary Focus</label><input id="set-focus" class="input-field" value="${esc(st.profile.primaryFocus || '')}" placeholder="e.g. JEE + Glow-up"></div><div class="form-group"><label class="form-label" for="set-persona">Header Display</label><select id="set-persona" class="input-field"><option value="greeting" ${(st.profile.headerPersona || 'greeting') === 'greeting' ? 'selected' : ''}>Greeting</option><option value="mantra" ${st.profile.headerPersona === 'mantra' ? 'selected' : ''}>Mantra</option></select></div><div class="form-group"><label class="form-label" for="set-mantra">Header Mantra</label><input id="set-mantra" class="input-field" value="${esc(st.profile.headerMantra || '')}" placeholder="Mantra"></div><div class="form-group"><label class="form-label" for="set-gemkey">Gemini API Key (Optional)</label><input id="set-gemkey" type="password" class="input-field" value="${esc(st.styleStudio?.geminiApiKey || '')}" placeholder="Optional Gemini API key"></div><button type="button" class="btn btn-primary" id="set-save-profile">Save</button></div>`;
+      bodyHtml = `<div class="glass-card card-pad stack-sm"><div class="form-row"><div class="form-group"><label class="form-label" for="set-name">Your Name</label><input id="set-name" class="input-field" value="${esc(st.profile.name || '')}" placeholder="Name"></div><div class="form-group"><label class="form-label" for="set-alias">App Wordmark</label><input id="set-alias" class="input-field" value="${esc(st.profile.appAlias || 'NEXORA')}" placeholder="NEXORA"></div></div><div class="form-group"><label class="form-label" for="set-focus">Primary Focus</label><input id="set-focus" class="input-field" value="${esc(st.profile.primaryFocus || '')}" placeholder="e.g. JEE + Glow-up"></div><div class="form-group"><label class="form-label" for="set-persona">Header Display</label><select id="set-persona" class="input-field"><option value="greeting" ${(st.profile.headerPersona || 'greeting') === 'greeting' ? 'selected' : ''}>Greeting</option><option value="mantra" ${st.profile.headerPersona === 'mantra' ? 'selected' : ''}>Mantra</option></select></div><div class="form-group"><label class="form-label" for="set-mantra">Header Mantra</label><input id="set-mantra" class="input-field" value="${esc(st.profile.headerMantra || '')}" placeholder="Mantra"></div><div class="form-group"><label class="form-label" for="set-gemkey">Gemini API Key (Optional)</label><input id="set-gemkey" type="password" class="input-field" value="${esc(st.styleStudio?.geminiApiKey || '')}" placeholder="Optional Gemini API key"></div><button type="button" class="btn btn-primary" id="set-save-profile">Save Profile</button></div>`;
     }
 
-    const titles = { profile: 'Profile', nav_dock: 'Navigation Dock', worlds: '20 Worlds', palettes: 'Palettes', layouts: 'Layouts', glass: 'Glass & Fonts', animations: 'Motion & 24 Channels', widgets: 'Widgets', notifications: 'Sound & Alerts', permissions: 'Permissions', backup: 'Backup', guide: 'Field Guide' };
+    const titles = {
+      profile: 'Profile & Main Goal',
+      nav_dock: 'Bottom Navigation Bar',
+      worlds: '21 Cinema Worlds',
+      palettes: 'Colors & True-Color Engine',
+      layouts: 'Home Layout & Widgets',
+      glass: 'Glass Finish, Fonts & Wallpaper',
+      motion_studio: 'Motion & Cinema VFX',
+      animations: '24 Animation Channels',
+      ai_guardian: 'AI Study Guardian',
+      notifications: 'Sound, Spatial Audio & Haptics',
+      biometrics: 'AI & Biometrics',
+      telemetry_rules: 'Smart Study, Schedule & Gym Rules',
+      permissions: 'Android Permissions',
+      backup: 'Backup & Restore',
+      guide: 'Field Guide & Tour'
+    };
     root.innerHTML = `<div class="section-header"><div class="flex-center" style="gap:0.6rem;"><button type="button" class="icon-btn" id="set-back-btn">${FF.Icons.chevronLeft}</button><h2 class="section-title" style="font-size:1.35rem;">${esc(titles[activeSubPage] || 'Settings')}</h2></div></div>${bodyHtml}`;
 
     FF.Utils?.hydrateGlassPickers?.(root);
     if (activeSubPage === 'guide') FF.Guide?.bindEvents?.(root);
 
     root.querySelector('#set-back-btn').onclick = closeSubPage;
+    root.querySelectorAll('[data-feat-key]').forEach((chk) => {
+      chk.onchange = () => {
+        const k = chk.dataset.featKey;
+        FF.Storage.updateState((x) => {
+          x.settings.features = x.settings.features || {};
+          x.settings.features[k] = chk.checked;
+        });
+        if (k === 'oklchEngine') FF.Engines?.applyOklchPalette?.();
+        if (k === 'smoothScroll') FF.Motion?.syncLenis?.();
+        if (k === 'videoAutoPlay') FF.App?.applyAllAppearance?.();
+      };
+    });
+    root.querySelector('#set-ai-master')?.addEventListener('change', (e) => {
+      const on = e.target.checked;
+      FF.Storage.updateState((x) => {
+        x.settings.features = x.settings.features || {};
+        x.settings.features.aiAssistant = on;
+        x.settings.features.voiceAssistant = on;
+      });
+      FF.VoiceAssistant?.syncVisibility?.();
+    });
+    root.querySelectorAll('[data-voice-persona]').forEach((b) => {
+      b.onclick = () => {
+        const p = b.dataset.voicePersona;
+        FF.Storage.updateState((x) => { x.settings.features = x.settings.features || {}; x.settings.features.voicePersona = p; });
+        renderSubPage(root, FF.Storage.getState());
+      };
+    });
+    root.querySelector('#set-open-ai-now')?.addEventListener('click', () => FF.VoiceAssistant?.open?.());
+    root.querySelectorAll('[data-inline-motion]').forEach((b) => {
+      b.onclick = () => {
+        const m = b.dataset.inlineMotion;
+        FF.Storage.updateState((x) => { x.settings.motionSpeed = m; });
+        document.documentElement.setAttribute('data-motion', m);
+        T()?.mountEffects?.();
+        renderSubPage(root, FF.Storage.getState());
+      };
+    });
+    root.querySelectorAll('[data-haptic-tier]').forEach((b) => {
+      b.onclick = () => {
+        const h = b.dataset.hapticTier;
+        FF.Storage.updateState((x) => {
+          x.settings.hapticTier = h;
+          x.settings.hapticsEnabled = h !== 'off';
+          x.settings.features = x.settings.features || {};
+          x.settings.features.hapticTier = h;
+        });
+        FF.Utils.haptic?.(10);
+        renderSubPage(root, FF.Storage.getState());
+      };
+    });
+    root.querySelectorAll('[data-glass-finish]').forEach((b) => {
+      b.onclick = () => {
+        FF.Storage.updateState((x) => { x.settings.glassFinish = b.dataset.glassFinish; });
+        applyGlassAndCornerStyle();
+        renderSubPage(root, FF.Storage.getState());
+      };
+    });
     root.querySelectorAll('[data-dock-slot]').forEach((sel) => {
       sel.onchange = () => {
         const slotKey = sel.dataset.dockSlot;

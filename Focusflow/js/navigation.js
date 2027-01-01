@@ -125,11 +125,15 @@
       </button>`;
     };
 
+    const concept = FF.Storage?.getState?.()?.settings?.conceptTheme || 'none';
+    const orbIcon = (concept !== 'none' && window.NexoraThemes?.renderCrest)
+      ? window.NexoraThemes.renderCrest(concept, 24)
+      : bookSvg;
     row.innerHTML = `
       ${sideBtn(slots.slot1)}
       ${sideBtn(slots.slot2)}
       <button type="button" class="mobile-nav-btn center-orb-btn ${currentView === 'study' ? 'active' : ''}" id="nx-center-orb-btn" data-view="study" aria-label="Study">
-        <span class="center-orb-ring" id="nx-center-orb-icon">${bookSvg}</span>
+        <span class="center-orb-ring" id="nx-center-orb-icon">${orbIcon}</span>
         <span class="center-orb-label">Study</span>
       </button>
       ${sideBtn(slots.slot4)}

@@ -546,6 +546,18 @@
     });
   }
 
+  function extractDominantPalette(imgEl) {
+    try {
+      if (window.ColorThief && imgEl && imgEl.complete) {
+        const ct = new window.ColorThief();
+        const rgb = ct.getColor(imgEl);
+        const pal = ct.getPalette(imgEl, 4);
+        return { dominant: rgb, palette: pal };
+      }
+    } catch (_) {}
+    return null;
+  }
+
   FF.Engines = {
     clampDt,
     getPerfProfile,
@@ -560,6 +572,7 @@
     SOUNDSCAPES,
     ensureTransformers,
     semanticSearch,
-    analyzeGarmentImage
+    analyzeGarmentImage,
+    extractDominantPalette
   };
 })();

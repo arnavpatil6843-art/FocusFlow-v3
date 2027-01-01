@@ -274,6 +274,14 @@
           clearProps: 'transform,opacity'
         }
       );
+      if (window.VanillaTilt && !FF.Engines?.getPerfProfile?.()?.lowPower) {
+        try {
+          const tiltTargets = Array.from(container.querySelectorAll('.bento-card, .nx-theme-showcase')).filter((el) => !el.vanillaTilt);
+          if (tiltTargets.length) {
+            window.VanillaTilt.init(tiltTargets, { max: 5, speed: 400, glare: true, 'max-glare': 0.14, gyroscope: false });
+          }
+        } catch (_) {}
+      }
     }
     const stripe = container.querySelector('.section-theme-stripe');
     if (stripe) {

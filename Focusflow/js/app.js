@@ -292,10 +292,18 @@
     syncHeaderPersona();
     const prof = document.getElementById('header-profile-btn');
     const search = document.getElementById('header-search-btn');
-    const hub = document.getElementById('header-hub-btn');
+    const aiBtn = document.getElementById('header-ai-btn');
 
     if (search) search.innerHTML = FF.Icons?.search || '⌕';
-    if (hub) hub.innerHTML = FF.Icons?.edit || '✎';
+    if (aiBtn) {
+      aiBtn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>';
+      aiBtn.onclick = (e) => {
+        FF.Engines?.playSpatialTap?.(e.clientX, 'tap');
+        FF.Utils?.haptic?.(10);
+        FF.VoiceAssistant?.open?.();
+      };
+      FF.VoiceAssistant?.syncVisibility?.();
+    }
 
     if (prof) {
       prof.onclick = () => {
@@ -324,7 +332,6 @@
       };
     }
     if (search) search.onclick = () => FF.Navigation?.openGlobalSearch?.();
-    if (hub) hub.onclick = openBrainDumpModal;
   }
 
   function openBrainDumpModal() {
@@ -595,6 +602,33 @@
       if (targetId && targetId !== sourceId) swapWidgetsById(sourceId, targetId);
     };
 
+    const grid = root.querySelector('#home-bento-grid');
+    if (window.Sortable && grid) {
+      if (grid._nxSortable) { try { grid._nxSortable.destroy(); } catch (_) {} }
+      grid._nxSortable = window.Sortable.create(grid, {
+        handle: '[data-w-drag]',
+        animation: 180,
+        ghostClass: 'nx-dragging-card',
+        delay: 0,
+        onStart: () => U().haptic?.(8),
+        onEnd: () => {
+          const orderedIds = Array.from(grid.querySelectorAll('.bento-card[data-w-id]')).map((el) => el.dataset.wId);
+          FF.Motion?.captureHomeFlip?.();
+          S().updateState((s) => {
+            const list = s.homeLayout?.widgets || [];
+            const byId = new Map(list.map((w) => [w.id, w]));
+            const reordered = orderedIds.map((id) => byId.get(id)).filter(Boolean);
+            const hidden = list.filter((w) => !orderedIds.includes(w.id));
+            s.homeLayout.widgets = [...reordered, ...hidden];
+          });
+          U().haptic?.(10);
+          renderHome();
+          FF.Motion?.playHomeFlip?.();
+        }
+      });
+      return;
+    }
+
     root.querySelectorAll('[data-w-drag]').forEach((handle) => {
       handle.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -768,7 +802,7 @@
     zen.classList.remove('hidden'); renderLiveFocusPill();
     FF.Cockpit?.mount?.();
     FF.EyeTracker?.start?.();
-    FF.VoiceAssistant?.checkInStudyStart?.();
+    FF.VoiceAssistant?.startStudyCompanion?.();
   }
 
   function exitZen() {
@@ -776,6 +810,7 @@
     FF.Cockpit?.unmount?.();
     FF.EyeTracker?.stop?.();
     FF.Engines?.stopSoundscape?.();
+    FF.VoiceAssistant?.stopStudyCompanion?.();
   }
 
   /* -------------------- 6-Digit PIN & Stealth/Panic Engine -------------------- */
