@@ -90,7 +90,7 @@
       const steps = [
         { element: '#app-header', popover: { title: 'Command Header', description: 'Swipe horizontally then double-tap for instant Stealth Panic Lock.' } },
         { element: '#nx-center-orb-btn', popover: { title: 'Center Study Orb', description: 'Launch your Focus Timer and Zen Virtual Cockpit from anywhere.' } },
-        { element: '#nx-voice-fab', popover: { title: 'Multilingual AI Assistant', description: 'Speak or type in Hindi, Marathi, English, Hinglish, or Manglish.' } },
+        { element: '#header-ai-btn', popover: { title: 'AI Guardian Orb', description: 'Tap the glowing header orb to talk or type in Hindi, Marathi, or English.' } },
         { element: '#home-bento-grid .bento-card', popover: { title: 'Modular Bento Deck', description: 'Long-press any tile to drag, resize, or customize your cockpit.' } },
         { element: '#tt-add-btn', popover: { title: 'Quick Timetable Slot', description: 'Schedule tasks with real-time collision guard & +10m buffers.' } },
         { element: '#mobile-nav', popover: { title: '5-Slot Navigation Dock', description: 'Your pinned views stay locked — tap More for all 9 dashboards.' } }

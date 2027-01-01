@@ -114,12 +114,13 @@ jobs:
             assets/vendor/colorthief \
             assets/vendor/simplex-noise \
             assets/vendor/gl-matrix \
-            assets/vendor/roughjs
+            assets/vendor/roughjs \
+            assets/vendor/sortablejs
           npm --prefix /tmp/nxengines install --no-save \
             gsap lenis three @lottiefiles/dotlottie-web \
             driver.js canvas-confetti culori howler matter-js \
             @xenova/transformers @ffmpeg/ffmpeg @ffmpeg/util @ffmpeg/core \
-            vanilla-tilt colorthief simplex-noise gl-matrix roughjs
+            vanilla-tilt colorthief simplex-noise gl-matrix roughjs sortablejs
 
           cp /tmp/nxengines/node_modules/gsap/dist/gsap.min.js assets/vendor/gsap/
           cp /tmp/nxengines/node_modules/gsap/dist/Flip.min.js assets/vendor/gsap/
@@ -171,6 +172,7 @@ jobs:
           cp /tmp/nxengines/node_modules/simplex-noise/dist/esm/simplex-noise.js assets/vendor/simplex-noise/
           cp /tmp/nxengines/node_modules/gl-matrix/gl-matrix-min.js assets/vendor/gl-matrix/
           cp /tmp/nxengines/node_modules/roughjs/bundled/rough.js assets/vendor/roughjs/
+          cp /tmp/nxengines/node_modules/sortablejs/Sortable.min.js assets/vendor/sortablejs/
 
           rm -rf /tmp/nxengines
           du -sh assets/vendor assets/vendor/*

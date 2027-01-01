@@ -120,6 +120,7 @@
     if (opts.emerge) shouldEmergeNextRender = true;
     else T()?.playThemeSfx?.('tap');
     ensureTimerLoop();
+    FF.VoiceAssistant?.startStudyCompanion?.();
     FF.App?.renderLiveFocusPill?.();
     render();
   }
@@ -136,6 +137,7 @@
       cur.endTimestamp = null;
     });
     T()?.playThemeSfx?.('tap');
+    FF.VoiceAssistant?.stopStudyCompanion?.();
     FF.App?.renderLiveFocusPill?.();
     render();
   }
@@ -149,6 +151,7 @@
       s.study.timer.endTimestamp = null;
       s.study.timer.remainingSeconds = Math.max(1, Number(s.study.studyDurationMinutes || 25)) * 60;
     });
+    FF.VoiceAssistant?.stopStudyCompanion?.();
     FF.App?.renderLiveFocusPill?.();
     render();
   }

@@ -247,30 +247,65 @@
     } catch (_) {}
   }
 
+  let companionTimer = null;
+  let studyCompanionActive = false;
+
+  function isEnabled() {
+    const f = FF.Storage?.getState?.()?.settings?.features;
+    if (!f) return true;
+    return f.aiAssistant !== false && f.voiceAssistant !== false;
+  }
+
+  function startStudyCompanion() {
+    if (!isEnabled()) return;
+    stopStudyCompanion();
+    studyCompanionActive = true;
+    document.getElementById('header-ai-btn')?.classList.add('study-active');
+    checkInStudyStart();
+    companionTimer = setInterval(() => {
+      if (!studyCompanionActive || !isEnabled()) { stopStudyCompanion(); return; }
+      const st = FF.Storage?.getState?.();
+      const phase = st?.study?.timer?.phase || 'study';
+      if (phase === 'break') {
+        checkInBreak();
+      } else {
+        const msg = 'Focus solid hai — keep going! Main yahin hoon.';
+        FF.Utils?.showToast?.(`Guardian: ${msg}`, { duration: 3500 });
+        speak(msg, 'steady');
+      }
+    }, 25 * 60 * 1000);
+  }
+
+  function stopStudyCompanion() {
+    studyCompanionActive = false;
+    if (companionTimer) { clearInterval(companionTimer); companionTimer = null; }
+    document.getElementById('header-ai-btn')?.classList.remove('study-active');
+  }
+
   function checkInStudyStart() {
-    if (FF.Storage?.getState?.()?.settings?.features?.voiceAssistant === false) return;
+    if (!isEnabled() || !studyCompanionActive) return;
     const msg = 'Kaise ho? Aaj ka plan kya hai?';
     FF.Utils?.showToast?.(`Guardian: ${msg}`, { duration: 3600 });
     speak(msg, 'steady');
   }
 
   function checkInBreak() {
-    if (FF.Storage?.getState?.()?.settings?.features?.voiceAssistant === false) return;
+    if (!isEnabled() || !studyCompanionActive) return;
     const msg = 'Bohat padh liya, 10 min ka stretch break lo.';
     FF.Utils?.showToast?.(`Guardian: ${msg}`, { duration: 4000 });
     speak(msg, 'fatigue');
   }
 
   function warnDistraction() {
-    if (FF.Storage?.getState?.()?.settings?.features?.voiceAssistant === false) return;
+    if (!isEnabled() || !studyCompanionActive) return;
     const msg = 'Focus loose mat karo, yeh topic important hai!';
     FF.Utils?.showToast?.(`Guardian: ${msg}`, { duration: 4000 });
     speak(msg, 'procrastination');
   }
 
   function open() {
-    if (FF.Storage?.getState?.()?.settings?.features?.voiceAssistant === false) {
-      FF.Utils?.showToast?.('Enable AI Voice Assistant in Settings → 04 Spatial Audio');
+    if (!isEnabled()) {
+      FF.Utils?.showToast?.('Enable AI Guardian in Settings → 04 Audio & AI Guardian');
       return;
     }
     const emo = 'steady';
@@ -359,30 +394,30 @@
   }
 
   function syncVisibility() {
-    const enabled = FF.Storage?.getState?.()?.settings?.features?.voiceAssistant !== false;
-    if (!fabEl) {
-      fabEl = document.getElementById('nx-voice-fab');
-      if (!fabEl) {
-        fabEl = document.createElement('button');
-        fabEl.id = 'nx-voice-fab';
-        fabEl.type = 'button';
-        fabEl.className = 'nx-voice-fab glass-card';
-        fabEl.setAttribute('aria-label', 'Open Multilingual AI Assistant');
-        fabEl.innerHTML = FF.Icons?.get?.('mic') || '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3M8 22h8"/></svg>';
-        fabEl.addEventListener('click', (e) => {
-          FF.Engines?.playSpatialTap?.(e.clientX, 'tap');
-          FF.Utils?.haptic?.(10);
-          open();
-        });
-        document.body.appendChild(fabEl);
-      }
+    const enabled = isEnabled();
+    const btn = document.getElementById('header-ai-btn');
+    if (btn) {
+      btn.classList.toggle('hidden', !enabled);
+      btn.classList.toggle('study-active', enabled && studyCompanionActive);
     }
-    fabEl.classList.toggle('hidden', !enabled);
+    if (!enabled) stopStudyCompanion();
+    // Clean up any legacy floating FAB if present
+    document.getElementById('nx-voice-fab')?.remove();
   }
 
   function init() {
     syncVisibility();
   }
 
-  FF.VoiceAssistant = { init, open, processCommand: parseIntents, syncVisibility, checkInStudyStart, checkInBreak, warnDistraction };
+  FF.VoiceAssistant = {
+    init,
+    open,
+    processCommand: parseIntents,
+    syncVisibility,
+    startStudyCompanion,
+    stopStudyCompanion,
+    checkInStudyStart,
+    checkInBreak,
+    warnDistraction
+  };
 })();
