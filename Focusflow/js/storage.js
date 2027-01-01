@@ -350,7 +350,12 @@
           studyTelemetry: true,
           scheduleGuard: true,
           fitnessOverload: true,
-          habitRules: true
+          habitRules: true,
+          voiceAssistant: true,
+          voicePersona: 'auto',
+          eyeTracker: false,
+          virtualCockpit: true,
+          batterySaverAuto: true
         },
         appLockEnabled: false,
         appLockHash: '',

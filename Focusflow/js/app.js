@@ -774,10 +774,14 @@
       };
       if (FF.Engines?.isEnabled?.('focusSoundscapes')) FF.Engines?.startSoundscape?.(th.id);
     }
+    FF.VirtualCockpit?.mount?.(th.id);
+    if (FF.Engines?.isEnabled?.('eyeTracker')) FF.EyeTracker?.start?.();
     zen.classList.remove('hidden'); renderLiveFocusPill();
   }
 
   function exitZen() {
+    FF.VirtualCockpit?.unmount?.();
+    FF.EyeTracker?.stop?.();
     document.getElementById('zen-curtain')?.classList.add('hidden');
   }
 
@@ -1019,6 +1023,8 @@
 
       const st = S().getState();
       await applyAllAppearance();
+      FF.Engines?.init?.();
+      FF.VoiceAssistant?.syncFab?.();
       renderHeader();
       FF.Navigation?.renderNavigation?.();
       setupStealthGestures();

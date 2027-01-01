@@ -197,8 +197,12 @@
       }
       return sh;
     };
+    const perf = window.FF?.Engines?.getPerfProfile?.() || { lowPower: false, shaderOctaves: 5 };
+    const fragResolved = perf.shaderOctaves <= 3
+      ? FRAG_SRC.replace('for(int i = 0; i < 5; i++)', 'for(int i = 0; i < 3; i++)')
+      : FRAG_SRC;
     const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
-    const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+    const fs = compile(gl.FRAGMENT_SHADER, fragResolved);
     if (!vs || !fs) return null;
 
     const prog = gl.createProgram();
@@ -866,8 +870,15 @@
         ctx.restore();
       };
 
+      const launchPerf = window.FF?.Engines?.getPerfProfile?.() || { lowPower: false, minFrameMs: 0 };
+      let lastFrameTs = startTs;
       const frame = (now) => {
         if (cleaned) return;
+        if (launchPerf.minFrameMs && (now - lastFrameTs) < launchPerf.minFrameMs && now - startTs < durMs) {
+          rafId = requestAnimationFrame(frame);
+          return;
+        }
+        lastFrameTs = now;
         const tSec = (now - startTs) / 1000;
         const p = Math.min(1, (now - startTs) / durMs);
         if (p >= handoffFrac && !handoffDone) triggerHandoff();
