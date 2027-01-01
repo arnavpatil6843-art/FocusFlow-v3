@@ -268,7 +268,7 @@
             </button>
             ${navRow('permissions', FF.Icons.shield, 'Android Permissions & Shield', isNative ? 'Accessibility, Overlay, Usage & Steps' : 'Native APK permission hooks')}
             ${navRow('backup', FF.Icons.database, 'Full Backup & Vault (.nexora)', '1-tap ZIP export & restore of state, media & PDFs.')}
-            ${navRow('guide', FF.Icons.book, 'Interactive Field Guide', 'Visual gestures & Driver.js spotlight walkthrough.')}
+            ${navRow('guide', FF.Icons.book, 'Interactive Field Guide', 'Voice AI, Cockpit, Eye-Tracker, Recap & Driver.js tour.')}
           </div>
         </section>
       </div>`;
@@ -387,7 +387,8 @@
       bodyHtml = `<div class="glass-card card-pad stack-md"><div class="grid-3">${GLASS_STYLES.map((g) => `<button type="button" class="palette-swatch-card ${(s.glassStyle || 'crystal') === g.id ? 'active' : ''}" data-glass-key="${g.id}"><strong>${esc(g.name)}</strong><span class="tiny-note">${esc(g.desc)}</span></button>`).join('')}</div><div class="grid-3">${CORNER_STYLES.map((c) => `<button type="button" class="palette-swatch-card ${(s.cornerStyle || 'editorial') === c.id ? 'active' : ''}" data-corner-key="${c.id}"><strong>${esc(c.name)}</strong><span class="tiny-note">${esc(c.desc)}</span></button>`).join('')}</div><div class="grid-2">${Object.entries(FONT_PRESETS).map(([k, fp]) => `<button type="button" class="palette-swatch-card ${(s.fontPreset || 'editorial') === k ? 'active' : ''}" data-font-key="${k}"><div style="font-family:${fp.serif};font-size:1.1rem;color:var(--accent-primary);">Nexora</div><strong>${esc(fp.name)}</strong></button>`).join('')}</div><div class="grid-2"><label class="btn btn-primary btn-sm" style="cursor:pointer;" for="set-wp-inp">Wallpaper<input id="set-wp-inp" type="file" accept="image/*" class="hidden"></label><button type="button" class="btn btn-danger btn-sm" id="set-wp-clear">Clear</button></div></div>`;
     } else if (activeSubPage === 'animations') {
       const anims = s.animations || {};
-      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="grid-3">${SIGNATURE_ANIMATIONS.map((m) => `<button type="button" class="palette-swatch-card ${(s.motionSpeed || 'cinema') === m.id ? 'active' : ''}" data-motion-pick="${m.id}"><strong>${esc(m.name)}</strong><span class="tiny-note">${esc(m.desc)}</span></button>`).join('')}</div><div class="stack-sm">${(FF.Storage.ANIMATION_META || []).map((m) => `<label class="switch-row" style="border-bottom:1px solid var(--surface-border);"><div><strong style="font-size:0.82rem;">${esc(m.label)}</strong><div class="tiny-note">${esc(m.desc)}</div></div><span class="switch"><input type="checkbox" data-anim-key="${esc(m.key)}" ${anims[m.key] !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label>`).join('')}</div></div>`;
+      const perf = E()?.getPerfProfile?.() || { dprCap: Math.min(1.5, window.devicePixelRatio || 1), shaderOctaves: 5, targetFps: 60, lowPower: false };
+      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="glass-subcard flex-between" style="flex-wrap:wrap;gap:0.4rem;"><div><strong style="font-size:0.82rem;">Galaxy F23 5G Profile</strong><div class="tiny-note tabular-nums">DPR ≤ ${perf.dprCap.toFixed(1)} • ${perf.shaderOctaves}-octave GLSL • ${perf.targetFps}fps target</div></div><span class="badge-pill ${perf.lowPower ? '' : 'badge-sage'}">${perf.lowPower ? 'SAVER 30FPS' : 'LOCKED 60FPS'}</span></div><div class="grid-3">${SIGNATURE_ANIMATIONS.map((m) => `<button type="button" class="palette-swatch-card ${(s.motionSpeed || 'cinema') === m.id ? 'active' : ''}" data-motion-pick="${m.id}"><strong>${esc(m.name)}</strong><span class="tiny-note">${esc(m.desc)}</span></button>`).join('')}</div><div class="stack-sm">${(FF.Storage.ANIMATION_META || []).map((m) => `<label class="switch-row" style="border-bottom:1px solid var(--surface-border);"><div><strong style="font-size:0.82rem;">${esc(m.label)}</strong><div class="tiny-note">${esc(m.desc)}</div></div><span class="switch"><input type="checkbox" data-anim-key="${esc(m.key)}" ${anims[m.key] !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label>`).join('')}</div></div>`;
     } else if (activeSubPage === 'widgets') {
       const alpha = Number.isFinite(Number(s.widgetGlassAlpha)) ? Number(s.widgetGlassAlpha) : 12;
       bodyHtml = `<div class="glass-card card-pad stack-md"><label class="switch-row"><div><strong>Themed Widgets</strong><div class="tiny-note">On: theme art • Off: crystal glass</div></div><span class="switch"><input type="checkbox" id="wg-theme-tog" ${s.themeWidgets !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><div class="chip-group">${[0, 12, 28, 45].map((pct) => `<button type="button" class="chip-btn ${alpha === pct ? 'active' : ''}" data-wg-alpha="${pct}">${pct}%</button>`).join('')}</div><button type="button" class="btn btn-primary btn-sm" id="wg-push-btn">Refresh Widgets</button></div>`;
@@ -428,7 +429,16 @@
     root.querySelector('#guide-open-wizard')?.addEventListener('click', () => FF.SetupWizard?.open?.());
     root.querySelector('#guide-start-tour')?.addEventListener('click', () => FF.Guide?.startTour?.());
     root.querySelectorAll('[data-g-tab]').forEach((b) => { b.onclick = () => { activeGuideTab = b.dataset.gTab; renderSubPage(root, FF.Storage.getState()); }; });
-    root.querySelectorAll('[data-guide-jump]').forEach((b) => { b.onclick = () => { closeSubPage(); FF.Navigation.goTo(b.dataset.guideJump); }; });
+    root.querySelectorAll('[data-guide-jump]').forEach((b) => {
+      b.onclick = () => {
+        const target = b.dataset.guideJump;
+        if (target === 'voice_ai') { FF.VoiceAssistant?.openModal?.(); return; }
+        if (target === 'recap') { FF.CinemaTrailer?.openModal?.(); return; }
+        if (target === 'zen_cockpit') { closeSubPage(); FF.Navigation.goTo('study'); setTimeout(() => FF.App?.enterZen?.(), 140); return; }
+        closeSubPage();
+        FF.Navigation.goTo(target);
+      };
+    });
     root.querySelector('#vb-autoplay-tog')?.addEventListener('change', (e) => E()?.setFeature?.('videoAutoplay', e.target.checked));
     root.querySelector('#pal-oklch-tog')?.addEventListener('change', (e) => E()?.setFeature?.('oklchEngine', e.target.checked));
     root.querySelector('#vb-slider')?.addEventListener('input', (e) => { const pct = Number(e.target.value); const dec = (pct / 100).toFixed(2); document.documentElement.style.setProperty('--video-opacity', dec); root.querySelector('#vb-readout').textContent = `${pct}%`; FF.Storage.updateState((x) => { x.settings.videoOpacity = Number(dec); }, true); });
@@ -447,7 +457,7 @@
     root.querySelector('#wg-theme-tog')?.addEventListener('change', (e) => { FF.Storage.updateState((x) => { x.settings.themeWidgets = e.target.checked; }); FF.App?.syncNativeWidgets?.(); });
     root.querySelectorAll('[data-wg-alpha]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.widgetGlassAlpha = Number(b.dataset.wgAlpha); }); FF.App?.syncNativeWidgets?.(); renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelector('#wg-push-btn')?.addEventListener('click', () => { FF.App?.syncNativeWidgets?.(); FF.Utils.showToast('Widgets updated'); });
-    root.querySelector('#set-notif-save')?.addEventListener('click', () => { FF.Storage.updateState((x) => { x.settings.notificationsMaster = root.querySelector('#set-notif-master').checked; x.settings.hapticsEnabled = root.querySelector('#set-haptics').checked; x.settings.soundProfile = root.querySelector('#set-sound').value; x.settings.notifLeadMinutes = Math.max(0, Number(root.querySelector('#set-lead').value) || 10); }); FF.Notifications?.requestBrowserPermission?.(); FF.Notifications?.syncAllReminders?.(); FF.Utils.showToast('Saved'); });
+    root.querySelector('#set-notif-save')?.addEventListener('click', () => { FF.Storage.updateState((x) => { const hOn = root.querySelector('#set-haptics').checked; x.settings.notificationsMaster = root.querySelector('#set-notif-master').checked; x.settings.hapticsEnabled = hOn; x.settings.features = x.settings.features || {}; x.settings.features.hapticTier = hOn ? (x.settings.features.hapticTier === 'off' ? 'medium' : (x.settings.features.hapticTier || 'medium')) : 'off'; x.settings.soundProfile = root.querySelector('#set-sound').value; x.settings.notifLeadMinutes = Math.max(0, Number(root.querySelector('#set-lead').value) || 10); }); FF.Notifications?.requestBrowserPermission?.(); FF.Notifications?.syncAllReminders?.(); FF.Utils.showToast('Saved'); });
     root.querySelector('#p-grant-acc')?.addEventListener('click', () => FF.Native?.openAccessibilitySettings?.());
     root.querySelector('#p-grant-ov')?.addEventListener('click', () => FF.Native?.openOverlaySettings?.());
     root.querySelector('#p-grant-usg')?.addEventListener('click', () => FF.Native?.openUsageStatsSettings?.());
