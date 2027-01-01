@@ -1,7 +1,7 @@
 /**
- * Focusflow/js/settings.js — Nexora V10.14 5-Tier Settings, Explicit Dock & Field Manual
- * • Displays 3D hardware tiles across all Settings rows and 44×44 emblems in 20 Worlds
- * • Hydrates Settings <select> controls cleanly once via FF.Utils.hydrateGlassPickers
+ * Focusflow/js/settings.js — Nexora V10.16 5-Tier Settings, Explicit Dock, Widget-Themed 20 Worlds & Field Manual
+ * • Displays 3D hardware tiles across all Settings rows and 44×44 emblems + widget backdrops in 20 Worlds
+ * • Stealth Mode completely excluded from Settings (only accessible via Smart Typer search PIN / first-time "stealth mode")
  */
 (function () {
   'use strict';
@@ -98,7 +98,7 @@
     { id: 'habits', title: 'Habit Rhythm', tag: 'Consistency', summary: 'Grouped daily rituals with streaks and freeze tokens.', controls: 'Tap to check off and earn XP.' },
     { id: 'styleStudio', title: 'Style Studio', tag: 'Stylist', summary: 'Stylist Chat (links on request), Lookbook Canvas, and My Capsule.', controls: 'Use Fit Focus to crop & score garments.' },
     { id: 'analytics', title: 'Analytics & Budgets', tag: 'Telemetry', summary: 'Daily score breakdown, sleep readiness, and study momentum.', controls: 'Log sleep to calibrate readiness.' },
-    { id: 'settings', title: 'Settings & 20 Worlds', tag: 'System', summary: 'Explicit 5-slot dock, 20 worlds, palettes, widgets, Stealth Mode, and .nexora backups.', controls: 'Type "stealth mode" in Smart Typer to configure; 1 swipe + double tap on header locks.' }
+    { id: 'settings', title: 'Settings & 20 Worlds', tag: 'System', summary: 'Explicit 5-slot dock, 20 worlds, palettes, widgets, and .nexora backups.', controls: 'Customize your workspace, themes, and backup files.' }
   ];
 
   function applyPalettePreset() {
@@ -167,9 +167,8 @@
           </div>
         </div>
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">4. Security &amp; Backup</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">4. Backup &amp; Diagnostics</div>
           <div class="glass-card settings-group-card">
-            ${row('applock', FF.Icons.lock, 'App Passcode & Stealth Mode', st.stealth?.configured ? `Trigger: ${st.stealth.triggerWord || '#vault'}` : 'Type "stealth mode" in search')}
             ${row('backup', FF.Icons.database, '.nexora Backup & Diagnostics', 'State, media, wallpaper & PDFs')}
           </div>
         </div>
@@ -229,7 +228,27 @@
     } else if (activeSubPage === 'worlds') {
       const catalog = T()?.getCatalog?.() || [];
       const brightPct = Math.round((s.videoOpacity ?? 0.90) * 100);
-      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="stack-sm"><div class="flex-between"><strong>Video Clarity</strong><span id="vb-readout" class="badge-pill tabular-nums">${brightPct}%</span></div><input type="range" id="vb-slider" min="30" max="100" step="2" value="${brightPct}" style="width:100%;accent-color:var(--accent-primary);"></div><div class="nx-theme-showcase-grid">${catalog.map((th) => `<button type="button" class="nx-theme-showcase ${curConcept === th.id ? 'active' : ''}" data-concept-pick="${esc(th.id)}">${th.briefing || th.wallpaper ? `<div class="nx-theme-showcase-bg" style="background-image:url('${th.briefing || th.wallpaper}');"></div>` : ''}<span class="nx-theme-crest">${T()?.renderCrest?.(th.id, 44) || ''}</span><div class="nx-theme-info"><div class="nx-theme-name">${esc(th.name)}</div><div class="nx-theme-sub">${esc(th.sub)}</div></div></button>`).join('')}</div></div>`;
+      bodyHtml = `
+        <div class="glass-card card-pad stack-md">
+          <div class="stack-sm">
+            <div class="flex-between">
+              <strong>Video Clarity</strong>
+              <span id="vb-readout" class="badge-pill tabular-nums">${brightPct}%</span>
+            </div>
+            <input type="range" id="vb-slider" min="30" max="100" step="2" value="${brightPct}" style="width:100%;accent-color:var(--accent-primary);">
+          </div>
+          <div class="nx-theme-showcase-grid">
+            ${catalog.map((th) => `
+              <button type="button" class="nx-theme-showcase ${curConcept === th.id ? 'active' : ''}" data-concept-pick="${esc(th.id)}" style="--wt-bg:${esc(th.bg)};--wt-dot:${esc(th.dot)};--wt-sec:${esc(th.sec)};">
+                ${T()?.renderWorldWidgetBg?.(th.id) || ''}
+                <span class="nx-theme-crest">${T()?.renderCrest?.(th.id, 44) || ''}</span>
+                <div class="nx-theme-info">
+                  <div class="nx-theme-name">${esc(th.name)}</div>
+                  <div class="nx-theme-sub">${esc(th.sub)}</div>
+                </div>
+              </button>`).join('')}
+          </div>
+        </div>`;
     } else if (activeSubPage === 'palettes') {
       const list = activeThemeCategory === 'all' ? UI_THEMES : UI_THEMES.filter((t) => t.category === activeThemeCategory);
       bodyHtml = `<div class="glass-card card-pad stack-md"><div class="chip-group">${['all', 'dark', 'light', 'minimal', 'trendy'].map((c) => `<button type="button" class="chip-btn ${activeThemeCategory === c ? 'active' : ''}" data-cat-flt="${c}">${c.toUpperCase()}</button>`).join('')}</div><div class="palette-grid">${list.map((pal) => `<button type="button" class="palette-swatch-card ${curPalette === pal.id ? 'active' : ''}" data-palette-key="${pal.id}"><div class="palette-multi-strip"><span class="palette-strip-color" style="background:${pal.cream};"></span><span class="palette-strip-color" style="background:${pal.primary};"></span><span class="palette-strip-color" style="background:${pal.secondary};"></span><span class="palette-strip-color" style="background:${pal.tertiary};"></span></div><strong style="font-size:0.84rem;margin-top:0.2rem;">${esc(pal.name)}</strong><div class="tiny-note">${esc(pal.desc)}</div></button>`).join('')}</div></div>`;
@@ -247,9 +266,6 @@
       bodyHtml = `<div class="glass-card card-pad stack-sm"><label class="switch-row"><strong>Master Alerts</strong><span class="switch"><input type="checkbox" id="set-notif-master" ${s.notificationsMaster !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><label class="switch-row"><strong>Haptics</strong><span class="switch"><input type="checkbox" id="set-haptics" ${s.hapticsEnabled !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><div class="form-group"><label class="form-label" for="set-sound">Sound Profile</label><select id="set-sound" class="input-field"><option value="chimes" ${(s.soundProfile || 'chimes') === 'chimes' ? 'selected' : ''}>Short Tactile Ticks</option><option value="silent" ${s.soundProfile === 'silent' ? 'selected' : ''}>Silent</option></select></div><div class="form-group"><label class="form-label" for="set-lead">Reminder Lead (Mins)</label><input id="set-lead" type="number" min="0" max="60" class="input-field" value="${s.notifLeadMinutes ?? 10}"></div><button type="button" class="btn btn-primary btn-sm" id="set-notif-save">Save</button></div>`;
     } else if (activeSubPage === 'permissions') {
       bodyHtml = `<div class="glass-card card-pad stack-sm"><div class="glass-subcard flex-between"><strong>Accessibility</strong><button type="button" class="btn btn-primary btn-sm" id="p-grant-acc">Open</button></div><div class="glass-subcard flex-between"><strong>Overlay</strong><button type="button" class="btn btn-ghost btn-sm" id="p-grant-ov">Open</button></div><div class="glass-subcard flex-between"><strong>Usage Stats</strong><button type="button" class="btn btn-ghost btn-sm" id="p-grant-usg">Open</button></div><div class="glass-subcard flex-between"><strong>Steps</strong><button type="button" class="btn btn-sage btn-sm" id="p-grant-stp">Allow</button></div></div>`;
-    } else if (activeSubPage === 'applock') {
-      const configured = Boolean(st.stealth?.configured && st.stealth?.pinHash);
-      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="tiny-note">Stealth status: <strong>${configured ? `Configured (${esc(st.stealth.triggerWord || '#vault')})` : 'Type "stealth mode" in Smart Typer to set up'}</strong></div><div class="grid-2"><button type="button" class="btn btn-primary btn-sm" id="st-open-setup">${configured ? 'Update PIN / Word' : 'Set 6-Digit PIN'}</button><button type="button" class="btn btn-danger btn-sm" id="st-panic-lock">Panic Lock Now</button></div></div>`;
     } else if (activeSubPage === 'backup') {
       const backups = FF.Storage.getBackups?.() || [];
       bodyHtml = `<div class="glass-card card-pad stack-md"><div class="grid-2"><button type="button" class="btn btn-primary btn-sm" id="bk-export">Export .nexora</button><label class="btn btn-sage btn-sm" style="cursor:pointer;" for="bk-import">Restore<input id="bk-import" type="file" accept=".nexora,.zip" class="hidden"></label></div>${backups.map((b) => `<div class="glass-subcard flex-between"><span class="tiny-note">${esc(b.date)}</span><button type="button" class="btn btn-ghost btn-sm" data-bk-res="${esc(b.id)}">Restore</button></div>`).join('')}<button type="button" class="btn btn-danger btn-sm" id="bk-reset-all">Reset Data</button></div>`;
@@ -259,7 +275,7 @@
       bodyHtml = `<div class="glass-card card-pad stack-sm"><div class="form-row"><div class="form-group"><label class="form-label" for="set-name">Name</label><input id="set-name" class="input-field" value="${esc(st.profile.name || '')}" placeholder="Name"></div><div class="form-group"><label class="form-label" for="set-alias">App Alias</label><input id="set-alias" class="input-field" value="${esc(st.profile.appAlias || 'NEXORA')}" placeholder="Alias"></div></div><div class="form-group"><label class="form-label" for="set-focus">Primary Focus</label><input id="set-focus" class="input-field" value="${esc(st.profile.primaryFocus || '')}" placeholder="e.g. JEE + Glow-up"></div><div class="form-group"><label class="form-label" for="set-persona">Header Display</label><select id="set-persona" class="input-field"><option value="greeting" ${(st.profile.headerPersona || 'greeting') === 'greeting' ? 'selected' : ''}>Greeting</option><option value="mantra" ${st.profile.headerPersona === 'mantra' ? 'selected' : ''}>Mantra</option></select></div><div class="form-group"><label class="form-label" for="set-mantra">Header Mantra</label><input id="set-mantra" class="input-field" value="${esc(st.profile.headerMantra || '')}" placeholder="Mantra"></div><div class="form-group"><label class="form-label" for="set-gemkey">Gemini API Key (Optional)</label><input id="set-gemkey" type="password" class="input-field" value="${esc(st.styleStudio?.geminiApiKey || '')}" placeholder="Optional Gemini API key"></div><button type="button" class="btn btn-primary" id="set-save-profile">Save</button></div>`;
     }
 
-    const titles = { profile: 'Profile', nav_dock: 'Navigation Dock', worlds: '20 Worlds', palettes: 'Palettes', layouts: 'Layouts', glass: 'Glass & Fonts', animations: 'Motion', widgets: 'Widgets', notifications: 'Alerts', permissions: 'Permissions', applock: 'Security & Stealth', backup: 'Backup', guide: 'Quick Guide' };
+    const titles = { profile: 'Profile', nav_dock: 'Navigation Dock', worlds: '20 Worlds', palettes: 'Palettes', layouts: 'Layouts', glass: 'Glass & Fonts', animations: 'Motion', widgets: 'Widgets', notifications: 'Alerts', permissions: 'Permissions', backup: 'Backup', guide: 'Quick Guide' };
     root.innerHTML = `<div class="section-header"><div class="flex-center" style="gap:0.6rem;"><button type="button" class="icon-btn" id="set-back-btn">${FF.Icons.chevronLeft}</button><h2 class="section-title" style="font-size:1.35rem;">${esc(titles[activeSubPage] || 'Settings')}</h2></div></div>${bodyHtml}`;
 
     FF.Utils?.hydrateGlassPickers?.(root);
@@ -303,8 +319,6 @@
     root.querySelector('#p-grant-ov')?.addEventListener('click', () => FF.Native?.openOverlaySettings?.());
     root.querySelector('#p-grant-usg')?.addEventListener('click', () => FF.Native?.openUsageStatsSettings?.());
     root.querySelector('#p-grant-stp')?.addEventListener('click', () => FF.Native?.requestStepPermission?.());
-    root.querySelector('#st-open-setup')?.addEventListener('click', () => FF.App?.openStealthSetupModal?.(() => renderSubPage(root, FF.Storage.getState())));
-    root.querySelector('#st-panic-lock')?.addEventListener('click', () => FF.App?.lockStealthNow?.(true));
     root.querySelector('#bk-export')?.addEventListener('click', async () => { try { const blob = await FF.Backup.exportFullZip(); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `nexora-${FF.Utils.todayStr()}.nexora`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 4000); } catch (err) { FF.Utils.showToast(err?.message || 'Export failed'); } });
     root.querySelector('#bk-import')?.addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; try { await FF.Backup.importFullZip(f); await FF.App?.applyAllAppearance?.(); FF.App?.renderHeader?.(); FF.Navigation.renderNavigation(); closeSubPage(); } catch (err) { FF.Utils.showToast(err?.message || 'Restore failed'); } });
     root.querySelectorAll('[data-bk-res]').forEach((b) => { b.onclick = () => { if (FF.Storage.restoreBackup(b.dataset.bkRes)) { FF.App?.applyAllAppearance?.(); closeSubPage(); } }; });
@@ -312,10 +326,14 @@
     root.querySelector('#set-save-profile')?.addEventListener('click', () => { FF.Storage.updateState((x) => { x.profile.name = root.querySelector('#set-name').value.trim() || 'Friend'; x.profile.appAlias = root.querySelector('#set-alias').value.trim() || 'NEXORA'; x.profile.primaryFocus = root.querySelector('#set-focus').value.trim(); x.profile.headerPersona = root.querySelector('#set-persona').value; x.profile.headerMantra = root.querySelector('#set-mantra').value.trim(); x.styleStudio.geminiApiKey = root.querySelector('#set-gemkey').value.trim(); }); FF.App?.syncHeaderPersona?.(); FF.Navigation.syncMobileShortcuts(); closeSubPage(); });
   }
 
-  function openSubPage(pageId) { activeSubPage = pageId || null; render(); }
+  function openSubPage(pageId) {
+    if (pageId === 'applock') { activeSubPage = null; render(); return; }
+    activeSubPage = pageId || null;
+    render();
+  }
   function closeSubPage() { activeSubPage = null; render(); }
   function isSubPageOpen() { return Boolean(activeSubPage); }
-  function render() { const root = document.getElementById('view-settings'); if (!root) return; const st = FF.Storage.getState(); if (activeSubPage) renderSubPage(root, st); else renderMainMenu(root, st); }
+  function render() { const root = document.getElementById('view-settings'); if (!root) return; const st = FF.Storage.getState(); if (activeSubPage && activeSubPage !== 'applock') renderSubPage(root, st); else renderMainMenu(root, st); }
 
   FF.Settings = { UI_THEMES, HOME_COMPOSITIONS, SHELL_LAYOUTS, GLASS_STYLES, CORNER_STYLES, FONT_PRESETS, SIGNATURE_ANIMATIONS, openSubPage, closeSubPage, isSubPageOpen, applyPalettePreset, applyGlassAndCornerStyle, applyFontPreset, render };
 })();
