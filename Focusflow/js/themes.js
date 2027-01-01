@@ -1,7 +1,7 @@
 /**
- * Focusflow/js/themes.js — Nexora V10.15 20-World Engine
+ * Focusflow/js/themes.js — Nexora V10.16 20-World Engine
  * • All 21 World emblems are 100% self-contained 3D hardware SVGs (zero PNG uploads needed)
- * • Uses shared #nxg-* gradients from icons.js (zero WebView gradient collisions)
+ * • Includes renderWorldWidgetBg(id) to render each theme's Android widget backdrop in 20 Worlds cards
  */
 (function () {
   'use strict';
@@ -163,6 +163,127 @@
       stage.classList.add('hidden');
       onDone?.();
     }, motion === 'calm' ? 480 : 760);
+  }
+
+  /* -------------------- Widget-Matched 20 Worlds Card Backdrops -------------------- */
+  function renderWorldWidgetBg(id = 'none') {
+    const th = getTheme(id);
+    const a = th.dot;
+    const s = th.sec;
+    let fx = '';
+
+    switch (th.id) {
+      case 'f1-pitwall':
+        fx = `
+          <defs><pattern id="wbg_f1_${th.id}" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="12" stroke="rgba(255,255,255,0.07)" stroke-width="2"/></pattern></defs>
+          <rect width="320" height="96" fill="url(#wbg_f1_${th.id})"/>
+          <rect x="14" y="6" width="150" height="3.5" rx="1.8" fill="${a}" opacity="0.92"/>
+          <g opacity="0.86">${Array.from({ length: 16 }, (_, i) => `<rect x="${i * 20}" y="91" width="20" height="5" fill="${i % 2 === 0 ? a : '#FFFFFF'}"/>`).join('')}</g>
+          <g opacity="0.38">${[0, 1].map((r) => [0, 1, 2, 3, 4].map((c) => ((r + c) % 2 === 0 ? `<rect x="${274 + c * 7}" y="${8 + r * 7}" width="7" height="7" fill="#FFF"/>` : '')).join('')).join('')}</g>`;
+        break;
+      case 'porsche-gt':
+        fx = `
+          <rect x="14" y="6" width="292" height="3.5" rx="2" fill="${a}" opacity="0.88"/>
+          <rect x="234" y="0" width="5" height="96" fill="${s}" opacity="0.62"/>`;
+        break;
+      case 'f22-stealth':
+      case 'noir-kevlar':
+        fx = `
+          <circle cx="272" cy="52" r="42" fill="none" stroke="${a}" stroke-opacity="0.36" stroke-width="1.2" stroke-dasharray="5 5"/>
+          <circle cx="272" cy="52" r="24" fill="none" stroke="${a}" stroke-opacity="0.28" stroke-width="1.2" stroke-dasharray="5 5"/>`;
+        break;
+      case 'mission-control':
+      case 'event-horizon':
+        fx = `<ellipse cx="255" cy="72" rx="108" ry="42" fill="none" stroke="${a}" stroke-opacity="0.48" stroke-width="2.1"/>`;
+        break;
+      case 'spider-man':
+        fx = `
+          <g stroke="rgba(226,232,240,0.36)" stroke-width="1.1" fill="none">
+            <path d="M320 0L245 0M320 0L250 32M320 0L268 58M320 0L294 74M320 0L320 82"/>
+            <path d="M294 0Q296 22 320 26M270 0Q276 38 320 48M248 0Q260 54 320 72"/>
+          </g>
+          <circle cx="282" cy="36" r="1.9" fill="#FFFFFF" fill-opacity="0.82"/>`;
+        break;
+      case 'crimson-alloy':
+        fx = `
+          <path d="M12 22V10h14M308 74v12h-14" fill="none" stroke="${s}" stroke-opacity="0.58" stroke-width="2"/>
+          <circle cx="305" cy="14" r="3" fill="${a}" fill-opacity="0.80"/>
+          <circle cx="15" cy="82" r="3" fill="${a}" fill-opacity="0.80"/>`;
+        break;
+      case 'crimson-tactical':
+        fx = `
+          <polygon points="256,0 274,0 320,46 320,28" fill="${a}" fill-opacity="0.74"/>
+          <line x1="248" y1="0" x2="320" y2="72" stroke="rgba(228,228,231,0.34)" stroke-width="1.6"/>`;
+        break;
+      case 'velvet-coin':
+      case 'swiss-horology':
+        fx = `
+          <g stroke="rgba(255,255,255,0.06)" stroke-width="3">${Array.from({ length: 18 }, (_, i) => `<line x1="${i * 18}" y1="0" x2="${i * 18}" y2="96"/>`).join('')}</g>
+          <rect x="7" y="7" width="306" height="82" rx="12" fill="none" stroke="${a}" stroke-opacity="0.44" stroke-width="1.2"/>
+          ${th.id === 'velvet-coin' ? `<circle cx="298" cy="20" r="8" fill="#9F1239" stroke="${a}" stroke-width="1.2"/>` : ''}`;
+        break;
+      case 'rangefinder-brass':
+        fx = `
+          <circle cx="272" cy="50" r="36" fill="none" stroke="${a}" stroke-opacity="0.24" stroke-width="1.2"/>
+          <circle cx="272" cy="50" r="21" fill="none" stroke="${a}" stroke-opacity="0.24" stroke-width="1.2"/>
+          <circle cx="302" cy="16" r="4.2" fill="${s}" fill-opacity="0.90"/>`;
+        break;
+      case 'nixie-lab':
+        fx = `
+          <radialGradient id="wbg_nx_${th.id}" cx="85%" cy="48%" r="45%"><stop offset="0%" stop-color="${a}" stop-opacity="0.30"/><stop offset="100%" stop-color="${a}" stop-opacity="0"/></radialGradient>
+          <rect width="320" height="96" fill="url(#wbg_nx_${th.id})"/>
+          <g stroke="${a}" stroke-opacity="0.24" stroke-width="1"><line x1="0" y1="26" x2="320" y2="26"/><line x1="0" y1="50" x2="320" y2="50"/><line x1="0" y1="74" x2="320" y2="74"/></g>`;
+        break;
+      case 'titanium-studio':
+        fx = `
+          <g stroke="rgba(255,255,255,0.065)" stroke-width="1">${Array.from({ length: 16 }, (_, i) => `<line x1="0" y1="${i * 6}" x2="320" y2="${i * 6}"/>`).join('')}</g>
+          <rect x="0" y="0" width="320" height="2.5" fill="${s}" fill-opacity="0.68"/>`;
+        break;
+      case 'liquid-obsidian':
+        fx = `<path d="M160 0C220 34 140 66 264 96" fill="none" stroke="rgba(244,244,245,0.24)" stroke-width="2.4"/>`;
+        break;
+      case 'damascus-forge':
+      case 'obsidian-iron':
+        fx = `
+          <polyline points="200,0 242,44 218,96" fill="none" stroke="${a}" stroke-opacity="0.36" stroke-width="1.8"/>
+          <line x1="274" y1="0" x2="242" y2="44" stroke="${s}" stroke-opacity="0.30" stroke-width="1.6"/>`;
+        break;
+      case 'amber-dune':
+        fx = `<path d="M0 80Q120 56 236 76T320 68L320 96L0 96Z" fill="${a}" fill-opacity="0.20"/>`;
+        break;
+      case 'kyoto-bamboo':
+        fx = `
+          <line x1="276" y1="0" x2="276" y2="96" stroke="${a}" stroke-opacity="0.30" stroke-width="3"/>
+          <line x1="294" y1="0" x2="294" y2="96" stroke="${a}" stroke-opacity="0.30" stroke-width="3"/>
+          <line x1="268" y1="34" x2="302" y2="34" stroke="${s}" stroke-opacity="0.36" stroke-width="1.4"/>
+          <line x1="268" y1="66" x2="302" y2="66" stroke="${s}" stroke-opacity="0.36" stroke-width="1.4"/>`;
+        break;
+      case 'abyssal-monarch':
+        fx = `
+          <rect x="8" y="8" width="304" height="80" rx="6" fill="none" stroke="${a}" stroke-opacity="0.30" stroke-width="1.2"/>
+          <polygon points="296,12 308,24 296,36 284,24" fill="none" stroke="${s}" stroke-opacity="0.62" stroke-width="1.8"/>`;
+        break;
+      default:
+        fx = `
+          <linearGradient id="wbg_pure_${th.id}" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.11"/><stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+          <rect width="320" height="96" fill="url(#wbg_pure_${th.id})"/>`;
+        break;
+    }
+
+    return `
+      <svg class="nx-theme-widget-svg" viewBox="0 0 320 96" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="wbg_glow_${th.id}" cx="85%" cy="35%" r="62%">
+            <stop offset="0%" stop-color="${a}" stop-opacity="0.22"/>
+            <stop offset="55%" stop-color="${s}" stop-opacity="0.10"/>
+            <stop offset="100%" stop-color="${th.bg}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="320" height="96" fill="url(#wbg_glow_${th.id})"/>
+        ${fx}
+      </svg>
+      ${th.briefing || th.wallpaper ? `<div class="nx-theme-showcase-bg" style="background-image:url('${th.briefing || th.wallpaper}');"></div>` : ''}
+      <div class="nx-theme-showcase-scrim"></div>`;
   }
 
   /* -------------------- 21 Self-Contained 3D Hardware SVG Emblems -------------------- */
@@ -390,6 +511,7 @@
   window.NexoraThemes = {
     STUDY_BOOK_SVG, getCatalog, getTheme, getMeta, getRankInfo,
     applyTheme, mountEffects, triggerTransitionFx, playThemeSfx, playLaunchSequence,
-    renderCrest, renderSymbol, renderGauge, renderBar, renderCardProps, renderBlueprint
+    renderCrest, renderSymbol, renderGauge, renderBar, renderCardProps, renderBlueprint,
+    renderWorldWidgetBg
   };
 })();
