@@ -137,6 +137,92 @@
     FF.Utils.showToast?.('Task marked done from notification');
   });
 
+  async function openPermissionsOnboarding() {
+    const statuses = await getPermissionStatuses();
+    const browserNotif = ('Notification' in window) ? Notification.permission === 'granted' : false;
+    const rows = [
+      { id: 'notif', title: 'Notifications & Study Alerts', sub: 'Timetable reminders, break alerts & live timer status', granted: statuses.notifications || browserNotif, kind: 'notif' },
+      { id: 'mic', title: 'Microphone (Voice Companion)', sub: 'Talk hands-free with your AI Buddy & Personal Teacher', granted: false, kind: 'mic' },
+      { id: 'cam', title: 'Camera (1-Min Eye-Tracker)', sub: 'Optional on-device distraction detection in Zen Mode', granted: false, kind: 'cam' },
+      { id: 'steps', title: 'Physical Activity / Steps', sub: 'Galaxy F23 hardware step counter for Readiness Score', granted: false, kind: 'steps' },
+      { id: 'overlay', title: 'Display Over Other Apps', sub: 'Focus Shield overlay when distracting apps open', granted: statuses.overlay, kind: 'overlay' },
+      { id: 'usage', title: 'Usage Access', sub: 'Screen-time telemetry & app-blocker detection', granted: statuses.usageStats, kind: 'usage' },
+      { id: 'acc', title: 'Accessibility Service', sub: 'Strict distraction guard during Qualifying/Focus blocks', granted: statuses.accessibility, kind: 'acc' }
+    ];
+
+    const bodyHtml = `
+      <div class="stack-md" style="padding:0.25rem 0;">
+        <p class="muted-text" style="margin:0;">Allow essential permissions so your Voice Companion, Focus Shield, and Reminders work seamlessly.</p>
+        <button type="button" id="nx-perm-all-btn" class="btn btn-primary btn-block">Allow Notifications, Mic & Camera</button>
+        <div class="stack-sm" style="gap:0.65rem;">
+          ${rows.map((r) => `
+            <div class="glass-subcard flex-between" style="padding:0.78rem 0.9rem;gap:0.75rem;">
+              <div style="min-width:0;flex:1;">
+                <strong style="font-size:0.86rem;display:block;">${r.title}</strong>
+                <div class="tiny-note">${r.sub}</div>
+              </div>
+              <button type="button" class="btn ${r.granted ? 'btn-sage' : 'btn-ghost'} btn-sm" data-perm-req="${r.kind}">${r.granted ? 'Granted' : 'Allow'}</button>
+            </div>
+          `).join('')}
+        </div>
+        <button type="button" id="nx-perm-done-btn" class="btn btn-primary btn-block" style="margin-top:0.35rem;">Continue to Nexora</button>
+      </div>`;
+
+    FF.Utils?.openModal?.({
+      title: 'Essential App Permissions',
+      bodyHtml,
+      onOpen: (body) => {
+        const markGranted = (kind) => {
+          const b = body.querySelector(`[data-perm-req="${kind}"]`);
+          if (b) { b.textContent = 'Granted'; b.classList.remove('btn-ghost'); b.classList.add('btn-sage'); }
+        };
+
+        const reqOne = async (kind) => {
+          if (kind === 'notif') {
+            await requestNotificationPermission();
+            if ('Notification' in window) { try { const p = await Notification.requestPermission(); if (p === 'granted') markGranted('notif'); } catch (_) {} }
+          } else if (kind === 'mic') {
+            try {
+              const s = await navigator.mediaDevices?.getUserMedia?.({ audio: true });
+              s?.getTracks?.().forEach((t) => t.stop());
+              markGranted('mic');
+            } catch (_) { FF.Utils?.showToast?.('Allow Microphone in Android App Settings if prompted'); }
+          } else if (kind === 'cam') {
+            try {
+              const s = await navigator.mediaDevices?.getUserMedia?.({ video: true });
+              s?.getTracks?.().forEach((t) => t.stop());
+              markGranted('cam');
+            } catch (_) { FF.Utils?.showToast?.('Allow Camera in Android App Settings if prompted'); }
+          } else if (kind === 'steps') {
+            await requestStepPermission();
+            markGranted('steps');
+          } else if (kind === 'overlay') {
+            await openOverlaySettings();
+          } else if (kind === 'usage') {
+            await openUsageStatsSettings();
+          } else if (kind === 'acc') {
+            await openAccessibilitySettings();
+          }
+        };
+
+        body.querySelectorAll('[data-perm-req]').forEach((btn) => {
+          btn.addEventListener('click', () => reqOne(btn.getAttribute('data-perm-req')));
+        });
+        body.querySelector('#nx-perm-all-btn')?.addEventListener('click', async () => {
+          await reqOne('notif');
+          await reqOne('mic');
+          await reqOne('cam');
+          await reqOne('steps');
+          FF.Utils?.showToast?.('Core permissions requested');
+        });
+        body.querySelector('#nx-perm-done-btn')?.addEventListener('click', () => {
+          FF.Utils?.closeModal?.();
+          FF.Utils?.showToast?.('Nexora Armed & Ready');
+        });
+      }
+    });
+  }
+
   FF.Native = {
     isNativeAndroid,
     callNative,
@@ -146,6 +232,7 @@
     openAccessibilitySettings,
     requestNotificationPermission,
     requestStepPermission,
+    openPermissionsOnboarding,
     getInstalledApps,
     getAppUsageToday,
     getDailySteps,

@@ -96,6 +96,10 @@
         { element: '#mobile-nav', popover: { title: '5-Slot Navigation Dock', description: 'Your pinned views stay locked — tap More for all 9 dashboards.' } }
       ].filter((s) => document.querySelector(s.element));
 
+      const onTourFinished = () => {
+        setTimeout(() => FF.Native?.openPermissionsOnboarding?.(), 220);
+      };
+
       const driverFn = window.driver?.js?.driver || window.driver;
       if (typeof driverFn === 'function' && steps.length) {
         try {
@@ -104,7 +108,8 @@
             animate: true,
             allowClose: true,
             popoverClass: 'nx-driver-popover',
-            steps
+            steps,
+            onDestroyed: onTourFinished
           });
           drv.drive();
           return;
@@ -117,7 +122,8 @@
         bodyHtml: `
         <div style="display:grid;gap:0.55rem;">
           ${steps.map((s, i) => `<div class="glass-card" style="padding:0.6rem;"><strong>${i + 1}. ${s.popover.title}</strong><div class="tiny-note">${s.popover.description}</div></div>`).join('')}
-        </div>`
+        </div>`,
+        onClose: onTourFinished
       });
     }, 220);
   }

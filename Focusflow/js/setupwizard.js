@@ -146,7 +146,7 @@
     if (!skipped) {
       setTimeout(() => FF.Guide?.startTour?.(), 260);
     } else {
-      FF.Utils?.showToast?.('Setup skipped — customize anytime in Settings');
+      setTimeout(() => FF.Native?.openPermissionsOnboarding?.(), 260);
     }
   }
 
