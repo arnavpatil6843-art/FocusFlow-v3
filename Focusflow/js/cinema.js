@@ -1204,12 +1204,27 @@
           if (p > 0.10 && !firedFlare) { firedFlare = true; mediaEl?.classList.add('swing'); }
           const wp = Math.min(1, p / 0.46);
           const wp2 = Math.min(1, Math.max(0, (p - 0.12) / 0.42));
-          drawSilkStrand(0, H, W * 0.42, H * 0.06, wp, 22, 2.8, 0.94);
-          drawSilkStrand(W, H, W * 0.58, H * 0.06, wp, 22, 2.8, 0.94);
-          drawSilkStrand(0, H * 0.14, W * 0.5, H * 0.48, wp2, 16, 1.5, 0.62);
-          drawSilkStrand(W, H * 0.14, W * 0.5, H * 0.48, wp2, 16, 1.5, 0.62);
-          drawSilkStrand(W * 0.16, 0, W * 0.5, H * 0.5, wp2, -10, 1.2, 0.45);
-          drawSilkStrand(W * 0.84, 0, W * 0.5, H * 0.5, wp2, -10, 1.2, 0.45);
+          // Spider-Sense concentric electric ripples
+          for (let i = 0; i < 3; i++) {
+            const sr = ((tSec * 0.9 + i * 0.33) % 1);
+            ctx.strokeStyle = i % 2 === 0 ? `rgba(220,38,38,${(0.55 * (1 - sr)).toFixed(2)})` : `rgba(91,141,184,${(0.45 * (1 - sr)).toFixed(2)})`;
+            ctx.lineWidth = 2.2 * (1 - sr) + 0.5;
+            ctx.beginPath(); ctx.arc(W * 0.5, H * 0.46, 26 + sr * 180, 0, Math.PI * 2); ctx.stroke();
+          }
+          drawSilkStrand(0, H, W * 0.42, H * 0.06, wp, 22, 3.0, 0.95);
+          drawSilkStrand(W, H, W * 0.58, H * 0.06, wp, 22, 3.0, 0.95);
+          drawSilkStrand(0, H * 0.14, W * 0.5, H * 0.48, wp2, 16, 1.7, 0.72);
+          drawSilkStrand(W, H * 0.14, W * 0.5, H * 0.48, wp2, 16, 1.7, 0.72);
+          drawSilkStrand(W * 0.16, 0, W * 0.5, H * 0.5, wp2, -10, 1.3, 0.55);
+          drawSilkStrand(W * 0.84, 0, W * 0.5, H * 0.5, wp2, -10, 1.3, 0.55);
+          // Specular web hub + cross-links
+          if (wp2 > 0.35) {
+            ctx.strokeStyle = `rgba(248,250,252,${(0.45 * wp2).toFixed(2)})`;
+            ctx.lineWidth = 1;
+            [52, 88].forEach((r) => {
+              ctx.beginPath(); ctx.arc(W * 0.5, H * 0.48, r * wp2, 0, Math.PI * 2); ctx.stroke();
+            });
+          }
         } else if (theme.id === 'crimson-tactical') {
           if (p >= 0.22 && !firedCut) {
             firedCut = true;
@@ -1225,6 +1240,72 @@
             stage.classList.add('shake');
             setTimeout(() => { spA?.classList.add('cut'); spB?.classList.add('cut'); flash?.classList.add('fire'); }, 150);
           }
+          // Twin Forged Steel Katanas X-Slash
+          const drawKatana = (kx, ky, ang, bladeLen) => {
+            ctx.save();
+            ctx.translate(kx, ky);
+            ctx.rotate(ang);
+            // Carbon-crimson Tsuka handle + Tsuba guard
+            ctx.fillStyle = '#18181B';
+            ctx.fillRect(-bladeLen * 0.48, -3.5, bladeLen * 0.22, 7);
+            ctx.strokeStyle = '#DC2626'; ctx.lineWidth = 1.4;
+            for (let d = 0; d < 5; d++) {
+              const dx = -bladeLen * 0.46 + d * (bladeLen * 0.04);
+              ctx.beginPath(); ctx.moveTo(dx, -3); ctx.lineTo(dx + 6, 3); ctx.stroke();
+            }
+            ctx.fillStyle = '#D4AF37';
+            ctx.fillRect(-bladeLen * 0.26, -9, 4, 18);
+            // Curved forged steel blade with specular edge
+            const bGrad = ctx.createLinearGradient(0, -5, 0, 5);
+            bGrad.addColorStop(0, '#FFFFFF');
+            bGrad.addColorStop(0.45, '#CBD5E1');
+            bGrad.addColorStop(1, '#475569');
+            ctx.fillStyle = bGrad;
+            ctx.beginPath();
+            ctx.moveTo(-bladeLen * 0.22, -4);
+            ctx.quadraticCurveTo(bladeLen * 0.18, -5.5, bladeLen * 0.52, -1);
+            ctx.lineTo(bladeLen * 0.58, 2);
+            ctx.quadraticCurveTo(bladeLen * 0.18, 3.5, -bladeLen * 0.22, 3.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          };
+          const kp = Math.min(1, p / 0.34);
+          const kAng = Math.atan2(-H * 0.65, W);
+          drawKatana(W * (0.2 + kp * 0.3), H * (0.72 - kp * 0.26), kAng, Math.min(280, W * 0.72));
+          drawKatana(W * (0.8 - kp * 0.3), H * (0.72 - kp * 0.26), -kAng + Math.PI, Math.min(280, W * 0.72));
+
+          // Supersonic Brass/Copper Bullets + Mach Cones + Gunsmoke Trails
+          [
+            { y: H * 0.28, dir: 1, delay: 0.10 },
+            { y: H * 0.56, dir: -1, delay: 0.20 },
+            { y: H * 0.68, dir: 1, delay: 0.30 }
+          ].forEach((b) => {
+            if (p < b.delay) return;
+            const bp = Math.min(1, (p - b.delay) / 0.45);
+            const bx = b.dir > 0 ? -40 + bp * (W + 120) : W + 40 - bp * (W + 120);
+            const by = b.y + Math.sin(bp * 6) * 4;
+            // Gunsmoke wake
+            const trGrad = ctx.createLinearGradient(bx - b.dir * 130, by, bx, by);
+            trGrad.addColorStop(0, 'rgba(148,163,184,0)');
+            trGrad.addColorStop(0.7, 'rgba(203,213,225,0.28)');
+            trGrad.addColorStop(1, 'rgba(251,146,60,0.65)');
+            ctx.strokeStyle = trGrad; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(bx - b.dir * 130, by); ctx.lineTo(bx, by); ctx.stroke();
+            // Mach cone
+            ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(bx - b.dir * 28, by - 16); ctx.lineTo(bx + b.dir * 10, by); ctx.lineTo(bx - b.dir * 28, by + 16);
+            ctx.stroke();
+            // Copper-jacketed bullet
+            ctx.save(); ctx.translate(bx, by); if (b.dir < 0) ctx.scale(-1, 1);
+            const bulG = ctx.createLinearGradient(-10, -3.5, -10, 3.5);
+            bulG.addColorStop(0, '#FDE68A'); bulG.addColorStop(0.5, '#D97706'); bulG.addColorStop(1, '#78350F');
+            ctx.fillStyle = bulG;
+            ctx.beginPath(); ctx.moveTo(-12, -3.2); ctx.lineTo(2, -3.2); ctx.quadraticCurveTo(12, 0, 2, 3.2); ctx.lineTo(-12, 3.2); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          });
+
           if (p >= 0.24) {
             const tSp = p - 0.24;
             ctx.lineCap = 'round';
@@ -1387,15 +1468,40 @@
           }
           if (p >= 0.44 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); mediaEl?.classList.add('rush'); }
         } else if (theme.id === 'crimson-alloy') {
-          // Mark 85 Arc Reactor holographic HUD rings + repulsor core pulse
+          // Movie-accurate Mark 85 Arc Reactor + J.A.R.V.I.S. HUD telemetry rings
           const cx = W * 0.5, cy = H * 0.42;
-          [54, 82, 112].forEach((rad, i) => {
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(tSec * (i % 2 === 0 ? 1.4 : -1.1) + i);
-            ctx.strokeStyle = i === 1 ? 'rgba(212,166,74,0.68)' : 'rgba(91,169,230,0.64)';
-            ctx.lineWidth = i === 0 ? 2.4 : 1.5;
-            ctx.setLineDash([18, 12]);
+          const charge = Math.min(1, p / 0.55);
+          // Volumetric cyan-white plasma bloom
+          const coreGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 128);
+          coreGlow.addColorStop(0, `rgba(224,242,254,${(0.75 * charge).toFixed(2)})`);
+          coreGlow.addColorStop(0.35, `rgba(56,189,248,${(0.45 * charge).toFixed(2)})`);
+          coreGlow.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.fillStyle = coreGlow; ctx.beginPath(); ctx.arc(cx, cy, 128, 0, Math.PI * 2); ctx.fill();
+
+          // 10 glowing palladium/vibranium coil segments
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(tSec * 0.65);
+          for (let i = 0; i < 10; i++) {
+            const a0 = (i / 10) * Math.PI * 2 + 0.06;
+            const a1 = ((i + 1) / 10) * Math.PI * 2 - 0.06;
+            const lit = (i / 10) <= charge;
+            ctx.strokeStyle = lit ? 'rgba(186,230,253,0.92)' : 'rgba(56,189,248,0.22)';
+            ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(0, 0, 52, a0, a1); ctx.stroke();
+          }
+          // Inner Mark 85 Nanotech Inverted Triangle Core
+          ctx.strokeStyle = '#F0F9FF'; ctx.lineWidth = 2.6;
+          ctx.fillStyle = `rgba(56,189,248,${(0.42 * charge).toFixed(2)})`;
+          ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(27, -18); ctx.lineTo(-27, -18); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          // J.A.R.V.I.S. rotating targeting rings & gold alloy bezel
+          [76, 102, 126].forEach((rad, i) => {
+            ctx.save(); ctx.translate(cx, cy);
+            ctx.rotate(tSec * (i % 2 === 0 ? 1.35 : -0.95) + i);
+            ctx.strokeStyle = i === 1 ? 'rgba(212,166,74,0.78)' : 'rgba(91,169,230,0.68)';
+            ctx.lineWidth = i === 0 ? 2.2 : 1.4;
+            ctx.setLineDash(i === 2 ? [6, 10] : [20, 12]);
             ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
           });

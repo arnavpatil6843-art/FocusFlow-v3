@@ -517,6 +517,15 @@ public class NexoraWidgetHelper {
                 break;
             }
         }
+        // Rolls-Royce dual-hairline coachline frame on all themed Android widgets
+        if (!"translucent".equals(concept) && !"none".equals(concept)) {
+            Paint coach = new Paint(Paint.ANTI_ALIAS_FLAG);
+            coach.setStyle(Paint.Style.STROKE);
+            coach.setStrokeWidth(1.2f * s);
+            coach.setColor(withAlpha(accent, 68));
+            float ins = 7.5f * s;
+            c.drawRoundRect(new RectF(ins, ins, w - ins, h - ins), Math.max(4f, corner - ins), Math.max(4f, corner - ins), coach);
+        }
     }
 
     private static Bitmap renderWidgetBitmap(Context ctx, int type, SharedPreferences sp, int w, int h) {
@@ -537,7 +546,9 @@ public class NexoraWidgetHelper {
         int muted = useTheme ? Color.parseColor("#C2BCB2") : Color.argb(225, 238, 240, 246);
         int track = useTheme ? Color.argb(58, 255, 255, 255) : Color.argb(72, 255, 255, 255);
 
-        float corner = ("f22-stealth".equals(concept) || "abyssal-monarch".equals(concept)) ? 10f * s : 26f * s;
+        float corner = ("f22-stealth".equals(concept) || "abyssal-monarch".equals(concept) || "crimson-tactical".equals(concept))
+            ? 10f * s
+            : (("f1-pitwall".equals(concept) || "porsche-gt".equals(concept)) ? 14f * s : 26f * s);
         RectF cardRect = new RectF(2f, 2f, w - 2f, h - 2f);
         Path clipPath = new Path();
         clipPath.addRoundRect(cardRect, corner, corner, Path.Direction.CW);

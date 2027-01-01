@@ -1230,3 +1230,33 @@ body.home-edit-active .bento-card.nx-drop-target {
 [data-concept="abyssal-monarch"] .badge-pill {
   border-radius: 4px;
 }
+
+/* Rolls-Royce Coachline & Every-Pixel Bespoke Theme Detailing */
+[data-concept]:not([data-concept="none"]) .glass-card,
+[data-concept]:not([data-concept="none"]) .bento-card {
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.42),
+    inset 0 0 0 1px rgba(var(--primary-rgb), 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+[data-concept]:not([data-concept="none"]) .input-field:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.22), 0 0 16px rgba(var(--primary-rgb), 0.16);
+}
+[data-concept]:not([data-concept="none"]) .modal-card,
+[data-concept]:not([data-concept="none"]) .ff-glass-picker-dialog {
+  border: 1px solid rgba(var(--primary-rgb), 0.32);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), inset 0 0 0 1px rgba(var(--primary-rgb), 0.12);
+}
+[data-concept]:not([data-concept="none"]) #floating-mini-timer {
+  border: 1px solid rgba(var(--primary-rgb), 0.38);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 18px rgba(var(--primary-rgb), 0.18);
+}
+[data-concept]:not([data-concept="none"]) .toast {
+  border-left: 3px solid var(--accent-primary);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 14px rgba(var(--primary-rgb), 0.15);
+}
+[data-concept]:not([data-concept="none"]) ::-webkit-scrollbar-thumb {
+  background: rgba(var(--primary-rgb), 0.42);
+  border-radius: 999px;
+}

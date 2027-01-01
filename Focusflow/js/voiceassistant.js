@@ -224,13 +224,81 @@
       actions.push(`Logged ${mins}m workout`);
     }
 
-    // 7. Daily Briefing / Buddy Status Check
+    // 7. Personal Teacher: Chapter-by-Chapter Study Tracker & PYQ Logging
+    const compChapMatch = text.match(/\b(?:complete|finish|done|revise|revised)\s+chapter\s+(.+)/i);
+    if (compChapMatch) {
+      const q = compChapMatch[1].trim().toLowerCase();
+      let matchedTitle = '';
+      FF.Storage?.updateState?.((s) => {
+        const list = s.studyTracker?.chapters || [];
+        const ch = list.find((c) => c.title.toLowerCase().includes(q));
+        if (ch) {
+          ch.status = 'completed';
+          ch.lastRevisedAt = new Date().toISOString();
+          ch.strengthDays = Math.min(30, (Number(ch.strengthDays) || 4) * 2);
+          matchedTitle = ch.title;
+        } else {
+          s.studyTracker = s.studyTracker || { chapters: [], tests: [] };
+          s.studyTracker.chapters.push({
+            id: FF.Utils?.uid?.('ch') || `ch_${Date.now()}`,
+            subject: subjectMatch?.[1] || 'General',
+            title: compChapMatch[1].trim(),
+            status: 'completed',
+            pyqsSolved: 20,
+            pyqsTarget: 40,
+            strengthDays: 7,
+            lastRevisedAt: new Date().toISOString()
+          });
+          matchedTitle = compChapMatch[1].trim();
+        }
+      });
+      actions.push(`Marked chapter "${matchedTitle}" mastered & boosted retention`);
+    }
+
+    const pyqMatch = lower.match(/(\d+)\s*pyq/i);
+    if (pyqMatch) {
+      const nPyq = Number(pyqMatch[1]) || 10;
+      let targetChap = '';
+      FF.Storage?.updateState?.((s) => {
+        const list = s.studyTracker?.chapters || [];
+        const ch = (subjectMatch && list.find((c) => c.subject.toLowerCase().includes(subjectMatch[1].toLowerCase()))) || list[0];
+        if (ch) {
+          ch.pyqsSolved = (Number(ch.pyqsSolved) || 0) + nPyq;
+          ch.lastRevisedAt = new Date().toISOString();
+          targetChap = ch.title;
+        }
+      });
+      if (targetChap) actions.push(`Logged ${nPyq} PYQs in "${targetChap}"`);
+    }
+
+    // 8. Personal Teacher: Doubt Solver & Concept Breakdown + Exam Journey Mentor
+    const TEACHER_KB = [
+      { keys: /rotational|torque|moment of inertia|angular momentum/i, ans: 'Rotational Mechanics key: Torque tau = r x F = I*alpha. Angular momentum L = I*omega stays conserved when net external torque is zero. Use Parallel Axis Theorem I = I_cm + Md^2 for shifted axes, and roll without slipping means v_cm = omega*R!' },
+      { keys: /electrostatic|gauss|electric field|coulomb|potential/i, ans: 'Electrostatics key: Gauss Law states flux Phi = q_enclosed / epsilon_0. Inside any conductor, E = 0 and potential V is constant. For point charge, E = kq/r^2 and V = kq/r. Always draw a symmetric Gaussian surface first!' },
+      { keys: /integration|calculus|derivative|integral|differential/i, ans: 'Calculus key: Always check substitution u = g(x) first, then Integration by Parts (ILATE rule: Inverse, Log, Algebraic, Trig, Exponential). For definite integrals, King Property: integral(a to b) f(x)dx = integral(a to b) f(a+b-x)dx solves 40% of exam problems!' },
+      { keys: /chemical bonding|hybridization|vsepr|molecular orbital/i, ans: 'Chemical Bonding key: Steric number = (valence e- + monovalent atoms - charge)/2. 2=sp (linear), 3=sp2 (trigonal planar), 4=sp3 (tetrahedral). Bond order = (Nb - Na)/2; higher bond order means shorter, stronger bond!' },
+      { keys: /thermodynamics|entropy|enthalpy|gibbs|carnot/i, ans: 'Thermodynamics key: First Law dU = dQ - dW (Physics) or dQ + dW (Chem sign convention). Spontaneity needs Delta G = Delta H - T*Delta S < 0. Carnot efficiency eta = 1 - T_cold/T_hot (Kelvin only!).' },
+      { keys: /optics|snell|lens|mirror|diffraction|interference/i, ans: 'Optics key: Mirror formula 1/v + 1/u = 1/f, Lens formula 1/v - 1/u = 1/f (New Cartesian sign convention: light travels left-to-right). In YDSE, fringe width beta = lambda*D/d.' },
+      { keys: /dynamic programming|dp|memoization|knapsack|recursion/i, ans: 'Dynamic Programming key: 1) Define state dp[i] clearly, 2) Write recurrence transition, 3) Set base cases. If overlapping subproblems + optimal substructure exist, memoize top-down or tabulate bottom-up!' },
+      { keys: /genetics|dna|mendel|transcription|replication/i, ans: 'Genetics key: DNA replication is semiconservative (5-prime to 3-prime via DNA Pol III). Transcription: DNA -> mRNA (RNA Pol). Translation: mRNA -> Protein on ribosomes. Check Punnett square ratios carefully!' }
+    ];
+
+    const isDoubt = /\b(explain|doubt|what is|how does|formula|samjhao|samjha|bata|concept|teach|solve|help me with|meaning of)\b/i.test(lower);
+    const kbHit = TEACHER_KB.find((k) => k.keys.test(lower));
+    const wantsNextChap = /\b(which chapter|next chapter|weak chapter|revision due|chapter status|kya padhu|kaunsa chapter)\b/i.test(lower);
+    const wantsExamMentor = /\b(exam|jee|neet|gate|strategy|rank|mock|score improve|days left|kaise crack)\b/i.test(lower);
+
+    // 9. Daily Briefing / Buddy Status Check
     const wantsBriefing = /\b(how is my day|hows my day|how's my day|my plan|aaj ka plan|pending|status|kya baki|kya baaki|kaise chal)\b/i.test(lower);
     const stNow = FF.Storage?.getState?.() || {};
     const userName = (stNow.profile?.name || 'Buddy').split(' ')[0];
     const studyToday = (stNow.study?.sessions || []).filter((x) => x.date === today).reduce((a, b) => a + (Number(b.durationMinutes) || 0), 0);
     const tasksLeft = (stNow.timetable?.tasks || []).filter((t) => (t.date || today) === today && !t.completedDates?.[today]).length;
     const habitsLeft = (stNow.habits?.items || []).filter((h) => !h.completedDates?.[today]).length;
+    const chapters = stNow.studyTracker?.chapters || [];
+    const doneChapters = chapters.filter((c) => c.status === 'completed').length;
+    const goal = stNow.profile?.examGoal || { name: 'Exam', targetDate: today };
+    const daysLeft = Math.max(0, Math.ceil((new Date(`${goal.targetDate}T09:00:00`) - Date.now()) / 86400000));
 
     // Buddy Mood Engine (real-life emotional state that colors how he talks)
     let buddyMood = 'Locked In';
@@ -239,15 +307,31 @@
     else if (emotion === 'excited' || studyToday >= 120) buddyMood = 'Hyped';
     else if (studyToday >= 45 || (stNow.fitness?.streak || 0) >= 3) buddyMood = 'Proud';
 
-    // Build Natural Human Buddy Reply
+    // Build Natural Human Buddy & Personal Teacher Reply
     let reply = '';
-    if (wantsBriefing && !actions.length) {
+    if (kbHit || isDoubt) {
+      if (kbHit) {
+        reply = `Listen carefully ${userName} — ${kbHit.ans} Want me to schedule a 45m practice slot for this?`;
+      } else {
+        reply = `Good question ${userName}! Break that doubt into 3 steps: 1) Write down the given quantities & constraints, 2) Identify the governing principle/conservation law, 3) Test boundary cases. Tell me the exact chapter (e.g. "Explain Rotational Mechanics" or "Explain DP") and I'll break down the core formulas!`;
+      }
+    } else if (wantsNextChap) {
+      const pendingChap = chapters.find((c) => c.status !== 'completed') || chapters[0];
+      if (pendingChap) {
+        const pyqGap = Math.max(0, (pendingChap.pyqsTarget || 40) - (pendingChap.pyqsSolved || 0));
+        reply = `${userName}, based on your chapter tracker (${doneChapters}/${chapters.length} mastered), tackle "${pendingChap.title}" (${pendingChap.subject}) next — ${pyqGap} PYQs left to lock it in!`;
+      } else {
+        reply = `${userName}, add your chapters in Study Tracker and I'll track your Ebbinghaus retention & PYQ mastery!`;
+      }
+    } else if (wantsExamMentor) {
+      reply = `${userName}, you have ${daysLeft} days left for ${goal.name} (${doneChapters}/${Math.max(1, chapters.length)} tracked chapters mastered). Golden rule: 60% active PYQ solving + 25% mistake-notebook revision + 15% new theory. Let's nail today's target!`;
+    } else if (wantsBriefing && !actions.length) {
       if (lang === 'hinglish') {
-        reply = `Arre ${userName}, sun — aaj abhi tak ${(studyToday / 60).toFixed(1)}h padhai ho chuki hai. ${tasksLeft} tasks aur ${habitsLeft} habits baaki hain. Chal ek saath milke uda dete hain!`;
+        reply = `Arre ${userName}, sun — aaj abhi tak ${(studyToday / 60).toFixed(1)}h padhai ho chuki hai. ${tasksLeft} tasks aur ${habitsLeft} habits baaki hain (${doneChapters}/${chapters.length} chapters done). Chal ek saath milke uda dete hain!`;
       } else if (lang === 'manglish') {
         reply = `Are ${userName}, aaj ${(studyToday / 60).toFixed(1)}h abhyas zala aahe. ${tasksLeft} tasks ani ${habitsLeft} habits baki aahet. Chala lavkar purna karu ya!`;
       } else {
-        reply = `Hey ${userName}, you've locked in ${(studyToday / 60).toFixed(1)}h of study today, with ${tasksLeft} tasks and ${habitsLeft} habits left. Let's knock out the next one together.`;
+        reply = `Hey ${userName}, you've locked in ${(studyToday / 60).toFixed(1)}h of study today, with ${tasksLeft} tasks and ${habitsLeft} habits left (${doneChapters}/${chapters.length} chapters done). Let's knock out the next one together.`;
       }
     } else if (emotion === 'procrastination') {
       reply = `Arre ${userName}, sun yaar — sabka aisa din aata hai jab bilkul mood nahi hota. Force mat kar khud ko, bas 15 min ka ek easy sprint saath mein shuru karte hain. Main hoon na!`;
@@ -273,8 +357,8 @@
       reply += ` ${actions.join(' • ')}.`;
       try { window.dispatchEvent(new CustomEvent('nexora:data-updated')); } catch (_) {}
       FF.Navigation?.refreshActiveView?.();
-    } else if (!wantsBriefing) {
-      reply += ` Tell me what's on your mind, or say: "Aaj ka plan batao", "Add habit Reading", or "Aaj Physics ke 2 chapters aur gym schedule kar de".`;
+    } else if (!wantsBriefing && !kbHit && !isDoubt && !wantsNextChap && !wantsExamMentor) {
+      reply += ` Ask any doubt (e.g. "Explain Rotational Mechanics"), say "Which chapter next?", or "Aaj ka plan batao".`;
     }
 
     return { reply, actions, lang, emotion, buddyMood, persona: persona.name };
@@ -522,13 +606,15 @@
 
         <div class="nx-voice-chips">
           <button type="button" class="chip-btn" data-voice-sample="Aaj ka plan batao">Aaj ka plan?</button>
-          <button type="button" class="chip-btn" data-voice-sample="Aaj Physics ke 2 chapters complete karne hai aur gym bhi jana hai, schedule kar de">Plan Physics + Gym</button>
+          <button type="button" class="chip-btn" data-voice-sample="Which chapter should I study next?">Next Chapter?</button>
+          <button type="button" class="chip-btn" data-voice-sample="Explain Rotational Mechanics">Solve Doubt</button>
+          <button type="button" class="chip-btn" data-voice-sample="Exam strategy batao">Exam Mentor</button>
+          <button type="button" class="chip-btn" data-voice-sample="Aaj Physics ke 2 chapters complete karne hai aur gym bhi jana hai, schedule kar de">Plan + Gym</button>
           <button type="button" class="chip-btn" data-voice-sample="Yaar aaj bilkul mood nahi hai padhne ka">Mood nahi hai</button>
-          <button type="button" class="chip-btn" data-voice-sample="Add habit Reading 20 mins">+ Habit</button>
         </div>
 
         <div class="nx-voice-input-row">
-          <input type="text" id="nx-voice-input" class="input input-field" placeholder="Talk to your buddy or type..." />
+          <input type="text" id="nx-voice-input" class="input input-field" placeholder="Ask a doubt, plan your day, or talk..." />
           <button type="button" id="nx-voice-send-btn" class="btn btn-primary btn-sm">Run</button>
         </div>
       </div>`;
