@@ -1,7 +1,7 @@
 /**
- * Focusflow/js/study.js — Nexora V10.8 Deep Focus & Study Cockpit
- * • Uses V10.8 grid-2 KPI cards, themed gauge dial, styled preset chips & Offline PDF card
- * • Zero unstyled browser buttons, triggers all-20 theme launch animations
+ * Focusflow/js/study.js — Nexora V10.19 Deep Focus & Study Cockpit
+ * • Triggers 21-theme cinematic launch sequences on fresh start & Zen launch
+ * • Animates timer gauge emerging forward out of clearing smoke/effects (.nx-timer-emerge)
  */
 (function () {
   'use strict';
@@ -15,6 +15,7 @@
   const todayStr = () => (U()?.todayStr ? U().todayStr() : new Date().toISOString().slice(0, 10));
 
   let tickIv = null;
+  let shouldEmergeNextRender = false;
 
   function fmtMMSS(sec) {
     const s = Math.max(0, Math.floor(sec || 0));
@@ -105,7 +106,7 @@
     render();
   }
 
-  function startTimer() {
+  function startTimer(opts = {}) {
     S().updateState((s) => {
       const cur = s.study.timer;
       if (cur.status === 'running') return;
@@ -116,7 +117,8 @@
       cur.status = 'running';
       cur.endTimestamp = Date.now() + baseSec * 1000;
     });
-    T()?.playThemeSfx?.('tap');
+    if (opts.emerge) shouldEmergeNextRender = true;
+    else T()?.playThemeSfx?.('tap');
     ensureTimerLoop();
     FF.App?.renderLiveFocusPill?.();
     render();
@@ -229,6 +231,8 @@
     const phaseTotalSec = Math.max(60, (t.phase === 'break' ? breakPreset : studyPreset) * 60);
     const timerPct = Math.min(100, Math.max(0, ((phaseTotalSec - (t.remainingSeconds || 0)) / phaseTotalSec) * 100));
     const isRunning = t.status === 'running';
+    const emergeCls = shouldEmergeNextRender ? 'nx-timer-emerge' : '';
+    shouldEmergeNextRender = false;
 
     root.innerHTML = `
       <div class="section-header">
@@ -274,7 +278,7 @@
         </div>
         <div style="width:100%;">${T()?.renderBar?.(goalPct) || ''}</div>
 
-        <div id="study-gauge-slot">
+        <div id="study-gauge-slot" class="${emergeCls}">
           ${T()?.renderGauge?.(timerPct, {
             size: 168,
             centerText: fmtMMSS(t.remainingSeconds),
@@ -325,12 +329,24 @@
 
     root.querySelector('#st-log-btn').onclick = openLogBlockModal;
     root.querySelector('#st-toggle-btn').onclick = () => {
-      if (isRunning) pauseTimer();
-      else T()?.playLaunchSequence?.(() => startTimer());
+      if (isRunning) {
+        pauseTimer();
+      } else if (t.status === 'paused') {
+        startTimer();
+      } else {
+        T()?.playLaunchSequence?.(() => startTimer({ emerge: true }));
+      }
     };
     root.querySelector('#st-zen-btn').onclick = () => {
-      if (!isRunning) startTimer();
-      FF.App?.enterZen?.();
+      if (!isRunning && t.status === 'idle') {
+        T()?.playLaunchSequence?.(() => {
+          startTimer({ emerge: true });
+          FF.App?.enterZen?.();
+        });
+      } else {
+        if (!isRunning) startTimer();
+        FF.App?.enterZen?.();
+      }
     };
     root.querySelector('#st-reset-btn').onclick = resetTimer;
 
