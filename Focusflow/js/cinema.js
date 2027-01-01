@@ -35,6 +35,7 @@
     uniform vec3 uC1;
     uniform vec3 uC2;
     uniform float uMode;
+    uniform float uOctaves;
 
     float sq(float x){ return x * x; }
     float safePow(float x, float e){ return pow(max(0.0001, x), e); }
@@ -56,6 +57,7 @@
       float s = 0.0, a = 0.52;
       mat2 m = mat2(0.80, 0.60, -0.60, 0.80);
       for(int i = 0; i < 5; i++){
+        if (float(i) >= uOctaves) break;
         s += a * ns(p);
         p = m * p * 2.03 + vec2(1.7, -1.2);
         a *= 0.5;
@@ -226,12 +228,15 @@
     const uC1 = gl.getUniformLocation(prog, 'uC1');
     const uC2 = gl.getUniformLocation(prog, 'uC2');
     const uMode = gl.getUniformLocation(prog, 'uMode');
+    const uOctaves = gl.getUniformLocation(prog, 'uOctaves');
+    const perf = window.FF?.Engines?.getPerfProfile?.() || { fbmOctaves: 5 };
 
     const c1 = hexToRgb01(theme.dot);
     const c2 = hexToRgb01(theme.sec);
     gl.uniform3f(uC1, c1[0], c1[1], c1[2]);
     gl.uniform3f(uC2, c2[0], c2[1], c2[2]);
     gl.uniform1f(uMode, modeIdx);
+    if (uOctaves) gl.uniform1f(uOctaves, perf.fbmOctaves || 5);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -688,9 +693,10 @@
     const st = window.FF?.Storage?.getState?.();
     const motion = document.documentElement.getAttribute('data-motion') || 'cinema';
     const zenPulseOn = st?.settings?.animations?.zenPulse !== false;
+    const cinemaOn = st?.settings?.features?.cinemaLaunch !== false;
     const stage = document.getElementById('nx-launch-stage');
 
-    if (!stage || !theme || motion === 'zero' || !zenPulseOn) {
+    if (!stage || !theme || motion === 'zero' || !zenPulseOn || !cinemaOn) {
       onDone?.();
       return;
     }
@@ -865,8 +871,16 @@
         ctx.restore();
       };
 
+      const perf = window.FF?.Engines?.getPerfProfile?.() || { lowPower: false, frameIntervalMs: 16.67 };
+      let lastDrawTs = 0;
+
       const frame = (now) => {
         if (cleaned) return;
+        if (perf.lowPower && lastDrawTs && (now - lastDrawTs) < perf.frameIntervalMs) {
+          rafId = requestAnimationFrame(frame);
+          return;
+        }
+        lastDrawTs = now;
         const tSec = (now - startTs) / 1000;
         const p = Math.min(1, (now - startTs) / durMs);
         if (p >= handoffFrac && !handoffDone) triggerHandoff();

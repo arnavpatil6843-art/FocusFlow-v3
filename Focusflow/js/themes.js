@@ -325,7 +325,8 @@
 
     if (vid) {
       bindVideoGestureUnlock();
-      if (motion !== 'zero') {
+      const videoAutoPlay = window.FF?.Storage?.getState?.()?.settings?.features?.videoAutoPlay !== false;
+      if (motion !== 'zero' && videoAutoPlay) {
         const videoCandidates = (hasManifest() && Object.prototype.hasOwnProperty.call(window.NX_THEME_ASSETS, th.id))
           ? [...new Set((m.videos || []).filter(Boolean))]
           : [...new Set([

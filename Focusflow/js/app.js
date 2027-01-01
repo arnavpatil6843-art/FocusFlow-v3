@@ -757,10 +757,24 @@
     tog.onclick = () => { if (S().getState().study.timer.status === 'running') FF.Study?.pauseTimer?.(); else FF.Study?.startTimer?.(); tog.textContent = S().getState().study.timer.status === 'running' ? 'Pause' : 'Start'; };
     document.getElementById('zen-finish-btn').onclick = () => { exitZen(); FF.Study?.resetTimer?.(); U().showToast('Session finished'); };
     document.getElementById('zen-exit-btn').onclick = exitZen;
+    const scBtn = document.getElementById('zen-soundscape-btn');
+    if (scBtn) {
+      scBtn.onclick = () => {
+        const next = FF.Engines?.cycleSoundscape?.();
+        if (next) U().showToast(`Soundscape: ${next.label}`);
+      };
+    }
     zen.classList.remove('hidden'); renderLiveFocusPill();
+    FF.Cockpit?.mount?.();
+    FF.EyeTracker?.start?.();
   }
 
-  function exitZen() { document.getElementById('zen-curtain')?.classList.add('hidden'); }
+  function exitZen() {
+    document.getElementById('zen-curtain')?.classList.add('hidden');
+    FF.Cockpit?.unmount?.();
+    FF.EyeTracker?.stop?.();
+    FF.Engines?.stopSoundscape?.();
+  }
 
   /* -------------------- 6-Digit PIN & Stealth/Panic Engine -------------------- */
   function updatePinDots() {
@@ -1000,6 +1014,8 @@
 
       const st = S().getState();
       await applyAllAppearance();
+      FF.Engines?.applyOklchPalette?.();
+      FF.Engines?.syncHowlerVolume?.();
       renderHeader();
       FF.Navigation?.renderNavigation?.();
       setupStealthGestures();
@@ -1010,6 +1026,7 @@
       renderLiveFocusPill();
       FF.Notifications?.start?.();
       FF.Sync?.init?.();
+      FF.VoiceAssistant?.init?.();
 
       if (FF.Native?.isNativeAndroid?.()) {
         FF.Native.getDailySteps?.().then((res) => { if (res?.steps >= 0) { S().updateState((s) => { s.analytics.stepsByDate[todayStr()] = res.steps; }, true); syncNativeWidgets(); } });
@@ -1022,6 +1039,8 @@
 
       if (st.settings?.appLockEnabled && st.settings?.userManuallyEnabledLock && st.settings?.appLockHash) {
         openPinOverlay({ mode: 'applock', badge: 'LOCK', title: 'App Locked', sub: 'Enter 6-digit PIN' });
+      } else if (!st.setupCompleted) {
+        setTimeout(() => FF.SetupWizard?.open?.(), 350);
       }
       bootComplete = true;
     } catch (err) { S()?.logError?.('bootApp', err); showBootError(err); }

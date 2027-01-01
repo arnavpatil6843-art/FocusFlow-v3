@@ -232,12 +232,22 @@
         inp?.addEventListener('input', () => {
           if (triggerIfMatch(inp.value)) return;
           const q = inp.value.trim().toLowerCase();
-          if (!q) { res.innerHTML = '<p class="tiny-note">Type to jump across Timetable, Habits, Fitness, and Dashboards.</p>'; return; }
-          const st = FF.Storage.getState(); const DASH = getDashboards(); const matches = [];
-          Object.entries(DASH).forEach(([k, v]) => { if (v.label.toLowerCase().includes(q)) matches.push({ title: `Open ${v.label}`, sub: 'Dashboard', go: k }); });
-          (st.timetable?.tasks || []).forEach((t) => { if ((t.title || '').toLowerCase().includes(q)) matches.push({ title: t.title, sub: `Task • ${t.date || 'Today'}`, go: 'timetable' }); });
-          (st.habits?.items || []).forEach((h) => { if ((h.name || '').toLowerCase().includes(q)) matches.push({ title: h.name, sub: `Habit • ${h.group || 'Daily'}`, go: 'habits' }); });
-          (st.fitness?.plans || []).forEach((p) => { if ((p.name || '').toLowerCase().includes(q)) matches.push({ title: p.name, sub: 'Workout Split', go: 'fitness' }); });
+          if (!q) { res.innerHTML = '<p class="tiny-note">Type to jump across Timetable, Habits, Fitness, Chapters &amp; Style.</p>'; return; }
+          const st = FF.Storage.getState(); const DASH = getDashboards();
+          const pool = [];
+          Object.entries(DASH).forEach(([k, v]) => pool.push({ title: `Open ${v.label}`, sub: 'Dashboard', tags: k, go: k }));
+          (st.timetable?.tasks || []).forEach((t) => pool.push({ title: t.title || 'Task', sub: `Task • ${t.date || 'Today'}`, tags: t.category || 'study', go: 'timetable' }));
+          (st.habits?.items || []).forEach((h) => pool.push({ title: h.name || 'Habit', sub: `Habit • ${h.group || 'Daily'}`, tags: h.anchor || 'habit', go: 'habits' }));
+          (st.fitness?.plans || []).forEach((p) => pool.push({ title: p.name || 'Workout', sub: `Workout Split • ${p.focus || ''}`, tags: 'gym workout fitness', go: 'fitness' }));
+          (st.studyTracker?.chapters || []).forEach((c) => pool.push({ title: c.title || c.name || 'Chapter', sub: `Syllabus • ${c.subject || ''}`, tags: 'study chapter pyq', go: 'studyTracker' }));
+          ['Physics', 'Chemistry', 'Maths', 'Biology'].forEach((subj) => pool.push({ title: `${subj} Syllabus & PYQs`, sub: 'Study Tracker', tags: `study ${subj.toLowerCase()}`, go: 'studyTracker' }));
+          (st.styleStudio?.items || []).forEach((w) => pool.push({ title: w.name || 'Garment', sub: `Wardrobe • ${w.category || ''}`, tags: `${w.color || ''} ${w.fabric || ''} style`, go: 'styleStudio' }));
+
+          const useSemantic = st.settings?.features?.semanticSearch !== false && FF.Engines?.semanticSearch;
+          const matches = useSemantic
+            ? FF.Engines.semanticSearch(q, pool)
+            : pool.filter((m) => `${m.title} ${m.sub}`.toLowerCase().includes(q));
+
           res.innerHTML = matches.length ? matches.slice(0, 10).map((m) => `<button type="button" class="glass-subcard flex-between" style="cursor:pointer;text-align:left;width:100%;" data-g-go="${m.go}"><div><strong>${FF.Utils.escapeHtml(m.title)}</strong><div class="tiny-note">${FF.Utils.escapeHtml(m.sub)}</div></div><span style="color:var(--taupe);">${FF.Icons.chevronRight}</span></button>`).join('') : '<p class="muted-text">No matching items found.</p>';
           res.querySelectorAll('[data-g-go]').forEach((el) => { el.onclick = () => { FF.Utils.closeModal(); goTo(el.dataset.gGo); }; });
         });

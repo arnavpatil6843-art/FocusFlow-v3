@@ -245,6 +245,14 @@
             <label class="form-label" for="strk-tst-date">Test Date</label>
             <input id="strk-tst-date" type="date" class="input-field" value="${todayStr()}" required>
           </div>
+          <div class="form-group">
+            <label class="form-label" for="strk-tst-cause">Primary Mistake Root-Cause</label>
+            <select id="strk-tst-cause" class="input-field">
+              <option value="Concept Gap">Concept Gap</option>
+              <option value="Silly Error">Silly Error</option>
+              <option value="Time Pressure">Time Pressure</option>
+            </select>
+          </div>
           <button type="submit" class="btn btn-primary">Save Score</button>
         </form>`,
       onOpen: (body) => {
@@ -254,11 +262,12 @@
           const score = Number(body.querySelector('#strk-tst-score').value) || 0;
           const maxScore = Math.max(1, Number(body.querySelector('#strk-tst-max').value) || 100);
           const date = body.querySelector('#strk-tst-date').value || todayStr();
+          const rootCause = body.querySelector('#strk-tst-cause')?.value || 'Concept Gap';
           if (!name) return;
           S().updateState((st) => {
             st.studyTracker = st.studyTracker || { chapters: [], backlog: [], tests: [], recoveryDays: {} };
             st.studyTracker.tests.unshift({
-              id: U().uid('tst'), name, score, maxScore, date, createdAt: Date.now()
+              id: U().uid('tst'), name, score, maxScore, date, rootCause, createdAt: Date.now()
             });
           });
           S().addXP?.(30);
@@ -458,10 +467,14 @@
 
     // ---------------- TAB 2: CHAPTER-WISE SYLLABUS + PYQ COUNTER ----------------
     if (activeTab === 'syllabus') {
+      const ebbOn = st.settings?.features?.ebbinghausDecay !== false;
       const chList = trk.chapters.filter((c) => c.subject === activeSubject);
       const totalBoxes = chList.length * STAGES.length;
       const doneBoxes = chList.reduce((acc, c) => acc + STAGES.filter((stObj) => c.stages?.[stObj.key]).length, 0);
       const subPct = totalBoxes ? Math.round((doneBoxes / totalBoxes) * 100) : 0;
+      const subQs = chList.reduce((acc, c) => acc + Number(c.questionsSolved || 0), 0);
+      const subStudyHrs = Math.max(1, Math.round(sessions.reduce((a, b) => a + Number(b.durationMinutes || 0), 0) / 60));
+      const pyqVelocity = (subQs / subStudyHrs).toFixed(1);
 
       content.innerHTML = `
         <div class="chip-group">
@@ -470,7 +483,10 @@
 
         <div class="glass-card card-pad stack-sm">
           <div class="flex-between">
-            <strong style="font-size:0.95rem;">${esc(activeSubject)} Completion</strong>
+            <div>
+              <strong style="font-size:0.95rem;">${esc(activeSubject)} Completion</strong>
+              <div class="tiny-note tabular-nums">${pyqVelocity} Qs/hr velocity • ${subQs} total PYQs</div>
+            </div>
             <span class="badge-pill tabular-nums">${subPct}%</span>
           </div>
           ${T()?.renderBar?.(subPct) || `<div class="progress-track"><div class="progress-fill" style="width:${subPct}%;"></div></div>`}
@@ -479,14 +495,21 @@
         ${chList.length ? chList.map((ch) => {
           const chDone = STAGES.filter((stObj) => ch.stages?.[stObj.key]).length;
           const chPct = Math.round((chDone / STAGES.length) * 100);
+          const daysElapsed = ch.lastRevisedAt ? Math.max(0, (Date.now() - new Date(ch.lastRevisedAt).getTime()) / 86400000) : 3;
+          const strength = Math.max(2, Number(ch.strengthDays || 5));
+          const retention = Math.round(Math.exp(-daysElapsed / strength) * 100);
+          const revDue = ebbOn && retention < 65;
           return `
-            <article class="glass-card card-pad stack-sm">
+            <article class="glass-card card-pad stack-sm" style="${revDue ? 'border-color:rgba(245,158,11,0.55);' : ''}">
               <div class="flex-between">
                 <div style="min-width:0;flex:1;">
-                  <strong style="font-size:0.95rem;">${esc(ch.name)}</strong>
-                  <div class="tiny-note tabular-nums">${chPct}% complete • ${ch.questionsSolved || 0} Qs solved</div>
+                  <strong style="font-size:0.95rem;">${esc(ch.name || ch.title)} ${revDue ? '<span class="badge" style="color:#FCD34D;">REVISION DUE</span>' : ''}</strong>
+                  <div class="tiny-note tabular-nums">${chPct}% complete • ${ch.questionsSolved || 0} Qs solved${ebbOn ? ` • Retention ${retention}%` : ''}</div>
                 </div>
-                <button type="button" class="icon-btn" style="min-width:28px;height:28px;" data-ch-del="${esc(ch.id)}">×</button>
+                <div style="display:flex;gap:0.35rem;align-items:center;">
+                  ${ebbOn ? `<button type="button" class="btn btn-ghost btn-sm" data-ch-rev="${esc(ch.id)}">Revise</button>` : ''}
+                  <button type="button" class="icon-btn" style="min-width:28px;height:28px;" data-ch-del="${esc(ch.id)}">×</button>
+                </div>
               </div>
               <div class="chip-group">
                 ${STAGES.map((stObj) => {
@@ -505,6 +528,18 @@
         }).join('') : `<div class="glass-card card-pad" style="text-align:center;"><p class="tiny-note">No ${esc(activeSubject)} chapters yet. Tap <strong>+ Chapter</strong> above to add your syllabus.</p></div>`}`;
 
       content.querySelectorAll('[data-sub-pick]').forEach((b) => { b.onclick = () => { activeSubject = b.dataset.subPick; render(); }; });
+      content.querySelectorAll('[data-ch-rev]').forEach((b) => {
+        b.onclick = () => {
+          S().updateState((s2) => {
+            const h = s2.studyTracker.chapters.find((x) => x.id === b.dataset.chRev);
+            if (!h) return;
+            h.lastRevisedAt = new Date().toISOString();
+            h.strengthDays = Math.min(30, Math.round((Number(h.strengthDays || 5)) * 1.5));
+          });
+          U().showToast('Retention reset to 100%');
+          render();
+        };
+      });
       content.querySelectorAll('[data-ch-tog]').forEach((b) => {
         b.onclick = () => {
           S().updateState((s2) => {
@@ -623,7 +658,7 @@
             <div class="flex-between">
               <div style="min-width:0;flex:1;">
                 <strong style="font-size:0.95rem;">${esc(t.name)}</strong>
-                <div class="tiny-note tabular-nums">${esc(U().formatDateDisplay(t.date))}</div>
+                <div class="tiny-note tabular-nums">${esc(U().formatDateDisplay(t.date))}${t.rootCause ? ` • ${esc(t.rootCause)}` : ''}</div>
               </div>
               <div style="display:flex;align-items:center;gap:0.5rem;">
                 <span class="badge-pill tabular-nums">${t.score} / ${t.maxScore} (${pct}%)</span>
