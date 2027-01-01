@@ -253,7 +253,7 @@ body.theme-light {
 .mobile-nav-btn.active { color: var(--accent-primary); background: radial-gradient(circle at 50% 40%, rgba(var(--primary-rgb), 0.16), transparent 72%); font-weight: 700; }
 .mobile-nav-btn.active .nx-hw-svg { opacity: 1; transform: translateY(-1px); }
 .center-orb-btn { transform: translateY(-16px); padding: 0; min-width: 58px; background: transparent !important; }
-.center-orb-ring { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(145deg, var(--accent-primary), var(--accent-secondary)); color: #090A0D; border: 2px solid rgba(255,255,255,0.36); box-shadow: 0 8px 22px rgba(var(--primary-rgb), 0.36); }
+.center-orb-ring { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--nx-oklch-grad, linear-gradient(145deg, var(--accent-primary), var(--accent-secondary))); color: #090A0D; border: 2px solid rgba(255,255,255,0.42); box-shadow: 0 8px 24px rgba(var(--primary-rgb), 0.42), inset 0 1px 0 rgba(255,255,255,0.35); transition: transform 0.18s ease, box-shadow 0.25s ease; }
 .center-orb-ring svg { width: 20px; height: 20px; stroke: #090A0D; fill: none; stroke-width: 1.75; }
 .center-orb-label { font-size: 0.55rem; font-weight: 800; color: var(--accent-primary); margin-top: 2px; letter-spacing: 0.04em; text-transform: uppercase; }
 .nano-nav-pill, .mobile-nav-ticker { display: none; }
@@ -285,7 +285,7 @@ body.theme-light {
 .btn:active { transform: scale(0.96); }
 .btn-sm { min-height: 32px; padding: 0.3rem 0.68rem; font-size: 0.74rem; }
 .btn-block { width: 100%; }
-.btn-primary { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); color: #090A0D; border-color: transparent; }
+.btn-primary { background: var(--nx-oklch-grad, linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))); color: #090A0D; border-color: rgba(255,255,255,0.22); box-shadow: 0 6px 18px rgba(var(--primary-rgb), 0.28); }
 .btn-sage { background: rgba(var(--secondary-rgb), 0.18); color: var(--accent-tertiary); border-color: rgba(var(--secondary-rgb), 0.4); }
 .btn-ghost { background: var(--surface-sub); color: var(--ink); border-color: var(--glass-border); }
 .btn-danger { background: rgba(217, 75, 75, 0.16); color: #F5A3A3; border-color: rgba(217, 75, 75, 0.42); }
@@ -917,3 +917,37 @@ body.home-edit-active .nx-widget-body { opacity: 0.72; pointer-events: none; use
   font-size: 0.74rem;
 }
 
+/* Flagship Theme-Adaptive Accents Across All 21 Worlds */
+[data-concept]:not([data-concept="none"]) .glass-card,
+[data-concept]:not([data-concept="none"]) .bento-card {
+  border-color: rgba(var(--primary-rgb), 0.22);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(var(--primary-rgb), 0.14);
+}
+[data-concept]:not([data-concept="none"]) .icon-btn:hover,
+[data-concept]:not([data-concept="none"]) .icon-btn:active {
+  border-color: rgba(var(--primary-rgb), 0.55);
+  box-shadow: 0 0 14px rgba(var(--primary-rgb), 0.28);
+}
+[data-concept]:not([data-concept="none"]) .chip-btn.active,
+[data-concept]:not([data-concept="none"]) .pill-tab.active {
+  background: rgba(var(--primary-rgb), 0.20);
+  border-color: rgba(var(--primary-rgb), 0.55);
+  color: var(--accent-primary);
+  box-shadow: 0 0 12px rgba(var(--primary-rgb), 0.18);
+}
+[data-concept]:not([data-concept="none"]) .section-theme-stripe {
+  background: var(--nx-oklch-grad, linear-gradient(90deg, var(--accent-primary), var(--accent-secondary), transparent));
+  box-shadow: 0 0 10px rgba(var(--primary-rgb), 0.38);
+}
+[data-concept="f1-pitwall"] .glass-card,
+[data-concept="porsche-gt"] .glass-card {
+  background-image: linear-gradient(135deg, rgba(var(--primary-rgb), 0.05) 0%, transparent 45%);
+}
+[data-concept="spider-man"] .glass-card,
+[data-concept="crimson-alloy"] .glass-card {
+  background-image: radial-gradient(circle at 100% 0%, rgba(var(--primary-rgb), 0.08), transparent 55%);
+}
+[data-concept="kyoto-bamboo"] .glass-card,
+[data-concept="abyssal-monarch"] .glass-card {
+  background-image: linear-gradient(180deg, rgba(var(--primary-rgb), 0.06), transparent 60%);
+}

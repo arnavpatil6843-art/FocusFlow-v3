@@ -394,11 +394,32 @@
   }
 
   function applyTheme(id = 'none') {
-    document.documentElement.setAttribute('data-concept', id);
-    try { localStorage.setItem('nexora_concept', id); } catch (_) {}
-    preCacheThemeMedia(id);
-    window.FF?.Motion?.syncThemePhysics?.(id);
-    mountEffects(id);
+    const th = getTheme(id);
+    const root = document.documentElement;
+    root.setAttribute('data-concept', th.id);
+    try { localStorage.setItem('nexora_concept', th.id); } catch (_) {}
+
+    if (th.id !== 'none') {
+      const rgb1 = hexToRgb01(th.dot).map((v) => Math.round(v * 255)).join(',');
+      const rgb2 = hexToRgb01(th.sec).map((v) => Math.round(v * 255)).join(',');
+      root.style.setProperty('--accent-primary', th.dot);
+      root.style.setProperty('--accent-secondary', th.sec);
+      root.style.setProperty('--primary-rgb', rgb1);
+      root.style.setProperty('--secondary-rgb', rgb2);
+    } else {
+      root.style.removeProperty('--accent-primary');
+      root.style.removeProperty('--accent-secondary');
+      root.style.removeProperty('--primary-rgb');
+      root.style.removeProperty('--secondary-rgb');
+    }
+    const metaTheme = document.getElementById('nx-meta-theme-color');
+    if (metaTheme) metaTheme.setAttribute('content', th.bg || '#08090C');
+
+    preCacheThemeMedia(th.id);
+    window.FF?.Motion?.syncThemePhysics?.(th.id);
+    window.FF?.Engines?.applyOklchPalette?.(th.dot, th.sec);
+    mountEffects(th.id);
+    window.FF?.Navigation?.syncMobileShortcuts?.();
     window.FF?.App?.applyAllAppearance?.();
   }
 

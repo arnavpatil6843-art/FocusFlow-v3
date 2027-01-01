@@ -871,6 +871,92 @@
         ctx.restore();
       };
 
+      // Helper: Draw realistic top-down F1 car with wings, halo, sidepods, Pirelli tires & ERS tail-light
+      const drawF1Car = (x, y, ang, bodyCol, accentCol, scale = 1) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.scale(scale, scale);
+
+        // Soft underbody shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 22, 58, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4 Pirelli Slick Tires
+        ctx.fillStyle = '#0F1115';
+        [[-18, -28, 8, 16], [10, -28, 8, 16], [-20, 22, 10, 18], [10, 22, 10, 18]].forEach(([tx, ty, tw, th]) => {
+          ctx.beginPath();
+          ctx.roundRect(tx, ty, tw, th, 2.5);
+          ctx.fill();
+          ctx.strokeStyle = accentCol;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+
+        // Front Wing + Endplates
+        ctx.fillStyle = '#181B22';
+        ctx.beginPath();
+        ctx.moveTo(-22, -40); ctx.lineTo(22, -40); ctx.lineTo(18, -50); ctx.lineTo(-18, -50); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = bodyCol;
+        ctx.fillRect(-20, -48, 40, 3);
+
+        // Monocoque Nose & Sidepods
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath();
+        ctx.moveTo(0, -56);
+        ctx.lineTo(7, -24);
+        ctx.lineTo(15, -4);
+        ctx.lineTo(13, 28);
+        ctx.lineTo(5, 44);
+        ctx.lineTo(-5, 44);
+        ctx.lineTo(-13, 28);
+        ctx.lineTo(-15, -4);
+        ctx.lineTo(-7, -24);
+        ctx.closePath();
+        ctx.fill();
+
+        // Accent livery stripe
+        ctx.fillStyle = accentCol;
+        ctx.fillRect(-2.2, -44, 4.4, 72);
+
+        // Cockpit & Halo
+        ctx.fillStyle = '#090A0D';
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 4.5, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-4, 2); ctx.quadraticCurveTo(0, -16, 4, 2);
+        ctx.stroke();
+
+        // Rear Wing + DRS Flap
+        ctx.fillStyle = '#111318';
+        ctx.fillRect(-19, 40, 38, 10);
+        ctx.fillStyle = accentCol;
+        ctx.fillRect(-19, 47, 38, 2.5);
+
+        // Glowing ERS Rain Light
+        ctx.fillStyle = '#EF4444';
+        ctx.shadowColor = '#EF4444';
+        ctx.shadowBlur = 10;
+        ctx.fillRect(-2.2, 48, 4.4, 4);
+        ctx.shadowBlur = 0;
+
+        ctx.restore();
+      };
+
+      // Persistent F1 tire smoke puffs & skidmarks
+      const f1Smoke = [];
+      const f1Cars = [
+        { lane: 0.27, delay: 0.03, driftAmp: 0.24, col: '#DC2626', acc: '#FACC15' },
+        { lane: 0.50, delay: 0.00, driftAmp: -0.18, col: '#E2E8F0', acc: '#38BDF8' },
+        { lane: 0.73, delay: 0.05, driftAmp: 0.22, col: '#1E3A8A', acc: '#F59E0B' }
+      ];
+
       const perf = window.FF?.Engines?.getPerfProfile?.() || { lowPower: false, frameIntervalMs: 16.67 };
       let lastDrawTs = 0;
 
@@ -902,15 +988,58 @@
           }
           if (p >= 0.44) {
             const sp = (p - 0.44) / 0.56;
-            for (let i = 0; i < 8; i++) {
-              const sx = W * (0.08 + i * 0.12);
-              const sy = H * 1.08 - Math.pow(Math.max(0, sp), 1.35) * H * (1.18 + (i % 3) * 0.25);
-              ctx.strokeStyle = i % 3 === 0 ? `rgba(56,189,248,${0.75 * (1 - sp)})` : `rgba(239,68,68,${0.82 * (1 - sp)})`;
-              ctx.lineWidth = i % 2 === 0 ? 2.4 : 1.4;
+            // Draw tire skidmarks & spawn billowing drift smoke
+            f1Cars.forEach((car, idx) => {
+              const cp = Math.max(0, Math.min(1, (sp - car.delay) / (1 - car.delay)));
+              if (cp <= 0) return;
+              const easeY = Math.pow(cp, 1.35);
+              const cy = H + 90 - easeY * (H + 260);
+              const drift = Math.sin(cp * Math.PI * 2.2 + idx) * (W * 0.085) * (1 - cp * 0.45);
+              const cx = W * car.lane + drift;
+              const yaw = Math.cos(cp * Math.PI * 2.2 + idx) * car.driftAmp;
+
+              // Dual rubber skidmarks behind rear tires
+              ctx.strokeStyle = `rgba(18, 20, 26, ${0.55 * (1 - cp * 0.7)})`;
+              ctx.lineWidth = 4.5;
               ctx.beginPath();
-              ctx.moveTo(sx, sy + 165);
-              ctx.lineTo(sx + (W * 0.5 - sx) * 0.24, sy);
+              ctx.moveTo(cx - 14, cy + 32);
+              ctx.lineTo(cx - 14 - drift * 0.4, Math.min(H + 40, cy + 165));
+              ctx.moveTo(cx + 14, cy + 32);
+              ctx.lineTo(cx + 14 - drift * 0.4, Math.min(H + 40, cy + 165));
               ctx.stroke();
+
+              // Spawn volumetric tire smoke puffs
+              if (f1Smoke.length < 90 && cp < 0.92) {
+                f1Smoke.push({
+                  x: cx + (Math.random() - 0.5) * 24,
+                  y: cy + 38,
+                  vx: (Math.random() - 0.5) * 42 - drift * 0.35,
+                  vy: 28 + Math.random() * 44,
+                  r: 14 + Math.random() * 18,
+                  alpha: 0.46
+                });
+              }
+
+              // Draw realistic F1 car
+              drawF1Car(cx, cy, yaw, car.col, car.acc, Math.min(1.05, W / 370));
+            });
+
+            // Render expanding smoke clouds
+            for (let i = f1Smoke.length - 1; i >= 0; i--) {
+              const s = f1Smoke[i];
+              s.x += s.vx * 0.016;
+              s.y += s.vy * 0.016;
+              s.r += 0.95;
+              s.alpha -= 0.0085;
+              if (s.alpha <= 0.01) { f1Smoke.splice(i, 1); continue; }
+              const grad = ctx.createRadialGradient(s.x, s.y, s.r * 0.12, s.x, s.y, s.r);
+              grad.addColorStop(0, `rgba(226, 232, 240, ${s.alpha.toFixed(3)})`);
+              grad.addColorStop(0.6, `rgba(148, 163, 184, ${(s.alpha * 0.55).toFixed(3)})`);
+              grad.addColorStop(1, 'rgba(148, 163, 184, 0)');
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+              ctx.fill();
             }
           }
         } else if (theme.id === 'spider-man') {
@@ -966,14 +1095,21 @@
           }
         } else if (theme.id === 'nixie-lab') {
           if (msgEl) msgEl.textContent = p < 0.20 ? '03' : p < 0.38 ? '02' : p < 0.56 ? '01' : 'IGNITE';
-        } else if (theme.id === 'porsche-gt' && pNeedle) {
+        } else if (theme.id === 'porsche-gt') {
           const rpm = p < 0.52 ? (p / 0.52) : 0.92;
-          pNeedle.style.transform = `rotate(${-135 + rpm * 270}deg)`;
+          if (pNeedle) pNeedle.style.transform = `rotate(${-135 + rpm * 270}deg)`;
           if (p >= 0.52 && !firedFlare) {
             firedFlare = true;
             flash?.classList.add('fire');
+            stage.classList.add('shake');
             mediaEl?.classList.add('rush');
             if (msgEl) msgEl.textContent = 'LAUNCH!';
+          }
+          if (p >= 0.52) {
+            const sp = (p - 0.52) / 0.48;
+            const cy = H + 80 - Math.pow(sp, 1.3) * (H + 220);
+            drawF1Car(W * 0.38, cy, -0.08, '#93C442', '#F8FAFC', 0.92);
+            drawF1Car(W * 0.62, cy + 36, 0.08, '#181B22', '#93C442', 0.92);
           }
         } else if (theme.id === 'noir-kevlar') {
           ctx.strokeStyle = 'rgba(203,213,225,0.32)';
@@ -1007,22 +1143,23 @@
           const r = Math.max(46, 140 - p * 98);
           const cx = W * 0.5, cy = H * 0.5, cr = 18;
           ctx.beginPath();
-          // Corner bracket reticle
           ctx.moveTo(cx - r, cy - r + cr); ctx.lineTo(cx - r, cy - r); ctx.lineTo(cx - r + cr, cy - r);
           ctx.moveTo(cx + r - cr, cy - r); ctx.lineTo(cx + r, cy - r); ctx.lineTo(cx + r, cy - r + cr);
           ctx.moveTo(cx + r, cy + r - cr); ctx.lineTo(cx + r, cy + r); ctx.lineTo(cx + r - cr, cy + r);
           ctx.moveTo(cx - r + cr, cy + r); ctx.lineTo(cx - r, cy + r); ctx.lineTo(cx - r, cy + r - cr);
           ctx.stroke();
           if (p >= 0.44 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); mediaEl?.classList.add('rush'); }
-        } else if (theme.id === 'abyssal-monarch' || theme.id === 'kyoto-bamboo' || theme.id === 'amber-dune') {
-          const col = theme.id === 'abyssal-monarch' ? '56,189,248' : (theme.id === 'kyoto-bamboo' ? '220,210,175' : '251,191,36');
+        } else {
+          // Universal theme-colored cinema motes & radial pulse for all remaining worlds
+          const rgb = hexToRgb01(theme.dot).map((v) => Math.round(v * 255)).join(',');
           motes.forEach((m) => {
             const mx = (m.x + Math.sin(tSec * 1.4 + m.phase) * 18 + (theme.id === 'amber-dune' ? tSec * m.spd * 1.8 : 0)) % W;
             const my = (m.y - tSec * m.spd + H * 2) % H;
             const a = Math.max(0, 0.72 * (1 - p * 0.75));
-            ctx.fillStyle = `rgba(${col},${a.toFixed(2)})`;
+            ctx.fillStyle = `rgba(${rgb},${a.toFixed(2)})`;
             ctx.fillRect(mx, my, m.r, m.r);
           });
+          if (p >= 0.45 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
         }
 
         if (p < 1) rafId = requestAnimationFrame(frame);
