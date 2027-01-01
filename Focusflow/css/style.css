@@ -939,15 +939,44 @@ body.home-edit-active .nx-widget-body { opacity: 0.72; pointer-events: none; use
   background: var(--nx-oklch-grad, linear-gradient(90deg, var(--accent-primary), var(--accent-secondary), transparent));
   box-shadow: 0 0 10px rgba(var(--primary-rgb), 0.38);
 }
+[data-concept]:not([data-concept="none"]) .app-header {
+  border-bottom: 1px solid rgba(var(--primary-rgb), 0.16);
+}
+[data-concept]:not([data-concept="none"]) .mobile-nav {
+  border-top: 1px solid rgba(var(--primary-rgb), 0.18);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.42);
+}
 [data-concept="f1-pitwall"] .glass-card,
 [data-concept="porsche-gt"] .glass-card {
-  background-image: linear-gradient(135deg, rgba(var(--primary-rgb), 0.05) 0%, transparent 45%);
+  background-image: linear-gradient(135deg, rgba(var(--primary-rgb), 0.07) 0%, transparent 48%);
+}
+[data-concept="f22-stealth"] .glass-card,
+[data-concept="mission-control"] .glass-card,
+[data-concept="crimson-tactical"] .glass-card,
+[data-concept="noir-kevlar"] .glass-card {
+  background-image: linear-gradient(160deg, rgba(var(--primary-rgb), 0.06) 0%, rgba(var(--secondary-rgb), 0.03) 55%, transparent 100%);
 }
 [data-concept="spider-man"] .glass-card,
-[data-concept="crimson-alloy"] .glass-card {
-  background-image: radial-gradient(circle at 100% 0%, rgba(var(--primary-rgb), 0.08), transparent 55%);
+[data-concept="crimson-alloy"] .glass-card,
+[data-concept="abyssal-monarch"] .glass-card {
+  background-image: radial-gradient(circle at 100% 0%, rgba(var(--primary-rgb), 0.10), transparent 58%);
+}
+[data-concept="velvet-coin"] .glass-card,
+[data-concept="swiss-horology"] .glass-card,
+[data-concept="rangefinder-brass"] .glass-card,
+[data-concept="titanium-studio"] .glass-card,
+[data-concept="liquid-obsidian"] .glass-card {
+  background-image: linear-gradient(145deg, rgba(var(--primary-rgb), 0.05) 0%, transparent 52%);
+}
+[data-concept="nixie-lab"] .glass-card,
+[data-concept="event-horizon"] .glass-card,
+[data-concept="damascus-forge"] .glass-card,
+[data-concept="obsidian-iron"] .glass-card,
+[data-concept="amber-dune"] .glass-card {
+  background-image: radial-gradient(circle at 0% 100%, rgba(var(--primary-rgb), 0.08), transparent 60%);
 }
 [data-concept="kyoto-bamboo"] .glass-card,
-[data-concept="abyssal-monarch"] .glass-card {
-  background-image: linear-gradient(180deg, rgba(var(--primary-rgb), 0.06), transparent 60%);
+[data-concept="none"] .glass-card {
+  background-image: linear-gradient(180deg, rgba(var(--primary-rgb), 0.05), transparent 60%);
 }
+

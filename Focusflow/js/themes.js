@@ -372,6 +372,10 @@
       if (th.id === 'spider-man') {
         const webSvg = '<svg viewBox="0 0 120 120" fill="none" stroke="rgba(220,225,235,0.34)" stroke-width="1"><path d="M0 0L120 0M0 0L110 42M0 0L85 85M0 0L42 110M0 0L0 120"/><path d="M28 0A28 28 0 0 1 0 28M56 0A56 56 0 0 1 0 56M86 0A86 86 0 0 1 0 86"/></svg>';
         gProps.innerHTML = `<div class="nx-global-web tr">${webSvg}</div><div class="nx-global-web bl">${webSvg}</div>`;
+      } else if (th.id !== 'none') {
+        const c = th.dot || '#C8B48E';
+        const cornerSvg = `<svg viewBox="0 0 64 64" fill="none" stroke="${c}" stroke-opacity="0.28" stroke-width="1.3"><path d="M2 22V2H22"/><circle cx="8" cy="8" r="1.4" fill="${c}" fill-opacity="0.45"/></svg>`;
+        gProps.innerHTML = `<div class="nx-global-web tr" style="width:52px;height:52px;opacity:0.65;">${cornerSvg}</div><div class="nx-global-web bl" style="width:52px;height:52px;opacity:0.65;">${cornerSvg}</div>`;
       } else {
         gProps.innerHTML = '';
       }
@@ -525,8 +529,9 @@
   function renderCardProps(id) {
     const c = id || activeConcept();
     if (c === 'f22-stealth' || c === 'mission-control' || c === 'abyssal-monarch') return '<div class="nx-prop-layer"><div class="nx-prop-brackets"></div></div>';
-    if (c === 'velvet-coin') return '<div class="nx-prop-layer"><div class="nx-prop-wax"></div></div>';
-    if (c === 'crimson-tactical') return '<div class="nx-prop-layer"><div class="nx-prop-slash"></div></div>';
+    if (c === 'velvet-coin' || c === 'swiss-horology' || c === 'rangefinder-brass') return '<div class="nx-prop-layer"><div class="nx-prop-wax"></div></div>';
+    if (c === 'crimson-tactical' || c === 'f1-pitwall' || c === 'porsche-gt') return '<div class="nx-prop-layer"><div class="nx-prop-slash"></div></div>';
+    if (c !== 'none') return '<div class="nx-prop-layer"><div class="nx-prop-brackets" style="opacity:0.45;"></div></div>';
     return '';
   }
 

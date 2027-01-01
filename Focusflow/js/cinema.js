@@ -949,6 +949,63 @@
         ctx.restore();
       };
 
+      // Helper: Draw realistic top-down Porsche GT3 RS with swan-neck wing, wide arches & LED headlights
+      const drawGTCar = (x, y, ang, bodyCol, stripeCol, scale = 1) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 24, 54, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sculpted GT coupe body
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath();
+        ctx.moveTo(0, -50);
+        ctx.quadraticCurveTo(18, -46, 20, -20);
+        ctx.lineTo(22, 24);
+        ctx.quadraticCurveTo(20, 44, 0, 46);
+        ctx.quadraticCurveTo(-20, 44, -22, 24);
+        ctx.lineTo(-20, -20);
+        ctx.quadraticCurveTo(-18, -46, 0, -50);
+        ctx.closePath();
+        ctx.fill();
+
+        // Weissach center hood & roof stripe
+        ctx.fillStyle = stripeCol;
+        ctx.fillRect(-3.2, -46, 6.4, 86);
+
+        // Tinted wrap-around windshield & cabin glass
+        ctx.fillStyle = '#090B0F';
+        ctx.beginPath();
+        ctx.moveTo(-12, -22); ctx.quadraticCurveTo(0, -28, 12, -22);
+        ctx.lineTo(10, 14); ctx.quadraticCurveTo(0, 20, -10, 14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Quad-LED Porsche headlights
+        ctx.fillStyle = '#F8FAFC';
+        ctx.shadowColor = '#E2E8F0';
+        ctx.shadowBlur = 10;
+        ctx.fillRect(-15, -45, 5, 4);
+        ctx.fillRect(10, -45, 5, 4);
+        ctx.shadowBlur = 0;
+
+        // Swan-neck GT3 RS rear wing + full-width red taillight bar
+        ctx.fillStyle = '#0F1115';
+        ctx.fillRect(-23, 38, 46, 8);
+        ctx.fillStyle = '#EF4444';
+        ctx.shadowColor = '#EF4444';
+        ctx.shadowBlur = 10;
+        ctx.fillRect(-16, 44, 32, 2.5);
+        ctx.shadowBlur = 0;
+
+        ctx.restore();
+      };
+
       // Persistent F1 tire smoke puffs & skidmarks
       const f1Smoke = [];
       const f1Cars = [
@@ -1093,8 +1150,41 @@
             flash?.classList.add('fire');
             mediaEl?.classList.add('rush');
           }
+          // Orbital rocket ascent + twin SRB plume
+          const lp = p < 0.36 ? 0 : Math.pow((p - 0.36) / 0.64, 1.45);
+          const rx = W * 0.5 + Math.sin(p * 18) * (p >= 0.36 ? 1.8 : 0.4);
+          const ry = H * 0.72 - lp * (H * 0.95);
+          // Trajectory telemetry arc
+          ctx.strokeStyle = 'rgba(91,169,230,0.28)';
+          ctx.setLineDash([4, 6]);
+          ctx.beginPath(); ctx.moveTo(W * 0.5, H * 0.78); ctx.quadraticCurveTo(W * 0.52, H * 0.35, W * 0.68, 0); ctx.stroke();
+          ctx.setLineDash([]);
+          if (p >= 0.32) {
+            const fl = 38 + Math.sin(tSec * 45) * 14 + lp * 70;
+            const gPlume = ctx.createRadialGradient(rx, ry + 34, 2, rx, ry + 42, fl);
+            gPlume.addColorStop(0, 'rgba(255,255,255,0.95)');
+            gPlume.addColorStop(0.35, 'rgba(251,146,60,0.75)');
+            gPlume.addColorStop(1, 'rgba(91,169,230,0)');
+            ctx.fillStyle = gPlume;
+            ctx.beginPath(); ctx.arc(rx, ry + 38, fl, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#E2E8F0';
+          ctx.beginPath(); ctx.moveTo(rx, ry - 34); ctx.lineTo(rx + 8, ry - 12); ctx.lineTo(rx + 8, ry + 26); ctx.lineTo(rx - 8, ry + 26); ctx.lineTo(rx - 8, ry - 12); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#5BA9E6';
+          ctx.fillRect(rx - 14, ry + 8, 5, 18); ctx.fillRect(rx + 9, ry + 8, 5, 18);
         } else if (theme.id === 'nixie-lab') {
           if (msgEl) msgEl.textContent = p < 0.20 ? '03' : p < 0.38 ? '02' : p < 0.56 ? '01' : 'IGNITE';
+          // Warm cathode tube mesh & filament bloom
+          const cx = W * 0.5, cy = H * 0.44;
+          const pulse = 0.55 + Math.sin(tSec * 16) * 0.12 + (p > 0.56 ? 0.35 : 0);
+          const gTube = ctx.createRadialGradient(cx, cy, 8, cx, cy, 120);
+          gTube.addColorStop(0, `rgba(251,146,60,${0.48 * pulse})`);
+          gTube.addColorStop(0.55, `rgba(204,114,38,${0.20 * pulse})`);
+          gTube.addColorStop(1, 'rgba(204,114,38,0)');
+          ctx.fillStyle = gTube; ctx.beginPath(); ctx.arc(cx, cy, 120, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(253,186,116,0.32)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(cx - 58, cy - 86, 116, 172, 58); ctx.stroke();
+          if (p >= 0.56 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
         } else if (theme.id === 'porsche-gt') {
           const rpm = p < 0.52 ? (p / 0.52) : 0.92;
           if (pNeedle) pNeedle.style.transform = `rotate(${-135 + rpm * 270}deg)`;
@@ -1107,12 +1197,18 @@
           }
           if (p >= 0.52) {
             const sp = (p - 0.52) / 0.48;
-            const cy = H + 80 - Math.pow(sp, 1.3) * (H + 220);
-            drawF1Car(W * 0.38, cy, -0.08, '#93C442', '#F8FAFC', 0.92);
-            drawF1Car(W * 0.62, cy + 36, 0.08, '#181B22', '#93C442', 0.92);
+            const easeY = Math.pow(sp, 1.32);
+            const cy = H + 84 - easeY * (H + 230);
+            const drift = Math.sin(sp * Math.PI * 1.8) * (W * 0.055);
+            // Twin GT3 RS rear brake-light streaks + tire smoke
+            ctx.strokeStyle = 'rgba(239,68,68,0.42)'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(W * 0.36 + drift - 14, cy + 44); ctx.lineTo(W * 0.36 - 14, Math.min(H + 30, cy + 170)); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(W * 0.64 - drift + 14, cy + 80); ctx.lineTo(W * 0.64 + 14, Math.min(H + 30, cy + 200)); ctx.stroke();
+            drawGTCar(W * 0.36 + drift, cy, -0.07 + drift * 0.002, '#93C442', '#0F1115', 0.95);
+            drawGTCar(W * 0.64 - drift, cy + 42, 0.07 - drift * 0.002, '#E2E8F0', '#93C442', 0.95);
           }
         } else if (theme.id === 'noir-kevlar') {
-          ctx.strokeStyle = 'rgba(203,213,225,0.32)';
+          ctx.strokeStyle = 'rgba(203,213,225,0.34)';
           ctx.lineWidth = 1.1;
           drops.forEach((rd) => {
             const ry = (rd.y + tSec * rd.spd) % H;
@@ -1121,9 +1217,27 @@
             ctx.lineTo(rd.x - 5, ry + rd.len);
             ctx.stroke();
           });
+          // Sweeping Gotham searchlight beam
+          const sweepAng = -0.55 + Math.sin(tSec * 2.1) * 0.38;
+          ctx.save();
+          ctx.translate(W * 0.5, H * 1.05);
+          ctx.rotate(sweepAng);
+          const beam = ctx.createLinearGradient(0, 0, 0, -H * 1.15);
+          beam.addColorStop(0, 'rgba(196,130,49,0.28)');
+          beam.addColorStop(1, 'rgba(196,130,49,0)');
+          ctx.fillStyle = beam;
+          ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-140, -H * 1.15); ctx.lineTo(140, -H * 1.15); ctx.lineTo(22, 0); ctx.closePath(); ctx.fill();
+          ctx.restore();
           if (p > 0.30 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
         } else if (theme.id === 'damascus-forge' || theme.id === 'obsidian-iron') {
           if (p >= 0.26 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); stage.classList.add('shake'); }
+          // Shockwave anvil ring
+          if (p >= 0.24) {
+            const rp = Math.min(1, (p - 0.24) / 0.55);
+            ctx.strokeStyle = theme.id === 'damascus-forge' ? `rgba(251,146,60,${0.7 * (1 - rp)})` : `rgba(127,170,212,${0.7 * (1 - rp)})`;
+            ctx.lineWidth = 3 * (1 - rp);
+            ctx.beginPath(); ctx.arc(W * 0.5, H * 0.48, 24 + rp * 200, 0, Math.PI * 2); ctx.stroke();
+          }
           if (p >= 0.26) {
             const tSp = p - 0.26;
             sparks.forEach((sp) => {
@@ -1138,7 +1252,7 @@
             });
           }
         } else if (theme.id === 'f22-stealth') {
-          ctx.strokeStyle = 'rgba(57,173,133,0.52)';
+          ctx.strokeStyle = 'rgba(57,173,133,0.56)';
           ctx.lineWidth = 1.4;
           const r = Math.max(46, 140 - p * 98);
           const cx = W * 0.5, cy = H * 0.5, cr = 18;
@@ -1148,16 +1262,167 @@
           ctx.moveTo(cx + r, cy + r - cr); ctx.lineTo(cx + r, cy + r); ctx.lineTo(cx + r - cr, cy + r);
           ctx.moveTo(cx - r + cr, cy + r); ctx.lineTo(cx - r, cy + r); ctx.lineTo(cx - r, cy + r - cr);
           ctx.stroke();
+          // Sweeping radar line + F-22 delta flyover
+          const sw = tSec * 3.8;
+          ctx.strokeStyle = 'rgba(57,173,133,0.38)';
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(sw) * 160, cy + Math.sin(sw) * 160); ctx.stroke();
+          if (p >= 0.44) {
+            const fp = (p - 0.44) / 0.56;
+            const fy = H + 70 - Math.pow(fp, 1.2) * (H + 190);
+            ctx.fillStyle = '#1E293B'; ctx.strokeStyle = '#39AD85'; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(cx, fy - 38); ctx.lineTo(cx + 34, fy + 16); ctx.lineTo(cx + 12, fy + 14); ctx.lineTo(cx + 16, fy + 34); ctx.lineTo(cx, fy + 26); ctx.lineTo(cx - 16, fy + 34); ctx.lineTo(cx - 12, fy + 14); ctx.lineTo(cx - 34, fy + 16); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+          }
           if (p >= 0.44 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); mediaEl?.classList.add('rush'); }
-        } else {
-          // Universal theme-colored cinema motes & radial pulse for all remaining worlds
-          const rgb = hexToRgb01(theme.dot).map((v) => Math.round(v * 255)).join(',');
+        } else if (theme.id === 'crimson-alloy') {
+          // Mark 85 Arc Reactor holographic HUD rings + repulsor core pulse
+          const cx = W * 0.5, cy = H * 0.42;
+          [54, 82, 112].forEach((rad, i) => {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(tSec * (i % 2 === 0 ? 1.4 : -1.1) + i);
+            ctx.strokeStyle = i === 1 ? 'rgba(212,166,74,0.68)' : 'rgba(91,169,230,0.64)';
+            ctx.lineWidth = i === 0 ? 2.4 : 1.5;
+            ctx.setLineDash([18, 12]);
+            ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          });
+          if (p >= 0.46 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); stage.classList.add('shake'); }
+        } else if (theme.id === 'velvet-coin') {
+          // Spinning Continental Gold Medallion + crimson velvet shimmer
+          const cx = W * 0.5, cy = H * 0.42;
+          const spinW = Math.max(0.12, Math.abs(Math.cos(tSec * 4.2)));
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(spinW, 1);
+          ctx.strokeStyle = 'rgba(200,180,142,0.85)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(143,34,59,0.75)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+          if (p >= 0.48 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
+        } else if (theme.id === 'liquid-obsidian') {
+          // Expanding mercury ferrofluid specular ripples
+          const cx = W * 0.5, cy = H * 0.48;
+          for (let i = 0; i < 4; i++) {
+            const rp = ((tSec * 0.85 + i * 0.25) % 1);
+            ctx.strokeStyle = `rgba(228,228,231,${(0.62 * (1 - rp)).toFixed(2)})`;
+            ctx.lineWidth = 2.2 * (1 - rp) + 0.6;
+            ctx.beginPath(); ctx.arc(cx, cy, 20 + rp * 185, 0, Math.PI * 2); ctx.stroke();
+          }
+          if (p >= 0.44 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
+        } else if (theme.id === 'swiss-horology') {
+          // 60-tick sapphire chrono dial + sweeping mechanical hand
+          const cx = W * 0.5, cy = H * 0.42, rad = 96;
+          ctx.strokeStyle = 'rgba(212,180,140,0.42)'; ctx.lineWidth = 1.2;
+          for (let i = 0; i < 60; i++) {
+            const a = (i / 60) * Math.PI * 2;
+            const len = i % 5 === 0 ? 10 : 4;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * (rad - len), cy + Math.sin(a) * (rad - len));
+            ctx.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+            ctx.stroke();
+          }
+          const sweep = -Math.PI / 2 + p * Math.PI * 2;
+          ctx.strokeStyle = '#F8FAFC'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(sweep) * (rad - 14), cy + Math.sin(sweep) * (rad - 14)); ctx.stroke();
+          if (p >= 0.48 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
+        } else if (theme.id === 'rangefinder-brass') {
+          // 6-blade mechanical aperture shutter iris + crimson focus dot
+          const cx = W * 0.5, cy = H * 0.45;
+          const openR = p < 0.42 ? 18 + (p / 0.42) * 90 : 108 - ((p - 0.42) / 0.58) * 12;
+          ctx.strokeStyle = 'rgba(220,220,224,0.58)'; ctx.lineWidth = 1.6;
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2 + p * 0.7;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * openR, cy + Math.sin(a) * openR);
+            ctx.lineTo(cx + Math.cos(a + 1.15) * (openR + 48), cy + Math.sin(a + 1.15) * (openR + 48));
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#C43232'; ctx.beginPath(); ctx.arc(cx + 68, cy - 68, 4.5, 0, Math.PI * 2); ctx.fill();
+          if (p >= 0.42 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
+        } else if (theme.id === 'titanium-studio') {
+          // Dieter Rams precision grid + rotary detent dial
+          const cx = W * 0.5, cy = H * 0.48;
+          ctx.strokeStyle = 'rgba(232,232,236,0.14)'; ctx.lineWidth = 1;
+          for (let x = 24; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+          ctx.strokeStyle = 'rgba(76,132,212,0.75)'; ctx.lineWidth = 2.4;
+          const dialA = -Math.PI * 0.8 + Math.min(1, p / 0.55) * Math.PI * 0.8;
+          ctx.beginPath(); ctx.arc(cx, cy, 62, -Math.PI * 0.8, dialA); ctx.stroke();
+          if (p >= 0.52 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
+        } else if (theme.id === 'event-horizon') {
+          // Gravitational lensing black hole shadow + spiraling accretion disk
+          const cx = W * 0.5, cy = H * 0.46;
+          motes.forEach((m, i) => {
+            const ang = tSec * (1.8 + (i % 5) * 0.35) + m.phase;
+            const rad = 44 + (i * 4.2) % 140;
+            const x = cx + Math.cos(ang) * rad;
+            const y = cy + Math.sin(ang) * rad * 0.36;
+            ctx.fillStyle = `rgba(212,149,71,${(0.75 * (1 - p * 0.5)).toFixed(2)})`;
+            ctx.fillRect(x, y, 2.4, 2.4);
+          });
+          ctx.fillStyle = '#020305'; ctx.strokeStyle = 'rgba(253,230,138,0.85)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cx, cy, 38, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (p >= 0.48 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
+        } else if (theme.id === 'amber-dune') {
+          // Arrakis spice-sandstorm wind streaks + desert sun halo
+          ctx.strokeStyle = 'rgba(212,148,40,0.45)'; ctx.lineWidth = 1.4;
           motes.forEach((m) => {
-            const mx = (m.x + Math.sin(tSec * 1.4 + m.phase) * 18 + (theme.id === 'amber-dune' ? tSec * m.spd * 1.8 : 0)) % W;
+            const mx = (m.x + tSec * m.spd * 6.5) % (W + 60) - 30;
+            const my = m.y + Math.sin(tSec * 2 + m.phase) * 8;
+            ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + 26, my - 3); ctx.stroke();
+          });
+          if (p >= 0.45 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
+        } else if (theme.id === 'kyoto-bamboo') {
+          // Zen water ripples + drifting bamboo/cedar leaves
+          const cx = W * 0.5, cy = H * 0.52;
+          for (let i = 0; i < 3; i++) {
+            const rp = (tSec * 0.55 + i * 0.33) % 1;
+            ctx.strokeStyle = `rgba(124,184,150,${(0.55 * (1 - rp)).toFixed(2)})`;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.ellipse(cx, cy, 30 + rp * 150, 14 + rp * 65, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(124,184,150,0.72)';
+          motes.slice(0, 16).forEach((m) => {
+            const lx = (m.x + Math.sin(tSec + m.phase) * 28) % W;
+            const ly = (m.y + tSec * m.spd * 0.9) % H;
+            ctx.save(); ctx.translate(lx, ly); ctx.rotate(tSec + m.phase);
+            ctx.beginPath(); ctx.ellipse(0, 0, 6, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          });
+          if (p >= 0.48 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
+        } else if (theme.id === 'abyssal-monarch') {
+          // System hexagonal magic-circle gate + rising shadow monarch wisps
+          const cx = W * 0.5, cy = H * 0.48;
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(tSec * 0.9);
+          ctx.strokeStyle = 'rgba(147,104,217,0.72)'; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            const px = Math.cos(a) * 104, py = Math.sin(a) * 104;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(59,170,194,0.65)';
+          ctx.beginPath(); ctx.arc(0, 0, 78, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+          motes.forEach((m) => {
+            const my = (m.y - tSec * m.spd * 1.4 + H * 2) % H;
+            ctx.fillStyle = 'rgba(147,104,217,0.62)';
+            ctx.fillRect(m.x, my, m.r * 1.3, m.r * 2.2);
+          });
+          if (p >= 0.42 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
+        } else {
+          // 'none' Palette Pure: Rotating champagne crystal prism beams + golden dust
+          const cx = W * 0.5, cy = H * 0.46;
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(tSec * 0.5);
+          ctx.strokeStyle = 'rgba(200,180,142,0.58)'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(0, -90); ctx.lineTo(72, 0); ctx.lineTo(0, 90); ctx.lineTo(-72, 0); ctx.closePath(); ctx.stroke();
+          ctx.restore();
+          motes.forEach((m) => {
             const my = (m.y - tSec * m.spd + H * 2) % H;
-            const a = Math.max(0, 0.72 * (1 - p * 0.75));
-            ctx.fillStyle = `rgba(${rgb},${a.toFixed(2)})`;
-            ctx.fillRect(mx, my, m.r, m.r);
+            ctx.fillStyle = `rgba(200,180,142,${Math.max(0, 0.72 * (1 - p * 0.7)).toFixed(2)})`;
+            ctx.fillRect(m.x, my, m.r, m.r);
           });
           if (p >= 0.45 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); }
         }
