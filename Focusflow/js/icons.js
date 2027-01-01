@@ -1,5 +1,5 @@
 /**
- * Focusflow/js/icons.js — Nexora V10.15 Self-Contained 3D Hardware SVG Icons
+ * Focusflow/js/icons.js — Nexora V10.16 Self-Contained 3D Hardware & Micro SVG Icons
  * • Zero external PNG files to upload
  * • Mounts one shared <defs> SVG in document.body so gradients never break in Android WebView
  */
@@ -301,6 +301,13 @@
     close: micro('<path d="M18 6L6 18M6 6l12 12"/>', 15),
     check: micro('<path d="M5 12.5l4.2 4.2L19 7"/>', 14),
     chevronLeft: micro('<path d="M15 18l-6-6 6-6"/>', 17),
-    chevronRight: micro('<path d="M9 18l6-6-6-6"/>', 16)
+    chevronRight: micro('<path d="M9 18l6-6-6-6"/>', 16),
+    chevronDown: micro('<path d="M6 9l6 6 6-6"/>', 15),
+    clock: micro('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 15),
+    calendar: micro('<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 9.5h18"/>', 15),
+    trash: micro('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>', 16),
+    flame: micro('<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>', 16),
+    trophy: micro('<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/>', 16),
+    sleep: micro('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>', 16)
   };
 })();
