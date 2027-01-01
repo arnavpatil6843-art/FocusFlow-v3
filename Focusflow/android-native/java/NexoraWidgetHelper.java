@@ -374,27 +374,35 @@ public class NexoraWidgetHelper {
                 c.drawLine(w - 72f * s, 0, w, 72f * s, p);
                 break;
             }
-            case "swiss-horology":
-            case "velvet-coin": {
-                p.setColor(Color.argb(14, 255, 255, 255));
-                p.setStrokeWidth(6f * s);
-                for (int x = 0; x < w; x += (int) Math.max(10, 18f * s)) {
-                    c.drawLine(x, 0, x, h, p);
-                }
+            case "swiss-horology": {
+                // Guilloche sunburst dial lines + 12-hour watch baton ticks + tourbillon sub-dial
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(1.5f * s);
-                p.setColor(withAlpha(accent, 102));
-                float ins = 8f * s;
-                c.drawRoundRect(new RectF(ins, ins, w - ins, h - ins), Math.max(4f, corner - ins), Math.max(4f, corner - ins), p);
-                if ("velvet-coin".equals(concept)) {
-                    p.setStyle(Paint.Style.FILL);
-                    p.setColor(Color.argb(215, 159, 18, 57));
-                    c.drawCircle(w - pad * 1.05f, pad * 0.95f, 8f * s, p);
-                    p.setStyle(Paint.Style.STROKE);
-                    p.setColor(withAlpha(accent, 210));
-                    p.setStrokeWidth(1.2f * s);
-                    c.drawCircle(w - pad * 1.05f, pad * 0.95f, 8f * s, p);
+                p.setColor(Color.argb(26, 212, 180, 140));
+                p.setStrokeWidth(1.2f * s);
+                float cx = w * 0.84f, cy = h * 0.52f, rad = h * 0.36f;
+                c.drawCircle(cx, cy, rad, p);
+                c.drawCircle(cx, cy, rad * 0.62f, p);
+                for (int i = 0; i < 12; i++) {
+                    double a = (i / 12.0) * Math.PI * 2.0;
+                    c.drawLine(cx + (float) Math.cos(a) * rad * 0.78f, cy + (float) Math.sin(a) * rad * 0.78f,
+                               cx + (float) Math.cos(a) * rad, cy + (float) Math.sin(a) * rad, p);
                 }
+                break;
+            }
+            case "velvet-coin": {
+                // Continental burgundy velvet sheen + embossed 24K gold medallion + inner diamond crest
+                p.setColor(Color.argb(14, 255, 255, 255));
+                p.setStrokeWidth(5f * s);
+                for (int x = 0; x < w; x += (int) Math.max(10, 18f * s)) c.drawLine(x, 0, x, h, p);
+                float mx = w - pad * 1.1f, my = pad * 1.0f, mr = 10f * s;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(Color.argb(220, 143, 34, 59));
+                c.drawCircle(mx, my, mr, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setColor(withAlpha(accent, 225));
+                p.setStrokeWidth(1.4f * s);
+                c.drawCircle(mx, my, mr, p);
+                c.drawCircle(mx, my, mr * 0.65f, p);
                 break;
             }
             case "rangefinder-brass": {
@@ -442,22 +450,52 @@ public class NexoraWidgetHelper {
                 c.drawPath(wave, p);
                 break;
             }
-            case "f22-stealth":
-            case "noir-kevlar": {
+            case "f22-stealth": {
+                // AN/APG-77 emerald radar sweep + lock-on corner brackets
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(1.3f * s);
-                p.setColor(withAlpha(accent, 54));
+                p.setStrokeWidth(1.4f * s);
+                p.setColor(withAlpha(accent, 68));
                 p.setPathEffect(new DashPathEffect(new float[]{6f * s, 6f * s}, 0));
-                c.drawCircle(w * 0.85f, h * 0.55f, h * 0.48f, p);
-                c.drawCircle(w * 0.85f, h * 0.55f, h * 0.28f, p);
+                c.drawCircle(w * 0.84f, h * 0.55f, h * 0.46f, p);
+                c.drawCircle(w * 0.84f, h * 0.55f, h * 0.25f, p);
+                p.setPathEffect(null);
+                c.drawLine(w * 0.84f, h * 0.55f, w * 0.98f, h * 0.22f, p);
                 break;
             }
-            case "mission-control":
-            case "event-horizon": {
+            case "noir-kevlar": {
+                // Cross-hatched Kevlar weave + Gotham amber spotlight cone
+                p.setColor(Color.argb(18, 184, 192, 202));
+                p.setStrokeWidth(1.2f * s);
+                for (int x = -h; x < w + h; x += (int) Math.max(10, 18f * s)) {
+                    c.drawLine(x, 0, x + h, h, p);
+                    c.drawLine(x + h, 0, x, h, p);
+                }
+                p.setShader(new RadialGradient(w * 0.88f, h * 0.18f, h * 0.75f, withAlpha(sec, 48), Color.TRANSPARENT, Shader.TileMode.CLAMP));
+                c.drawRect(0, 0, w, h, p);
+                p.setShader(null);
+                break;
+            }
+            case "mission-control": {
+                // Orbital trajectory ellipse + telemetry tick marks
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(2.4f * s);
+                p.setStrokeWidth(2.0f * s);
                 p.setColor(withAlpha(accent, 96));
                 c.drawOval(new RectF(w * 0.42f, h * 0.35f, w * 1.18f, h * 1.25f), p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(withAlpha(sec, 190));
+                c.drawCircle(w * 0.74f, h * 0.38f, 3.5f * s, p);
+                break;
+            }
+            case "event-horizon": {
+                // Black hole shadow + glowing relativistic amber accretion ring
+                float bx = w * 0.82f, by = h * 0.52f;
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(3.2f * s);
+                p.setColor(withAlpha(accent, 115));
+                c.drawOval(new RectF(bx - h * 0.42f, by - h * 0.14f, bx + h * 0.42f, by + h * 0.14f), p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(Color.argb(240, 2, 3, 5));
+                c.drawCircle(bx, by, h * 0.22f, p);
                 break;
             }
             case "amber-dune": {
@@ -499,14 +537,28 @@ public class NexoraWidgetHelper {
                 c.drawRect(pad * 0.5f, pad * 0.5f, w - pad * 0.5f, h - pad * 0.5f, p);
                 break;
             }
-            case "damascus-forge":
-            case "obsidian-iron": {
+            case "damascus-forge": {
+                // Folded Damascus steel wave curves + ember glow
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(2f * s);
-                p.setColor(withAlpha(accent, 68));
+                p.setStrokeWidth(1.8f * s);
+                p.setColor(withAlpha(accent, 78));
+                for (int i = 0; i < 4; i++) {
+                    float yo = h * (0.2f + i * 0.2f);
+                    Path dw = new Path();
+                    dw.moveTo(w * 0.45f, yo);
+                    dw.quadTo(w * 0.72f, yo - 12f * s, w, yo + 8f * s);
+                    c.drawPath(dw, p);
+                }
+                break;
+            }
+            case "obsidian-iron": {
+                // Heavy chamfered iron plates + dual crimson-ice inlay bars
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.4f * s);
+                p.setColor(withAlpha(accent, 95));
                 c.drawLine(w * 0.58f, 0, w * 0.72f, h * 0.45f, p);
                 c.drawLine(w * 0.72f, h * 0.45f, w * 0.65f, h, p);
-                p.setColor(withAlpha(sec, 48));
+                p.setColor(withAlpha(sec, 85));
                 c.drawLine(w * 0.78f, 0, w * 0.72f, h * 0.45f, p);
                 break;
             }
