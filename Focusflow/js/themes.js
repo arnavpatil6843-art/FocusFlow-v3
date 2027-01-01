@@ -44,7 +44,7 @@
   }
 
   function getManifestEntry(id) {
-    return window.NX_THEME_ASSETS?.[id] || { briefings: [], wallpapers: [], videos: [] };
+    return window.NX_THEME_ASSETS?.[id] || { briefings: [], wallpapers: [], zen: [], textures: [], videos: [], launchVideos: [] };
   }
 
   function hexToRgb01(hex) {
@@ -54,33 +54,42 @@
     return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
   }
 
+  function hasManifest() {
+    return Boolean(window.NX_THEME_ASSETS && Object.keys(window.NX_THEME_ASSETS).length > 0);
+  }
+
   function buildBriefingCandidates(th) {
     const m = getManifestEntry(th.id);
+    if (hasManifest() && Object.prototype.hasOwnProperty.call(window.NX_THEME_ASSETS, th.id)) {
+      return [...new Set([...(m.briefings || []), ...(m.wallpapers || []), ...(m.zen || [])].filter(Boolean))];
+    }
     const id = th.id;
     const snake = id.replace(/-/g, '_');
     const pascal = th.name.replace(/[^a-zA-Z0-9]+/g, '');
     const pascalSnake = th.name.trim().replace(/[^a-zA-Z0-9]+/g, '_');
     return [...new Set([
       ...(m.briefings || []),
+      `./assets/themes/${id}/photos/${id}-briefing.png`,
       `./assets/themes/${id}/${id}_Briefing.png`, `./assets/themes/${id}/photos/${id}_Briefing.png`,
       `./assets/themes/${id}/${snake}_Briefing.png`, `./assets/themes/${id}/${pascal}_Briefing.png`,
       `./assets/themes/${id}/${pascalSnake}_Briefing.png`, `./assets/themes/${id}/briefing.png`,
-      `./assets/themes/${id}/photos/briefing.png`, `./assets/themes/${id}_Briefing.png`,
-      `./assets/${id}_Briefing.png`, `./assets/${snake}_Briefing.png`,
-      `./assets/${pascal}_Briefing.png`, `./assets/${pascalSnake}_Briefing.png`,
-      `./assets/themes/${id}/photos/briefing.jpg`, ...(m.wallpapers || []),
-      `./assets/themes/${id}/photos/wallpaper.png`, `./assets/themes/${id}/photos/wallpaper.jpg`
+      `./assets/themes/${id}/photos/briefing.png`, `./assets/themes/${id}/photos/briefing.jpg`,
+      ...(m.wallpapers || []), ...(m.zen || [])
     ].filter(Boolean))];
   }
 
   function buildMediaCandidates(th) {
     const m = getManifestEntry(th.id);
+    if (hasManifest() && Object.prototype.hasOwnProperty.call(window.NX_THEME_ASSETS, th.id)) {
+      return [...new Set([...(m.wallpapers || []), ...(m.zen || []), ...(m.briefings || [])].filter(Boolean))];
+    }
     return [...new Set([
       ...(m.wallpapers || []),
+      `./assets/themes/${th.id}/photos/${th.id}-wallpaper.png`,
       `./assets/themes/${th.id}/photos/wallpaper.png`,
       `./assets/themes/${th.id}/wallpaper.png`,
       `./assets/themes/${th.id}/photos/wallpaper.jpg`,
-      `./assets/themes/${th.id}/wallpaper.jpg`,
+      ...(m.zen || []),
       ...buildBriefingCandidates(th)
     ].filter(Boolean))];
   }
@@ -90,13 +99,20 @@
     const th = CATALOG.find((x) => x.id === (id || activeConcept())) || CATALOG[0];
     const m = getManifestEntry(th.id);
     const bList = buildBriefingCandidates(th);
+    const wList = m.wallpapers || [];
+    const zList = m.zen || [];
+    const tList = m.textures || [];
+    const vList = m.videos || [];
+    const lvList = m.launchVideos || [];
     return {
       ...th,
       briefing: bList[0] || '',
-      wallpaper: (m.wallpapers && m.wallpapers[0]) || `./assets/themes/${th.id}/photos/wallpaper.jpg`,
-      zen: (m.wallpapers && m.wallpapers[0]) || `./assets/themes/${th.id}/photos/wallpaper.jpg`,
-      texture: `./assets/themes/${th.id}/photos/texture.jpg`,
-      video: (m.videos && m.videos[0]) || `./assets/themes/${th.id}/video/loop.mp4`
+      wallpaper: wList[0] || zList[0] || bList[0] || '',
+      zen: zList[0] || wList[0] || bList[0] || '',
+      texture: tList[0] || '',
+      video: vList[0] || '',
+      videos: vList,
+      launchVideos: lvList
     };
   }
   function getMeta(id) { return getTheme(id); }
@@ -310,19 +326,25 @@
     if (vid) {
       bindVideoGestureUnlock();
       if (motion !== 'zero') {
-        const videoCandidates = [...new Set([
-          ...(m.videos || []),
-          `./assets/themes/${th.id}/video/loop.mp4`, `./assets/themes/${th.id}/loop.mp4`,
-          `./assets/themes/${th.id}/video.mp4`, `./assets/themes/${th.id}/bg.mp4`,
-          `./assets/themes/${th.id}/video/bg.mp4`, `./assets/themes/${th.id}/video/loop.webm`,
-          `./assets/themes/${th.id}/loop.webm`
-        ])];
-        if (vid.dataset.themeId !== th.id || !vid.getAttribute('src')) {
+        const videoCandidates = (hasManifest() && Object.prototype.hasOwnProperty.call(window.NX_THEME_ASSETS, th.id))
+          ? [...new Set((m.videos || []).filter(Boolean))]
+          : [...new Set([
+              ...(m.videos || []),
+              `./assets/themes/${th.id}/video/loop.mp4`, `./assets/themes/${th.id}/loop.mp4`,
+              `./assets/themes/${th.id}/video.mp4`, `./assets/themes/${th.id}/bg.mp4`,
+              `./assets/themes/${th.id}/video/bg.mp4`, `./assets/themes/${th.id}/video/loop.webm`,
+              `./assets/themes/${th.id}/loop.webm`
+            ])];
+        if (!videoCandidates.length) {
+          vid.classList.remove('video-ready'); vid.removeAttribute('src'); vid.dataset.src = ''; vid.dataset.themeId = th.id;
+        } else if (vid.dataset.themeId !== th.id || !vid.getAttribute('src')) {
           vid.dataset.themeId = th.id;
           let vIdx = 0;
           vid.classList.remove('video-ready');
           vid.muted = true; vid.defaultMuted = true; vid.loop = true; vid.playsInline = true; vid.autoplay = true;
+          vid.preload = 'auto'; vid.disableRemotePlayback = true;
           vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.setAttribute('webkit-playsinline', '');
+          vid.setAttribute('autoplay', ''); vid.setAttribute('loop', ''); vid.setAttribute('disableremoteplayback', '');
           const markReady = () => { if (vid.dataset.themeId === th.id) vid.classList.add('video-ready'); };
           const tryNextVideo = () => {
             if (vid.dataset.themeId !== th.id) return;
@@ -330,13 +352,15 @@
             vid.dataset.src = videoCandidates[vIdx++];
             vid.src = vid.dataset.src;
             vid.load();
-            vid.play?.().then(markReady).catch(() => {});
+            const pr = vid.play?.();
+            if (pr && typeof pr.then === 'function') pr.then(markReady).catch(() => {});
           };
           vid.onloadeddata = markReady; vid.oncanplay = markReady; vid.onplaying = markReady; vid.onerror = tryNextVideo;
           tryNextVideo();
         } else {
           vid.muted = true;
-          vid.play?.().then(() => vid.classList.add('video-ready')).catch(() => {});
+          const pr = vid.play?.();
+          if (pr && typeof pr.then === 'function') pr.then(() => vid.classList.add('video-ready')).catch(() => {});
         }
       } else {
         vid.classList.remove('video-ready'); vid.removeAttribute('src'); vid.dataset.src = ''; vid.dataset.themeId = '';
@@ -358,6 +382,7 @@
     try { localStorage.setItem('nexora_concept', id); } catch (_) {}
     const vid = document.getElementById('ambient-theme-video');
     if (vid) { vid.dataset.themeId = ''; vid.dataset.src = ''; }
+    window.FF?.Motion?.syncThemePhysics?.(id);
     mountEffects(id);
     window.FF?.App?.applyAllAppearance?.();
   }
@@ -372,482 +397,20 @@
     setTimeout(() => fx.classList.add('hidden'), 340);
   }
 
-  /* -------------------- GPU WebGL GLSL 5-Octave FBM Shader (GLSL ES 1.00 NaN-Safe) -------------------- */
-  const VERT_SRC = `attribute vec2 a;varying vec2 v;void main(){v=a*0.5+0.5;gl_Position=vec4(a,0.0,1.0);}`;
-  const FRAG_SRC = `
-    precision mediump float;
-    varying vec2 v;
-    uniform float uT;
-    uniform float uP;
-    uniform vec2 uR;
-    uniform vec3 uC1;
-    uniform vec3 uC2;
-    uniform float uMode;
-
-    float sq(float x){return x*x;}
-    float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-    float ns(vec2 p){
-      vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
-      return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);
-    }
-    float fbm(vec2 p){
-      float s=0.0,a=0.52;
-      mat2 m=mat2(0.80,0.60,-0.60,0.80);
-      for(int i=0;i<5;i++){s+=a*ns(p);p=m*p*2.04+vec2(1.7,-1.2);a*=0.5;}
-      return s;
-    }
-
-    void main(){
-      vec2 uv=(gl_FragCoord.xy-0.5*uR)/min(uR.x,uR.y);
-      vec2 q=vec2(fbm(uv*2.2+vec2(uT*0.18,-uT*0.24)),fbm(uv*2.2+vec2(5.2,1.3)+uT*0.15));
-      float r=length(uv);
-      float env=1.0-smoothstep(0.68,1.0,uP);
-      vec3 col=vec3(0.0);
-      float alpha=0.0;
-
-      if(uMode < 0.5){
-        float startP=smoothstep(0.28,0.62,uP);
-        vec2 sw=uv*2.4+1.35*q+vec2(0.0,-uP*1.2);
-        float d=fbm(sw);
-        float rise=smoothstep(0.95,-0.55,v.y-uP*0.55);
-        float centerClear=smoothstep(0.0,0.45,max(0.0,uP-0.58))*exp(-r*r*3.0);
-        alpha=clamp((d*1.35-0.30)*startP*rise*env*1.15-centerClear*0.8,0.0,0.92);
-        vec3 base=mix(vec3(0.22,0.24,0.28),vec3(0.90,0.92,0.96),smoothstep(0.32,0.82,d));
-        col=mix(base,uC1*1.15,smoothstep(0.60,0.95,d)*0.32);
-      } else if(uMode < 1.5){
-        float ign=smoothstep(0.22,0.48,uP);
-        float plume=fbm(vec2(uv.x*3.6,uv.y*2.0-uT*3.2)+q*1.1);
-        float cone=exp(-abs(uv.x)*mix(9.0,1.6,smoothstep(0.6,0.0,v.y)))*smoothstep(0.85,0.0,v.y);
-        float fire=clamp(cone*(plume*1.8)*ign*1.6,0.0,1.0);
-        vec3 fcol=mix(vec3(0.85,0.22,0.04),vec3(1.0,0.94,0.78),smoothstep(0.35,0.85,fire));
-        float stm=clamp((fbm(uv*2.5+q*1.4-vec2(0.,uT*0.9))*1.4-0.32)*smoothstep(0.10,0.55,uP)*smoothstep(0.9,-0.2,v.y),0.0,0.92);
-        col=mix(vec3(0.75,0.78,0.84)*stm,fcol,fire)*env;
-        alpha=clamp(max(fire,stm)*env,0.0,0.95);
-      } else if(uMode < 2.5){
-        float a=atan(uv.y,uv.x);
-        float ring=exp(-sq((r-0.30)*12.0));
-        vec2 duv=vec2(uv.x*0.92,uv.y*4.2+sin(uv.x*5.0)*0.08);
-        float disk=exp(-sq((length(duv)-0.42)*7.5))*(0.65+0.6*fbm(vec2(a*2.0+uT*2.2,r*12.0)));
-        float doppler=0.65+0.55*clamp(-uv.x*1.6,-0.4,0.6);
-        float hole=1.0-smoothstep(0.24,0.275,r);
-        col=(uC1*ring*1.45+mix(uC1,vec3(1.0,0.95,0.82),0.65)*disk*doppler*1.8)*env;
-        col=mix(col,vec3(0.01,0.01,0.018),hole*env);
-        alpha=clamp((ring+disk*1.2+hole*0.96)*env,0.0,1.0);
-      } else if(uMode < 3.5){
-        float d1=fbm(uv*1.8+q*0.9+uT*0.18);
-        float ray1=exp(-sq(uv.y-uv.x*0.26)*24.0)*smoothstep(-0.2,0.5,uv.x);
-        float ray2=exp(-sq(uv.y-uv.x*0.48)*20.0)*smoothstep(-0.15,0.5,uv.x);
-        float rayIn=exp(-sq(uv.y+uv.x*0.32)*32.0)*smoothstep(0.1,-0.5,uv.x);
-        col=(vec3(1.0,0.98,0.92)*rayIn*1.1+uC1*ray1*(1.2+d1*0.6)+uC2*ray2*(1.1+d1*0.6))*smoothstep(0.0,0.28,uP)*env;
-        float bokeh=smoothstep(0.76,0.92,fbm(uv*5.2-uT*0.22))*0.35;
-        col+=mix(uC1,uC2,0.5)*bokeh*env;
-        alpha=clamp(max(max(ray1,ray2),rayIn)*0.9+bokeh,0.0,0.95)*env;
-      } else if(uMode < 4.5){
-        float w=fbm(uv*2.8+q*1.8+vec2(uT*0.32,-uT*0.28));
-        float spec=pow(max(0.0,smoothstep(0.42,0.88,w)),2.6);
-        float ripple=0.5+0.5*sin(r*24.0-uP*14.0+w*6.0);
-        col=mix(vec3(0.06,0.07,0.09),vec3(0.88,0.91,0.96),spec*0.95+ripple*0.22)*env;
-        alpha=clamp((0.35+spec*0.65)*smoothstep(0.0,0.2,uP)*env,0.0,0.96);
-      } else if(uMode < 5.5){
-        float d=fbm(uv*2.3+q*1.7+vec2(0.,-uT*0.55));
-        float rise=smoothstep(1.0,0.0,v.y-uP*0.4);
-        float edge=smoothstep(0.45,0.82,d)*rise;
-        col=mix(uC1*0.9,uC2*1.35,smoothstep(0.62,0.92,d))*edge*1.4;
-        alpha=clamp(d*rise*1.2*env,0.0,0.92);
-      } else if(uMode < 6.5){
-        float d=fbm(uv*2.6+q*1.5-vec2(0.,uT*0.45));
-        float ember=pow(max(0.0,smoothstep(0.54,0.88,d)),2.2)*smoothstep(0.95,0.0,v.y);
-        col=mix(vec3(0.35,0.34,0.36)*d*0.6,mix(uC1,vec3(1.0,0.92,0.68),ember)*1.45,ember);
-        alpha=clamp((d*0.85+ember*0.9)*smoothstep(0.05,0.35,uP)*env,0.0,0.92);
-      } else {
-        float d=fbm(vec2(uv.x*2.4-uT*1.15,uv.y*2.8+uT*0.2)+q*1.4);
-        float glow=exp(-r*r*2.4)*0.45;
-        col=(mix(uC1,uC2,smoothstep(0.35,0.82,d))*(d*0.95+glow))*env;
-        alpha=clamp((d*0.92+glow*0.6)*smoothstep(0.0,0.22,uP)*env,0.0,0.88);
-      }
-
-      gl_FragColor=vec4(col,alpha);
-    }
-  `;
-
-  function createGlEngine(cvs, theme, modeIdx) {
-    const gl = cvs.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false });
-    if (!gl) return null;
-
-    const compile = (type, src) => {
-      const sh = gl.createShader(type);
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
-    };
-    const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
-    const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
-    if (!vs || !fs) return null;
-
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-
-    gl.useProgram(prog);
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const locA = gl.getAttribLocation(prog, 'a');
-    gl.enableVertexAttribArray(locA);
-    gl.vertexAttribPointer(locA, 2, gl.FLOAT, false, 0, 0);
-
-    const uT = gl.getUniformLocation(prog, 'uT');
-    const uP = gl.getUniformLocation(prog, 'uP');
-    const uR = gl.getUniformLocation(prog, 'uR');
-    const uC1 = gl.getUniformLocation(prog, 'uC1');
-    const uC2 = gl.getUniformLocation(prog, 'uC2');
-    const uMode = gl.getUniformLocation(prog, 'uMode');
-
-    const c1 = hexToRgb01(theme.dot);
-    const c2 = hexToRgb01(theme.sec);
-    gl.uniform3f(uC1, c1[0], c1[1], c1[2]);
-    gl.uniform3f(uC2, c2[0], c2[1], c2[2]);
-    gl.uniform1f(uMode, modeIdx);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-
-    return {
-      render(tSec, p) {
-        gl.viewport(0, 0, cvs.width, cvs.height);
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.uniform1f(uT, tSec);
-        gl.uniform1f(uP, p);
-        gl.uniform2f(uR, cvs.width, cvs.height);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      },
-      dispose() {
-        try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch (_) {}
-      }
-    };
-  }
-
-  function shaderModeForTheme(id) {
-    if (id === 'mission-control') return 1;
-    if (id === 'event-horizon') return 2;
-    if (id === 'none') return 3;
-    if (id === 'liquid-obsidian') return 4;
-    if (id === 'abyssal-monarch') return 5;
-    if (id === 'damascus-forge' || id === 'nixie-lab') return 6;
-    if (id === 'amber-dune' || id === 'spider-man' || id === 'f22-stealth' || id === 'crimson-alloy') return 7;
-    return 0;
-  }
-
-  /* -------------------- Movie-Accurate Hardware HUD SVGs -------------------- */
-  function arcReactorSvg() {
-    const coils = Array.from({ length: 10 }, (_, i) => {
-      const a = i * 36;
-      return `<g transform="rotate(${a} 100 100)">
-        <rect x="92" y="16" width="16" height="19" rx="3" fill="#0B1928" stroke="#D4A64A" stroke-width="1.6"/>
-        <rect x="94.5" y="19" width="11" height="13" rx="2" fill="#38BDF8" fill-opacity="0.88"/>
-        <line x1="94" y1="22" x2="106" y2="22" stroke="#1E293B" stroke-width="1.2"/>
-        <line x1="94" y1="27" x2="106" y2="27" stroke="#1E293B" stroke-width="1.2"/>
-      </g>`;
-    }).join('');
-    return `
-      <div class="nx-arc-wrap">
-        <svg viewBox="0 0 200 200" width="210" height="210" aria-hidden="true">
-          <defs>
-            <radialGradient id="nxm85_core" cx="50%" cy="46%" r="55%">
-              <stop offset="0%" stop-color="#FFFFFF"/>
-              <stop offset="32%" stop-color="#BAE6FD"/>
-              <stop offset="68%" stop-color="#0EA5E9"/>
-              <stop offset="100%" stop-color="#082F49" stop-opacity="0.1"/>
-            </radialGradient>
-            <linearGradient id="nxm85_gold" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#FEF3C7"/><stop offset="45%" stop-color="#D4A64A"/><stop offset="100%" stop-color="#5B3F14"/>
-            </linearGradient>
-          </defs>
-          <circle cx="100" cy="100" r="94" fill="#0B0F17" stroke="url(#nxm85_gold)" stroke-width="5"/>
-          <circle cx="100" cy="100" r="87" fill="#060C16" stroke="#334155" stroke-width="1.5"/>
-          <g class="nx-arc-ring-spin">${coils}</g>
-          <circle cx="100" cy="100" r="61" fill="#08121E" stroke="url(#nxm85_gold)" stroke-width="3.2"/>
-          <circle cx="100" cy="100" r="56" fill="url(#nxm85_core)"/>
-          <g class="nx-arc-core-pulse">
-            <polygon points="100,148 145,70 55,70" fill="#0B1928" stroke="url(#nxm85_gold)" stroke-width="3.5" stroke-linejoin="round"/>
-            <polygon points="100,136 135,76 65,76" fill="url(#nxm85_core)" stroke="#E0F2FE" stroke-width="2" stroke-linejoin="round"/>
-            <polygon points="100,122 122,84 78,84" fill="#FFFFFF" fill-opacity="0.92"/>
-          </g>
-        </svg>
-      </div>`;
-  }
-
-  function porscheChronoSvg() {
-    const ticks = Array.from({ length: 48 }, (_, i) => {
-      const a = -135 + (i / 48) * 270;
-      const maj = i % 6 === 0;
-      return `<line x1="100" y1="${maj ? 18 : 22}" x2="100" y2="30" transform="rotate(${a} 100 100)" stroke="${i >= 40 ? '#EF4444' : '#E2E8F0'}" stroke-width="${maj ? 2.4 : 1}"/>`;
-    }).join('');
-    return `
-      <svg viewBox="0 0 200 200" width="210" height="210" aria-hidden="true">
-        <circle cx="100" cy="100" r="92" fill="rgba(12,15,18,0.85)" stroke="#CBD5E1" stroke-width="4"/>
-        <circle cx="100" cy="100" r="85" fill="none" stroke="#93C442" stroke-width="3"/>
-        ${ticks}
-        <g id="nx-porsche-needle" style="transform-origin:100px 100px;">
-          <line x1="100" y1="112" x2="100" y2="28" stroke="#EF4444" stroke-width="3.2" stroke-linecap="round"/>
-        </g>
-        <circle cx="100" cy="100" r="8" fill="#CBD5E1"/>
-      </svg>`;
-  }
-
-  function irisShutterSvg() {
-    const blades = Array.from({ length: 9 }, (_, i) =>
-      `<path d="M100,100 L100,14 A86,86 0 0,1 174,56 Z" fill="#111318" stroke="#334155" stroke-width="1" transform="rotate(${i * 40} 100 100)"/>`
-    ).join('');
-    return `
-      <div class="nx-iris-wrap">
-        <svg viewBox="0 0 200 200" width="210" height="210" aria-hidden="true">
-          <clipPath id="nx_iris_cp"><circle cx="100" cy="100" r="86"/></clipPath>
-          <circle cx="100" cy="100" r="92" fill="none" stroke="#C8B48E" stroke-width="5"/>
-          <g clip-path="url(#nx_iris_cp)"><g class="nx-iris-spin">${blades}</g></g>
-          <circle cx="172" cy="34" r="6" fill="#DC2626"/>
-        </svg>
-      </div>`;
-  }
-
-  /* -------------------- Master Flagship Launch Orchestrator -------------------- */
+  /* -------------------- Master Flagship Launch Orchestrator (Delegated to NexoraCinema) -------------------- */
   function playLaunchSequence(onDone) {
-    if (typeof activeLaunchCancel === 'function') activeLaunchCancel();
-    const st = window.FF?.Storage?.getState?.();
-    const motion = document.documentElement.getAttribute('data-motion') || 'cinema';
-    const zenPulseOn = st?.settings?.animations?.zenPulse !== false;
-    const stage = document.getElementById('nx-launch-stage');
-
-    if (!stage || motion === 'zero' || !zenPulseOn) { onDone?.(); return; }
-
     const th = getTheme();
-    const isCalm = motion === 'calm';
-    const durMs = isCalm ? 1100 : (th.id === 'f1-pitwall' || th.id === 'mission-control' ? 3200 : 2850);
-    const handoffFrac = 0.78;
-    const mediaCands = buildMediaCandidates(th);
-    const W = window.innerWidth || 390;
-    const H = window.innerHeight || 844;
-    const cutAngDeg = (Math.atan2(-0.82 * H, W) * 180) / Math.PI;
-
-    let extraPanels = '';
-    let hudHtml = `<span class="nx-launch-label">${th.toast}</span><div class="nx-launch-sub" id="nx-launch-msg">${th.focus}</div>`;
-
-    if (th.id === 'f1-pitwall') {
-      hudHtml = `
-        <div class="nx-f1-gantry">
-          <div class="nx-f1-pod"></div><div class="nx-f1-pod"></div><div class="nx-f1-pod"></div><div class="nx-f1-pod"></div><div class="nx-f1-pod"></div>
-        </div>
-        <span class="nx-launch-label" id="nx-launch-msg">FORMATION GRID</span>`;
-    } else if (th.id === 'crimson-alloy') {
-      hudHtml = `${arcReactorSvg()}<span class="nx-launch-label">J.A.R.V.I.S. • MARK LXXXV</span><div class="nx-launch-sub" id="nx-launch-msg" style="font-size:1.15rem;letter-spacing:0.18em;">ARC OUTPUT 100%</div>`;
-    } else if (th.id === 'crimson-tactical') {
-      extraPanels = `<div class="nx-split-panel a" id="nx-sp-a" style="border-bottom:none;"></div><div class="nx-split-panel b" id="nx-sp-b"></div><div class="nx-katana-gleam" id="nx-kg" style="top:41%;left:-35%;width:170%;transform-origin:center center;transform:rotate(${cutAngDeg.toFixed(1)}deg) scaleX(0);"></div>`;
-      hudHtml = `<span class="nx-launch-label">TACTICAL</span><div class="nx-launch-sub" id="nx-launch-msg">LOCKED IN</div>`;
-    } else if (th.id === 'kyoto-bamboo') {
-      extraPanels = `<div class="nx-door l nx-door-shoji" id="nx-dl"></div><div class="nx-door r nx-door-shoji" id="nx-dr"></div>`;
-    } else if (th.id === 'obsidian-iron') {
-      extraPanels = `<div class="nx-door l nx-door-vault" id="nx-dl"></div><div class="nx-door r nx-door-vault" id="nx-dr"></div>`;
-    } else if (th.id === 'velvet-coin') {
-      hudHtml = `<div class="nx-coin-3d">${renderCrest('velvet-coin', 92)}</div><span class="nx-launch-label">CONTINENTAL</span><div class="nx-launch-sub" id="nx-launch-msg" style="font-size:1.25rem;">CONTRACT ACTIVE</div>`;
-    } else if (th.id === 'porsche-gt') {
-      hudHtml = `${porscheChronoSvg()}<span class="nx-launch-label">WEISSACH • PDK</span><div class="nx-launch-sub" id="nx-launch-msg" style="font-size:1.2rem;">LAUNCH CONTROL</div>`;
-    } else if (th.id === 'rangefinder-brass') {
-      hudHtml = `${irisShutterSvg()}<span class="nx-launch-label">OPTICAL RANGEFINDER</span>`;
-    } else if (th.id === 'mission-control') {
-      hudHtml = `<span class="nx-launch-label">ORBITAL FLIGHT DECK</span><div class="nx-launch-sub" id="nx-launch-msg" style="font-family:var(--font-mono);font-size:2.1rem;">T-00:03.00</div>`;
-    } else if (th.id === 'nixie-lab') {
-      hudHtml = `<span class="nx-launch-label">NIXIE CATHODE BENCH</span><div class="nx-launch-sub" id="nx-launch-msg" style="font-family:var(--font-mono);font-size:2.6rem;color:#FDBA74;text-shadow:0 0 24px #EA580C;">03</div>`;
-    } else if (th.id === 'abyssal-monarch') {
-      hudHtml = `<div class="nx-system-box"><span class="nx-launch-label">[ SYSTEM ]</span><div class="nx-launch-sub" id="nx-launch-msg" style="font-size:1.25rem;margin-top:0.35rem;">DAILY QUEST ACCEPTED</div></div>`;
-    } else if (th.id === 'f22-stealth') {
-      hudHtml = `<span class="nx-launch-label">AN/APG-77 AVIONICS</span><div class="nx-launch-sub" id="nx-launch-msg" style="font-family:var(--font-mono);font-size:1.2rem;">RADAR LOCK ACQUIRED</div>`;
-    } else if (th.id === 'spider-man') {
-      hudHtml = `<span class="nx-launch-label">SPIDER-SENSE</span><div class="nx-launch-sub" id="nx-launch-msg">PATROL MODE</div>`;
+    if (window.NexoraCinema?.playLaunch) {
+      window.NexoraCinema.playLaunch({
+        theme: th,
+        mediaCandidates: buildMediaCandidates(th),
+        onAudio: playLaunchAudio,
+        onDone,
+        renderCrest
+      });
+      return;
     }
-
-    stage.className = `nx-launch-stage launch-${th.id}`;
-    stage.style.setProperty('--flare-c', th.dot);
-    stage.innerHTML = `
-      ${mediaCands[0] ? `<img class="nx-launch-media" id="nx-l-media" src="${mediaCands[0]}" data-fallbacks="${mediaCands.slice(1).join('|')}" alt="" onerror="window.NexoraThemes?.nextAssetFallback?.(this)">` : ''}
-      <canvas class="nx-launch-gl ${th.id === 'event-horizon' || th.id === 'none' ? 'opaque-bg' : ''}" id="nx-l-gl"></canvas>
-      <canvas class="nx-launch-fx" id="nx-l-fx"></canvas>
-      <div class="nx-launch-vignette"></div>
-      <div class="nx-launch-grain"></div>
-      ${extraPanels}
-      <div class="nx-launch-flash" id="nx-l-flash"></div>
-      <div class="nx-launch-hud" id="nx-l-hud">${hudHtml}</div>
-      <span class="nx-launch-skip">Tap to skip</span>`;
-    stage.classList.remove('hidden', 'emerging', 'shake');
-
-    const mediaEl = stage.querySelector('#nx-l-media');
-    const glCvs = stage.querySelector('#nx-l-gl');
-    const fxCvs = stage.querySelector('#nx-l-fx');
-    const hud = stage.querySelector('#nx-l-hud');
-    const flash = stage.querySelector('#nx-l-flash');
-    const msgEl = stage.querySelector('#nx-launch-msg');
-    const pods = stage.querySelectorAll('.nx-f1-pod');
-    const pNeedle = stage.querySelector('#nx-porsche-needle');
-    const dl = stage.querySelector('#nx-dl');
-    const dr = stage.querySelector('#nx-dr');
-    const spA = stage.querySelector('#nx-sp-a');
-    const spB = stage.querySelector('#nx-sp-b');
-    const kg = stage.querySelector('#nx-kg');
-
-    const glDpr = Math.min(1.5, window.devicePixelRatio || 1);
-    glCvs.width = Math.round(W * glDpr); glCvs.height = Math.round(H * glDpr);
-    fxCvs.width = W; fxCvs.height = H;
-    const glEngine = createGlEngine(glCvs, th, shaderModeForTheme(th.id));
-    const ctx = fxCvs.getContext('2d');
-
-    if (mediaEl) requestAnimationFrame(() => mediaEl.classList.add('on'));
-    if (dl && dr) setTimeout(() => { dl.classList.add('open'); dr.classList.add('open'); }, 180);
-
-    const sparks = Array.from({ length: 48 }, () => ({
-      x: W * (0.2 + Math.random() * 0.6), y: H * (0.35 + Math.random() * 0.35),
-      vx: (Math.random() - 0.5) * 420, vy: -80 - Math.random() * 260, sz: 1.2 + Math.random() * 2.2
-    }));
-    const drops = Array.from({ length: 65 }, () => ({ x: Math.random() * W, y: Math.random() * H, len: 20 + Math.random() * 28, spd: 520 + Math.random() * 420 }));
-
-    playLaunchAudio(th.id, durMs / 1000);
-    const startTs = performance.now();
-    let rafId = null;
-    let firedFlare = false;
-    let firedCut = false;
-    let handoffDone = false;
-    let cleaned = false;
-
-    const triggerHandoff = () => {
-      if (handoffDone) return;
-      handoffDone = true;
-      stage.classList.add('emerging');
-      onDone?.();
-    };
-    const cleanup = () => {
-      if (cleaned) return;
-      cleaned = true;
-      cancelAnimationFrame(rafId);
-      glEngine?.dispose?.();
-      stage.onclick = null;
-      stage.classList.add('hidden');
-      stage.classList.remove('emerging', 'shake');
-      activeLaunchCancel = null;
-    };
-    activeLaunchCancel = () => { triggerHandoff(); cleanup(); };
-    stage.onclick = () => { triggerHandoff(); cleanup(); };
-
-    const frame = (now) => {
-      if (cleaned) return;
-      const tSec = (now - startTs) / 1000;
-      const p = Math.min(1, (now - startTs) / durMs);
-      if (p >= handoffFrac && !handoffDone) triggerHandoff();
-
-      glEngine?.render(tSec, p);
-      ctx.clearRect(0, 0, W, H);
-
-      if (th.id === 'f1-pitwall') {
-        const litCount = p < 0.44 ? Math.min(5, Math.floor((p / 0.38) * 5) + 1) : 0;
-        pods.forEach((pod, idx) => pod.classList.toggle('lit', p < 0.44 && idx < litCount));
-        if (msgEl) msgEl.textContent = p < 0.44 ? (litCount < 5 ? 'HOLD ON CLUTCH' : 'WAIT FOR LIGHTS OUT') : 'LIGHTS OUT';
-        if (p >= 0.44 && !firedFlare) {
-          firedFlare = true;
-          flash?.classList.add('fire');
-          stage.classList.add('shake');
-          mediaEl?.classList.add('rush');
-          setTimeout(() => hud?.classList.add('fade-out'), 280);
-        }
-        if (p >= 0.44) {
-          const sp = (p - 0.44) / 0.56;
-          ctx.strokeStyle = `rgba(239,68,68,${0.85 * (1 - sp)})`;
-          ctx.lineWidth = 2.6;
-          for (let i = 0; i < 6; i++) {
-            const sx = W * (0.14 + i * 0.144);
-            const sy = H * 1.1 - Math.pow(sp, 1.3) * H * (1.2 + (i % 2) * 0.45);
-            ctx.beginPath(); ctx.moveTo(sx, sy + 140); ctx.lineTo(sx + (sx - W * 0.5) * -0.18, sy); ctx.stroke();
-          }
-        }
-      } else if (th.id === 'spider-man') {
-        if (p > 0.12 && !firedFlare) { firedFlare = true; mediaEl?.classList.add('swing'); }
-        const wp = Math.min(1, p / 0.52);
-        ctx.lineCap = 'round';
-        const drawStrand = (x0, y0, x1, y1, w, a) => {
-          ctx.strokeStyle = `rgba(248,250,252,${a})`; ctx.lineWidth = w;
-          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + (x1 - x0) * wp, y0 + (y1 - y0) * wp); ctx.stroke();
-        };
-        drawStrand(0, H, W * 0.42, H * 0.08, 2.6, 0.92);
-        drawStrand(W, H, W * 0.58, H * 0.08, 2.6, 0.92);
-        drawStrand(0, 0, W * 0.5, H * 0.5, 1.4, 0.42);
-        drawStrand(W, 0, W * 0.5, H * 0.5, 1.4, 0.42);
-        if (p > 0.32) {
-          const ringA = Math.max(0, 0.58 * (1 - (p - 0.32) / 0.68));
-          ctx.strokeStyle = `rgba(220,38,38,${ringA})`; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(W * 0.5, H * 0.5, (p - 0.32) * W * 1.15, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = `rgba(226,232,240,${ringA * 0.7})`; ctx.lineWidth = 1.1;
-          ctx.beginPath(); ctx.arc(W * 0.5, H * 0.5, 58 + (p - 0.32) * 180, 0, Math.PI * 2); ctx.stroke();
-        }
-      } else if (th.id === 'crimson-tactical') {
-        if (p >= 0.24 && !firedCut) {
-          firedCut = true;
-          if (kg) {
-            kg.style.transition = 'transform 0.22s cubic-bezier(0.16,1,0.3,1), opacity 0.3s ease 0.16s';
-            kg.style.transform = `rotate(${cutAngDeg.toFixed(1)}deg) scaleX(1)`;
-            kg.style.opacity = '0';
-          }
-          stage.classList.add('shake');
-          setTimeout(() => { spA?.classList.add('cut'); spB?.classList.add('cut'); flash?.classList.add('fire'); }, 180);
-        }
-        if (p >= 0.26) {
-          const tSp = p - 0.26;
-          sparks.forEach((sp) => {
-            const x = W * 0.5 + sp.vx * tSp * 0.85;
-            const y = H * 0.44 + sp.vy * tSp + 420 * tSp * tSp;
-            ctx.fillStyle = Math.random() > 0.4 ? '#FEF3C7' : '#F97316';
-            ctx.fillRect(x, y, sp.sz, sp.sz);
-          });
-        }
-      } else if (th.id === 'mission-control') {
-        const rem = Math.max(0, 3.0 - (p / 0.38) * 3.0);
-        if (msgEl) msgEl.textContent = p < 0.38 ? `T-00:0${rem.toFixed(2)}` : 'LIFTOFF';
-        if (p >= 0.38 && !firedFlare) { firedFlare = true; stage.classList.add('shake'); flash?.classList.add('fire'); mediaEl?.classList.add('rush'); }
-      } else if (th.id === 'nixie-lab') {
-        if (msgEl) msgEl.textContent = p < 0.20 ? '03' : p < 0.38 ? '02' : p < 0.56 ? '01' : 'GO';
-      } else if (th.id === 'porsche-gt' && pNeedle) {
-        const rpm = p < 0.52 ? (p / 0.52) : 0.92;
-        pNeedle.style.transform = `rotate(${-135 + rpm * 270}deg)`;
-        if (p >= 0.52 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); mediaEl?.classList.add('rush'); if (msgEl) msgEl.textContent = 'LAUNCH!'; }
-      } else if (th.id === 'noir-kevlar') {
-        ctx.strokeStyle = 'rgba(203,213,225,0.28)'; ctx.lineWidth = 1.2;
-        drops.forEach((rd) => {
-          const ry = (rd.y + tSec * rd.spd) % H;
-          ctx.beginPath(); ctx.moveTo(rd.x, ry); ctx.lineTo(rd.x - 4, ry + rd.len); ctx.stroke();
-        });
-      } else if (th.id === 'damascus-forge' || th.id === 'obsidian-iron') {
-        if (p >= 0.28 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); stage.classList.add('shake'); }
-        if (p >= 0.28) {
-          const tSp = p - 0.28;
-          sparks.forEach((sp) => {
-            ctx.fillStyle = th.id === 'damascus-forge' ? '#FB923C' : '#93C5FD';
-            ctx.fillRect(W * 0.5 + sp.vx * tSp, H * 0.5 + sp.vy * tSp + 460 * tSp * tSp, sp.sz, sp.sz);
-          });
-        }
-      } else if (th.id === 'f22-stealth') {
-        ctx.strokeStyle = 'rgba(57,173,133,0.45)'; ctx.lineWidth = 1.2;
-        const r = Math.max(48, 128 - p * 84);
-        ctx.strokeRect(W * 0.5 - r, H * 0.5 - r, r * 2, r * 2);
-        if (p >= 0.45 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); mediaEl?.classList.add('rush'); }
-      } else if (th.id === 'abyssal-monarch') {
-        sparks.slice(0, 28).forEach((sp) => {
-          ctx.fillStyle = '#38BDF8';
-          ctx.globalAlpha = Math.max(0, 0.85 * (1 - p));
-          ctx.beginPath(); ctx.arc(sp.x, H * 0.92 - p * H * 0.85, sp.sz, 0, Math.PI * 2); ctx.fill();
-        });
-        ctx.globalAlpha = 1;
-      }
-
-      if (p < 1) rafId = requestAnimationFrame(frame);
-      else { triggerHandoff(); setTimeout(cleanup, 520); }
-    };
-
-    rafId = requestAnimationFrame(frame);
+    onDone?.();
   }
 
   /* -------------------- 20 Worlds Card Background (*_Briefing.png + Widget Backdrop) -------------------- */

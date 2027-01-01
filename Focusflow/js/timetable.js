@@ -57,6 +57,10 @@
       T()?.playThemeSfx?.('tap');
     }
     render();
+    if (becameDone) {
+      const btn = document.querySelector(`[data-tt-check="${taskId}"]`);
+      if (btn) FF.Motion?.animateCheckmark?.(btn);
+    }
   }
 
   function deleteTask(taskId) {

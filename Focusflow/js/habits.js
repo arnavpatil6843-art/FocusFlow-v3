@@ -53,6 +53,10 @@
     if (becameDone) {
       FF.Storage.addXP(15);
       T()?.playThemeSfx?.('check');
+      requestAnimationFrame(() => {
+        const el = document.querySelector(`[data-hab-toggle="${habitId}"]`);
+        if (el) FF.Motion?.animateCheckmark?.(el);
+      });
     }
     window.dispatchEvent(new CustomEvent('nexora:data-updated'));
   }

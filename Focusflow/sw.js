@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexora-crystal-v10.21.0';
+const CACHE_NAME = 'nexora-crystal-v11.0.0';
 
 const APP_ASSETS = [
   './',
@@ -8,14 +8,12 @@ const APP_ASSETS = [
   './js/icons.js',
   './js/utils.js',
   './js/storage.js',
-  './js/media.js',
-  './js/native.js',
   './js/nativeBridge.js',
   './js/theme-manifest.js',
+  './js/motion.js',
+  './js/cinema.js',
   './js/themes.js',
-  './js/notifications.js',
   './js/notification.js',
-  './js/backup.js',
   './js/firebaseconfig.js',
   './js/sync.js',
   './js/navigation.js',
@@ -38,10 +36,11 @@ const BYPASS_PREFIXES = [
   '/assets/ai-bg/',
   '/assets/ocr/',
   '/assets/pdf/',
-  '/assets/mediapipe/'
+  '/assets/mediapipe/',
+  '/assets/vendor/'
 ];
 
-const BYPASS_EXTS = ['.mp4', '.webm', '.onnx', '.wasm', '.task'];
+const BYPASS_EXTS = ['.mp4', '.webm', '.m4v', '.onnx', '.wasm', '.task', '.lottie'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

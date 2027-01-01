@@ -92,6 +92,48 @@ jobs:
           rm -rf /tmp/nxvendor
           du -sh assets/ assets/exercises/db assets/ai-bg assets/ocr assets/pdf assets/mediapipe assets/fonts
 
+      - name: Bundle Offline Flagship Motion & 3D Engines (GSAP, Lenis, Three.js, DotLottie)
+        run: |
+          mkdir -p /tmp/nxengines \
+            assets/vendor/gsap \
+            assets/vendor/lenis \
+            assets/vendor/three/addons/postprocessing \
+            assets/vendor/three/addons/shaders \
+            assets/vendor/dotlottie
+          npm --prefix /tmp/nxengines install --no-save \
+            gsap lenis three @lottiefiles/dotlottie-web
+
+          cp /tmp/nxengines/node_modules/gsap/dist/gsap.min.js assets/vendor/gsap/
+          cp /tmp/nxengines/node_modules/gsap/dist/Flip.min.js assets/vendor/gsap/
+          cp /tmp/nxengines/node_modules/gsap/dist/SplitText.min.js assets/vendor/gsap/
+          cp /tmp/nxengines/node_modules/gsap/dist/DrawSVGPlugin.min.js assets/vendor/gsap/
+          cp /tmp/nxengines/node_modules/gsap/dist/CustomEase.min.js assets/vendor/gsap/
+          cp /tmp/nxengines/node_modules/gsap/dist/MotionPathPlugin.min.js assets/vendor/gsap/
+
+          cp /tmp/nxengines/node_modules/lenis/dist/lenis.min.js assets/vendor/lenis/
+          cp /tmp/nxengines/node_modules/lenis/dist/lenis.css assets/vendor/lenis/
+
+          cp /tmp/nxengines/node_modules/three/build/three.module.js assets/vendor/three/
+          cp /tmp/nxengines/node_modules/three/build/three.core.js assets/vendor/three/
+          cp /tmp/nxengines/node_modules/three/examples/jsm/postprocessing/EffectComposer.js assets/vendor/three/addons/postprocessing/
+          cp /tmp/nxengines/node_modules/three/examples/jsm/postprocessing/MaskPass.js assets/vendor/three/addons/postprocessing/
+          cp /tmp/nxengines/node_modules/three/examples/jsm/postprocessing/OutputPass.js assets/vendor/three/addons/postprocessing/
+          cp /tmp/nxengines/node_modules/three/examples/jsm/postprocessing/Pass.js assets/vendor/three/addons/postprocessing/
+          cp /tmp/nxengines/node_modules/three/examples/jsm/postprocessing/RenderPass.js assets/vendor/three/addons/postprocessing/
+          cp /tmp/nxengines/node_modules/three/examples/jsm/postprocessing/ShaderPass.js assets/vendor/three/addons/postprocessing/
+          cp /tmp/nxengines/node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js assets/vendor/three/addons/postprocessing/
+          cp /tmp/nxengines/node_modules/three/examples/jsm/shaders/CopyShader.js assets/vendor/three/addons/shaders/
+          cp /tmp/nxengines/node_modules/three/examples/jsm/shaders/LuminosityHighPassShader.js assets/vendor/three/addons/shaders/
+          cp /tmp/nxengines/node_modules/three/examples/jsm/shaders/OutputShader.js assets/vendor/three/addons/shaders/
+
+          cp /tmp/nxengines/node_modules/@lottiefiles/dotlottie-web/dist/index.js assets/vendor/dotlottie/
+          cp /tmp/nxengines/node_modules/@lottiefiles/dotlottie-web/dist/dotlottie.worker.js assets/vendor/dotlottie/
+          cp /tmp/nxengines/node_modules/@lottiefiles/dotlottie-web/dist/dotlottie-player.wasm assets/vendor/dotlottie/
+          cp /tmp/nxengines/node_modules/@lottiefiles/dotlottie-web/dist/dotlottie-player.simd.wasm assets/vendor/dotlottie/
+
+          rm -rf /tmp/nxengines
+          du -sh assets/vendor assets/vendor/*
+
       - name: Prepare web assets
         run: npm run prepare:www
 
@@ -133,7 +175,7 @@ jobs:
             if (!fs.existsSync(p)) process.exit(0);
             let s = fs.readFileSync(p, "utf8");
             if (!s.includes("noCompress")) {
-              const block = "\n    androidResources {\n        noCompress += [\"mp4\", \"webm\", \"onnx\", \"wasm\", \"task\", \"gz\", \"woff2\", \"mjs\"]\n    }\n";
+              const block = "\n    androidResources {\n        noCompress += [\"mp4\", \"webm\", \"onnx\", \"wasm\", \"task\", \"gz\", \"woff2\", \"mjs\", \"json\", \"lottie\"]\n    }\n";
               s = s.replace(/android\s*\{/, (m) => m + block);
               fs.writeFileSync(p, s, "utf8");
             }

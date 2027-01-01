@@ -330,8 +330,13 @@
     if (pageId === 'applock') { activeSubPage = null; render(); return; }
     activeSubPage = pageId || null;
     render();
+    FF.Motion?.animateViewEnter?.(document.getElementById('view-settings'));
   }
-  function closeSubPage() { activeSubPage = null; render(); }
+  function closeSubPage() {
+    activeSubPage = null;
+    render();
+    FF.Motion?.animateViewEnter?.(document.getElementById('view-settings'));
+  }
   function isSubPageOpen() { return Boolean(activeSubPage); }
   function render() { const root = document.getElementById('view-settings'); if (!root) return; const st = FF.Storage.getState(); if (activeSubPage && activeSubPage !== 'applock') renderSubPage(root, st); else renderMainMenu(root, st); }
 

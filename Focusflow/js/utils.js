@@ -149,6 +149,7 @@
       el.appendChild(btn);
     }
     container.appendChild(el);
+    FF.Motion?.animateToastIn?.(el);
     setTimeout(() => { el.remove(); }, duration);
   }
 
@@ -234,6 +235,7 @@
       </div>`;
 
     bd.classList.remove('hidden');
+    FF.Motion?.animatePickerOpen?.(dlg);
     dlg.querySelector('#ff-pk-close').onclick = closeGlassPicker;
     dlg.querySelector('.ff-select-opt.active')?.scrollIntoView({ block: 'nearest' });
     dlg.querySelectorAll('[data-pk-val]').forEach((btn) => {
@@ -314,6 +316,7 @@
     };
 
     bd.classList.remove('hidden');
+    FF.Motion?.animatePickerOpen?.(dlg);
     draw();
   }
 
@@ -395,6 +398,7 @@
     };
 
     bd.classList.remove('hidden');
+    FF.Motion?.animatePickerOpen?.(dlg);
     draw();
   }
 
@@ -476,6 +480,7 @@
       footEl.classList.toggle('hidden', !footerHtml);
     }
     bd.classList.remove('hidden');
+    FF.Motion?.animateModalOpen?.(bd.querySelector('.modal-dialog'));
     hydrateGlassPickers(bodyEl);
     if (typeof onOpen === 'function') onOpen(bodyEl, footEl);
   }
