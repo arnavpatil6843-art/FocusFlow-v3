@@ -378,11 +378,25 @@
     }
   }
 
+  const preCachedUrls = new Set();
+  function preCacheThemeMedia(id) {
+    try {
+      const th = getTheme(id);
+      const urls = [th.wallpaper, th.briefing].filter(Boolean);
+      urls.forEach((u) => {
+        if (preCachedUrls.has(u)) return;
+        preCachedUrls.add(u);
+        const im = new Image();
+        im.decoding = 'async';
+        im.src = u;
+      });
+    } catch (_) {}
+  }
+
   function applyTheme(id = 'none') {
     document.documentElement.setAttribute('data-concept', id);
     try { localStorage.setItem('nexora_concept', id); } catch (_) {}
-    const vid = document.getElementById('ambient-theme-video');
-    if (vid) { vid.dataset.themeId = ''; vid.dataset.src = ''; }
+    preCacheThemeMedia(id);
     window.FF?.Motion?.syncThemePhysics?.(id);
     mountEffects(id);
     window.FF?.App?.applyAllAppearance?.();

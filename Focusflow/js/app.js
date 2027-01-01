@@ -120,6 +120,7 @@
     root.setAttribute('data-layout', s.layoutPreset || 'nebula-bento');
     root.setAttribute('data-home-comp', s.homeComposition || 'bento-deck');
     root.setAttribute('data-glass', s.glassStyle || 'crystal');
+    root.setAttribute('data-glass-finish', s.glassFinish || 'shiny');
     root.setAttribute('data-corners', s.cornerStyle || 'editorial');
     root.setAttribute('data-font', s.fontPreset || 'editorial');
     root.setAttribute('data-density', s.uiDensity || 'balanced');
@@ -767,6 +768,7 @@
     zen.classList.remove('hidden'); renderLiveFocusPill();
     FF.Cockpit?.mount?.();
     FF.EyeTracker?.start?.();
+    FF.VoiceAssistant?.checkInStudyStart?.();
   }
 
   function exitZen() {

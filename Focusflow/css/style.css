@@ -32,8 +32,8 @@
   --radius-sm: 12px;
   --radius-md: 18px;
   --radius-lg: 22px;
-  --pad-card: 1.12rem;
-  --gap-grid: 0.92rem;
+  --pad-card: 1.35rem;
+  --gap-grid: 1.15rem;
 
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-serif: 'Cormorant Garamond', Georgia, serif;
@@ -98,8 +98,22 @@ body.workout-cockpit-active .main-column {
 [data-glass="crystal"] { --glass-bg: rgba(11, 13, 18, 0.34); --glass-blur: 14px; --glass-sat: 175%; }
 [data-glass="frosted"] { --glass-bg: rgba(11, 13, 19, 0.58); --glass-blur: 22px; --glass-sat: 155%; }
 [data-glass="velvet"] { --glass-bg: rgba(9, 10, 14, 0.78); --glass-blur: 28px; --glass-sat: 130%; }
-[data-density="compact"] { --pad-card: 0.78rem; --gap-grid: 0.58rem; }
-[data-density="spacious"] { --pad-card: 1.28rem; --gap-grid: 1rem; }
+[data-glass-finish="matte"] .glass-card,
+[data-glass-finish="matte"] .glass-subcard {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(calc(var(--glass-blur, 18px) * 1.18)) saturate(125%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur, 18px) * 1.18)) saturate(125%);
+}
+[data-glass-finish="shiny"] .glass-card,
+[data-glass-finish="shiny"] .glass-subcard {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 24px rgba(255, 255, 255, 0.04);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(var(--glass-blur, 16px)) saturate(185%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) saturate(185%);
+}
+[data-density="compact"] { --pad-card: 0.88rem; --gap-grid: 0.68rem; }
+[data-density="spacious"] { --pad-card: 1.45rem; --gap-grid: 1.25rem; }
 
 /* 20 Expressive Palettes */
 [data-ui="obsidian-champagne"] { --cream: #08090C; --accent-primary: #C8B48E; --accent-secondary: #4D9E81; --accent-tertiary: #7CCFB2; --primary-rgb: 200,180,142; --secondary-rgb: 77,158,129; }

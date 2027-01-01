@@ -112,6 +112,7 @@
   function applyGlassAndCornerStyle() {
     const st = FF.Storage.getState();
     document.documentElement.setAttribute('data-glass', st.settings.glassStyle || 'crystal');
+    document.documentElement.setAttribute('data-glass-finish', st.settings.glassFinish || 'shiny');
     document.documentElement.setAttribute('data-corners', st.settings.cornerStyle || 'editorial');
   }
 
@@ -159,29 +160,36 @@
       <div class="section-header"><div class="section-title-row"><h2 class="section-title">Settings</h2><div class="section-theme-stripe"></div></div></div>
       <div class="stack-md">
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">01 Command &amp; Identity</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">01 Profile &amp; Identity</div>
           <div class="glass-card settings-group-card">
-            ${row('profile', FF.Icons.profile || FF.Icons.home, 'Profile, Persona & Goals', `${st.profile.name} • ${st.profile.examGoal?.name || 'Exam Goal'}`)}
-            ${actionRow('wizard', FF.Icons.sparkle, '5-Step Visual Setup Wizard', 'Re-calibrate mission, world, sleep & style')}
+            ${row('profile', FF.Icons.profile || FF.Icons.home, 'Profile, Call-Wordmark & Goals', `${st.profile.name} • ${st.profile.examGoal?.name || 'Exam Goal'}`)}
+            ${actionRow('wizard', FF.Icons.sparkle, 'Streamlined Setup Wizard', 'Calibrate call-sign, primary mission & spotlight tour')}
             ${row('nav_dock', FF.Icons.more, 'Explicit 5-Slot Navigation Dock', `${slots.slot1} • ${slots.slot2} • [Study Orb] • ${slots.slot4} • More`)}
           </div>
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">02 20 Worlds &amp; Coachwork</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">02 Themes &amp; Aesthetics</div>
           <div class="glass-card settings-group-card">
             ${row('worlds', FF.Icons.sparkle, '21 Flagship Theme Worlds', `${themeObj.name} • ${Math.round((s.videoOpacity ?? 0.9) * 100)}% clarity`)}
             ${featSwitch('videoAutoPlay', 'Background Video Auto-Play', 'Loop ambient world video behind glass', true)}
             ${row('palettes', FF.Icons.palette, '20 Whole-App Palettes', `${pal.name} (${pal.category.toUpperCase()})`)}
-            ${featSwitch('oklchEngine', 'Culori OKLCH True-Color Ramps', 'Perceptual gradient & glow calibration', true)}
-            ${row('glass', FF.Icons.font, 'Glass, Corners, Fonts & Wallpaper', `${s.glassStyle || 'crystal'} • ${font.name}`)}
+            ${featSwitch('oklchEngine', 'Culori OKLCH True-Color Engine', 'Perceptual gradient & glow calibration', true)}
+            <div style="padding:0.55rem 0.9rem;border-top:1px solid var(--surface-border);">
+              <div class="settings-row-title" style="font-size:0.86rem;">Optics: Glass Surface Finish</div>
+              <div class="settings-row-sub" style="margin-bottom:0.35rem;">Matte (Velvet Diffusion) vs. Shiny (Crystalline Specular Highlight)</div>
+              <div class="chip-group">
+                ${[{ id: 'matte', label: 'Matte (Velvet)' }, { id: 'shiny', label: 'Shiny (Crystalline)' }].map((gf) => `<button type="button" class="chip-btn ${(s.glassFinish || 'shiny') === gf.id ? 'active' : ''}" data-glass-finish="${gf.id}">${gf.label}</button>`).join('')}
+              </div>
+            </div>
+            ${row('glass', FF.Icons.font, 'Optics, Corners, Fonts & Wallpaper', `${s.glassStyle || 'crystal'} • ${s.glassFinish || 'shiny'} • ${font.name}`)}
             ${row('layouts', FF.Icons.layers, 'Compositions & Shell Layouts', `${s.homeComposition || 'bento-deck'} • ${s.layoutPreset || 'nebula-bento'}`)}
             ${row('widgets', FF.Icons.layers, 'Android Home Widgets', `${s.themeWidgets !== false ? 'Themed artwork' : `Glass ${s.widgetGlassAlpha ?? 12}%`}`)}
           </div>
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">03 Motion Studio &amp; Cinema VFX</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">03 Motion &amp; Cinema VFX</div>
           <div class="glass-card settings-group-card">
             ${featSwitch('cinemaLaunch', 'Cinema Launch Sequences', '3D PBR & shader intros on theme switch', true)}
             <div style="padding:0.55rem 0.9rem;border-top:1px solid var(--surface-border);">
@@ -200,14 +208,14 @@
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">04 Spatial Audio &amp; Haptic Studio</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">04 Audio &amp; Guardian AI</div>
           <div class="glass-card settings-group-card">
             ${row('notifications', FF.Icons.bell, 'Master Sound & Alerts', `${s.notificationsMaster !== false ? 'Active' : 'Muted'} • ${s.notifLeadMinutes || 10}m lead`)}
-            ${featSwitch('voiceAssistant', 'Multilingual AI Voice Assistant', 'Hindi, Marathi, English, Hinglish & Manglish', true)}
+            ${featSwitch('voiceAssistant', 'Multilingual AI Teacher & Guardian', 'Hindi, Marathi, English, Hinglish & Manglish', true)}
             <div style="padding:0.55rem 0.9rem;border-top:1px solid var(--surface-border);">
-              <div class="tiny-note" style="margin-bottom:0.35rem;">AI Persona</div>
+              <div class="tiny-note" style="margin-bottom:0.35rem;">Guardian Persona Filter</div>
               <div class="chip-group">
-                ${['auto', 'pitwall', 'jarvis', 'capcom', 'monarch'].map((p) => `<button type="button" class="chip-btn ${(f.voicePersona || 'auto') === p ? 'active' : ''}" data-voice-persona="${p}">${p.toUpperCase()}</button>`).join('')}
+                ${['auto', 'pitwall', 'jarvis', 'capcom', 'monarch', 'zen'].map((p) => `<button type="button" class="chip-btn ${(f.voicePersona || 'auto') === p ? 'active' : ''}" data-voice-persona="${p}">${p.toUpperCase()}</button>`).join('')}
               </div>
             </div>
             ${featSwitch('spatialAudio', '3D Positional Audio', 'StereoPannerNode touch panning', true)}
@@ -222,7 +230,7 @@
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">05 AI &amp; Biometric Intelligence</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">05 AI &amp; Biometrics</div>
           <div class="glass-card settings-group-card">
             ${featSwitch('semanticSearch', 'Smart Semantic Search', 'Offline cosine synonym search in Smart Typer', true)}
             ${featSwitch('eyeTracker', 'Distraction Eye-Tracker (1-Min Alert)', 'MediaPipe 4Hz Zen gaze monitor (camera)', false)}
@@ -231,7 +239,7 @@
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">06 Precision Telemetry &amp; Field Guide</div>
+          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">06 Telemetry &amp; System</div>
           <div class="glass-card settings-group-card">
             ${featSwitch('ebbinghausDecay', 'Study & Spaced Repetition', 'Ebbinghaus retention decay & PYQ velocity', true)}
             ${featSwitch('collisionGuard', 'Schedule Collision Guard', 'Overlap alerts, +10m buffers & midnight triage', true)}
@@ -246,6 +254,14 @@
       </div>`;
 
     root.querySelectorAll('[data-open-sub]').forEach((b) => { b.onclick = () => { FF.Utils.haptic?.(6); openSubPage(b.dataset.openSub); }; });
+    root.querySelectorAll('[data-glass-finish]').forEach((b) => {
+      b.onclick = () => {
+        const gf = b.dataset.glassFinish;
+        FF.Storage.updateState((x) => { x.settings.glassFinish = gf; });
+        applyGlassAndCornerStyle();
+        renderMainMenu(root, FF.Storage.getState());
+      };
+    });
     root.querySelectorAll('[data-set-act]').forEach((b) => {
       b.onclick = () => {
         const act = b.dataset.setAct;

@@ -13,10 +13,11 @@
   let isListening = false;
 
   const PERSONAS = {
-    pitwall: { name: 'Pit Wall Engineer', prefix: 'Copy, telemetry nominal.', signoff: 'Push now, box when done.' },
+    pitwall: { name: 'Pit Wall Race Engineer', prefix: 'Copy, telemetry nominal.', signoff: 'Push now, box when done.' },
     jarvis:  { name: 'J.A.R.V.I.S.', prefix: 'Systems calibrated.', signoff: 'All subsystems standing by.' },
     capcom:  { name: 'Capcom Relay', prefix: 'Flight Deck copies.', signoff: 'Trajectory locked.' },
-    monarch: { name: 'System Voice', prefix: '[ SYSTEM NOTICE ]', signoff: 'Quest parameters updated.' }
+    monarch: { name: 'System Monarch', prefix: '[ SYSTEM NOTICE ]', signoff: 'Quest parameters updated.' },
+    zen:     { name: 'Kyoto Zen Master', prefix: 'Breathe steady.', signoff: 'Mind still, blade sharp.' }
   };
 
   function getPersonaKey(emotion) {
@@ -28,6 +29,7 @@
     if (th === 'crimson-alloy') return 'jarvis';
     if (th === 'mission-control' || th === 'f22-stealth') return 'capcom';
     if (th === 'abyssal-monarch') return 'monarch';
+    if (th === 'kyoto-bamboo') return 'zen';
     if (emotion === 'stress' || emotion === 'fatigue') return 'jarvis';
     return 'pitwall';
   }
@@ -35,7 +37,7 @@
   function detectLanguage(text) {
     const t = String(text || '').toLowerCase();
     const marathiHits = /\b(aaj|mala|karaycha|aahe|kasa|zala|abhyas|vyayam|vel|nako|hoil|chala|lavkar|udya)\b/.test(t);
-    const hindiHits = /\b(aaj|mujhe|karna|hai|hain|aur|kar|de|bhi|jana|padhai|kal|thak|gaya|bahut|yaar|kya|kitna|shuru)\b/.test(t);
+    const hindiHits = /\b(aaj|mujhe|karna|hai|hain|aur|kar|de|bhi|jana|padhai|kal|thak|gaya|bahut|yaar|kya|kitna|shuru|baad|lo)\b/.test(t);
     if (marathiHits && !/\b(hai|hain|mujhe|karna)\b/.test(t)) return 'manglish';
     if (hindiHits) return 'hinglish';
     if (/[\u0900-\u097F]/.test(t)) return 'hindi';
@@ -44,6 +46,7 @@
 
   function detectEmotion(text) {
     const t = String(text || '').toLowerCase();
+    if (/\b(later|baad mein|kal karunga|procrastinat|scroll|man nahi|mood nahi|bored|skip)\b/.test(t)) return 'procrastination';
     if (/\b(tired|exhausted|sleepy|thak|thakla|kantala|drained|burnout|low energy|neend)\b/.test(t)) return 'fatigue';
     if (/\b(stress|anxious|panic|overwhelmed|backlog|tension|dar|ghabra|late|deadline)\b/.test(t)) return 'stress';
     if (/\b(lets go|let's go|ready|pumped|pr|crush|beast|excited|josh|fire|mass)\b/.test(t)) return 'excited';
@@ -192,14 +195,16 @@
 
     // Build Emotion + Language-Adaptive Reply
     let reply = '';
-    if (emotion === 'fatigue') {
-      if (lang === 'hinglish') reply = `${persona.prefix} Thoda fatigue lag raha hai — 25 min ka light sprint aur 10 min decompression rakhte hain.`;
-      else if (lang === 'manglish') reply = `${persona.prefix} Thakva janavto aahe — 25 min focus ani 10 min break gheu ya.`;
-      else reply = `${persona.prefix} Detecting fatigue. Recommend a 25m low-friction sprint with recovery buffer.`;
+    if (emotion === 'procrastination') {
+      reply = `${persona.prefix} Focus loose mat karo, yeh topic important hai! Bas 15 minute shuru karo, momentum apne aap banega.`;
+    } else if (emotion === 'fatigue') {
+      if (lang === 'hinglish') reply = `${persona.prefix} Bohat padh liya, 10 min ka stretch break lo — phir 25 min ka light sprint rakhte hain.`;
+      else if (lang === 'manglish') reply = `${persona.prefix} Thakva janavto aahe — 10 min break ghe ani mag 25 min focus kar.`;
+      else reply = `${persona.prefix} Detecting fatigue. Take a 10m stretch break, then run a 25m sprint.`;
     } else if (emotion === 'stress') {
-      if (lang === 'hinglish') reply = `${persona.prefix} Tension mat lo — ek-ek slot clear karenge. Sab collision-free set kar diya hai.`;
+      if (lang === 'hinglish') reply = `${persona.prefix} Tension mat lo — main yahin hoon. Ek-ek slot clear karenge, sab set hai.`;
       else if (lang === 'manglish') reply = `${persona.prefix} Kalji nako — ek ek slot purna karu ya. Schedule clear kela aahe.`;
-      else reply = `${persona.prefix} Steady breathing. Prioritizing one clean block at a time.`;
+      else reply = `${persona.prefix} Steady breathing. I'm right here — one clean block at a time.`;
     } else if (emotion === 'excited') {
       if (lang === 'hinglish') reply = `${persona.prefix} High energy! Full throttle lock kar diya hai.`;
       else if (lang === 'manglish') reply = `${persona.prefix} Josh bhari aahe! Full speed ne suru karu ya.`;
@@ -221,17 +226,46 @@
     return { reply, actions, lang, emotion, persona: persona.name };
   }
 
-  function speak(text) {
+  function speak(text, emotion = 'steady') {
     try {
       if (!('speechSynthesis' in window)) return;
       const st = FF.Storage?.getState?.();
       if (st?.settings?.soundProfile === 'silent') return;
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(String(text || ''));
-      utter.rate = 1.02;
-      utter.pitch = 0.96;
+      if (emotion === 'stress' || emotion === 'fatigue') {
+        utter.rate = 0.92;
+        utter.pitch = 0.86;
+      } else if (emotion === 'procrastination' || emotion === 'excited') {
+        utter.rate = 1.12;
+        utter.pitch = 1.12;
+      } else {
+        utter.rate = 1.02;
+        utter.pitch = 0.98;
+      }
       window.speechSynthesis.speak(utter);
     } catch (_) {}
+  }
+
+  function checkInStudyStart() {
+    if (FF.Storage?.getState?.()?.settings?.features?.voiceAssistant === false) return;
+    const msg = 'Kaise ho? Aaj ka plan kya hai?';
+    FF.Utils?.showToast?.(`Guardian: ${msg}`, { duration: 3600 });
+    speak(msg, 'steady');
+  }
+
+  function checkInBreak() {
+    if (FF.Storage?.getState?.()?.settings?.features?.voiceAssistant === false) return;
+    const msg = 'Bohat padh liya, 10 min ka stretch break lo.';
+    FF.Utils?.showToast?.(`Guardian: ${msg}`, { duration: 4000 });
+    speak(msg, 'fatigue');
+  }
+
+  function warnDistraction() {
+    if (FF.Storage?.getState?.()?.settings?.features?.voiceAssistant === false) return;
+    const msg = 'Focus loose mat karo, yeh topic important hai!';
+    FF.Utils?.showToast?.(`Guardian: ${msg}`, { duration: 4000 });
+    speak(msg, 'procrastination');
   }
 
   function open() {
@@ -282,7 +316,7 @@
             logEl.insertAdjacentHTML('beforeend', `<div class="nx-voice-msg bot"><strong>${res.persona} (${res.lang}/${res.emotion}):</strong> ${FF.Utils?.escapeHtml?.(res.reply) || res.reply}</div>`);
             logEl.scrollTop = logEl.scrollHeight;
           }
-          speak(res.reply);
+          speak(res.reply, res.emotion);
           if (inputEl) inputEl.value = '';
         };
 
@@ -350,5 +384,5 @@
     syncVisibility();
   }
 
-  FF.VoiceAssistant = { init, open, processCommand: parseIntents, syncVisibility };
+  FF.VoiceAssistant = { init, open, processCommand: parseIntents, syncVisibility, checkInStudyStart, checkInBreak, warnDistraction };
 })();
