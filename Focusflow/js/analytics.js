@@ -231,6 +231,54 @@
     });
   }
 
+  function renderReadinessAndPeakHours(today) {
+    const st = FF.Storage.getState();
+    const sleepHrs = Number(st.sleep?.logs?.[today]?.hours || st.sleep?.targetHours || 7.5);
+    const sleepPct = Math.min(100, Math.round((sleepHrs / Math.max(6, Number(st.sleep?.targetHours || 8))) * 100));
+
+    const yday = FF.Utils.addDays(today, -1);
+    const sessions = st.study?.sessions || [];
+    const strainMins = sessions.filter((s) => s.date === today || s.date === yday).reduce((a, b) => a + Number(b.durationMinutes || 0), 0);
+    const strainScore = Math.max(20, Math.min(100, 100 - Math.max(0, (strainMins - 420) / 8)));
+
+    const volToday = Number(st.fitness?.logs?.[today]?.volume || 0);
+    const fitScore = volToday > 0 ? 88 : 72;
+
+    const readiness = Math.round(sleepPct * 0.45 + strainScore * 0.30 + fitScore * 0.25);
+    const tier = readiness >= 82 ? 'PEAK PR DAY' : (readiness >= 62 ? 'STEADY BUILD' : 'ACTIVE RECOVERY');
+
+    const buckets = { Morning: 0, Afternoon: 0, Night: 0 };
+    sessions.forEach((s) => {
+      const hr = s.startedAt ? new Date(s.startedAt).getHours() : 10;
+      const mins = Number(s.durationMinutes || 0);
+      if (hr >= 5 && hr < 12) buckets.Morning += mins;
+      else if (hr >= 12 && hr < 18) buckets.Afternoon += mins;
+      else buckets.Night += mins;
+    });
+    const maxB = Math.max(1, buckets.Morning, buckets.Afternoon, buckets.Night);
+
+    return `
+      <div class="glass-card card-pad stack-sm" style="margin-bottom:0.85rem;">
+        <div class="flex-between">
+          <div>
+            <span class="badge-pill">COMPOSITE READINESS</span>
+            <h3 style="margin:0.25rem 0 0;font-family:var(--font-display);font-size:1.35rem;">${readiness}% • ${tier}</h3>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="an-recap-btn">15s Recap</button>
+        </div>
+        <div class="tiny-note">Sleep 45% (${sleepHrs}h) + 48h Study Strain 30% (${strainMins}m) + Workout 25%</div>
+        <div style="margin-top:0.4rem;">
+          <div class="tiny-note" style="margin-bottom:0.35rem;">Peak Focus Hours Heatmap</div>
+          <div class="grid-3">
+            ${Object.entries(buckets).map(([k, v]) => {
+              const alpha = (0.14 + (v / maxB) * 0.55).toFixed(2);
+              return `<div class="glass-subcard" style="text-align:center;background:rgba(var(--primary-rgb),${alpha});"><strong>${k}</strong><div class="tiny-note tabular-nums">${v}m</div></div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>`;
+  }
+
   function render() {
     const root = document.getElementById('view-analytics');
     if (!root) return;
@@ -243,12 +291,14 @@
           <div class="section-theme-stripe"></div>
         </div>
       </div>
+      ${renderReadinessAndPeakHours(today)}
       ${renderScoreBreakdown(today)}
       ${renderRankAndBossCard()}
       ${renderSleepCard(today)}
       ${renderStudyMomentum(today)}
       <div id="analytics-budgets-slot"></div>`;
 
+    root.querySelector('#an-recap-btn')?.addEventListener('click', () => FF.CinemaTrailer?.open?.());
     root.querySelector('#an-boss-btn')?.addEventListener('click', () => FF.App?.openBossBattleModal?.());
     root.querySelector('#an-sleep-btn')?.addEventListener('click', () => FF.App?.openSleepModal?.());
     const slot = root.querySelector('#analytics-budgets-slot');

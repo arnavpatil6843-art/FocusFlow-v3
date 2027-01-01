@@ -103,7 +103,9 @@ const NexoraFitness = (function () {
       exercises: plan.exercises.map((ex) => {
         const mode = ex.mode === 'timer' || /plank|hold/i.test(ex.name) ? 'timer' : 'reps';
         const setCount = mode === 'timer' ? Math.max(1, Number(ex.sets) || 1) : Math.max(1, Number(ex.sets) || 3);
-        return { name: ex.name, muscle: ex.muscle || inferMuscle(ex.name), mode, customImgKey: ex.customImgKey || '', durationSec: Math.max(10, Number(ex.durationSec) || 60), restSec: Math.max(10, Number(ex.restSec) || 75), prevPr: Number(prs[ex.name] || 0), sets: Array.from({ length: setCount }, () => ({ weight: Number(ex.weight) || 0, reps: Math.max(1, Number(ex.reps) || 10), done: false })) };
+        const isCompound = /\b(squat|deadlift|bench|press|row|pull-?up|dip)\b/i.test(ex.name);
+        const smartRest = isCompound ? Math.max(120, Math.min(180, Number(ex.restSec) || 150)) : Math.max(45, Math.min(60, Number(ex.restSec) || 60));
+        return { name: ex.name, muscle: ex.muscle || inferMuscle(ex.name), mode, customImgKey: ex.customImgKey || '', durationSec: Math.max(10, Number(ex.durationSec) || 60), restSec: smartRest, prevPr: Number(prs[ex.name] || 0), sets: Array.from({ length: setCount }, () => ({ weight: Number(ex.weight) || 0, reps: Math.max(1, Number(ex.reps) || 10), done: false })) };
       })
     };
     activeSession.holdRem = activeSession.exercises[0].durationSec;
@@ -194,12 +196,21 @@ const NexoraFitness = (function () {
     const today = todayKeyStr(); const elapsedMins = activeSession ? Math.max(1, Math.round((Date.now() - activeSession.startedAt) / 60000)) : 20;
     let prsBroken = 0; const volume = (exercises || []).reduce((s, ex) => s + (ex.sets || []).reduce((a, st) => (!st.done ? a : a + ((Number(st.weight) || 0) > 0 ? st.weight * st.reps : st.reps * 10)), 0), 0);
     const setsDone = (exercises || []).reduce((a, ex) => a + (ex.sets || []).filter((s) => s.done).length, 0);
+    const overloadOn = S().getState().settings?.features?.overloadMath !== false;
     S().updateState((st) => {
-      const f = st.fitness; f.logs = f.logs || {}; f.prRecords = f.prRecords || {}; const already = Boolean(f.logs[today]);
-      if (exercises) exercises.forEach((ex) => (ex.sets || []).forEach((set) => { if (set.done && (Number(set.weight) || 0) > Number(f.prRecords[ex.name] || 0)) { f.prRecords[ex.name] = Number(set.weight); prsBroken++; } }));
+      const f = st.fitness; f.logs = f.logs || {}; f.prRecords = f.prRecords || {}; f.e1rmRecords = f.e1rmRecords || {}; const already = Boolean(f.logs[today]);
+      if (exercises) exercises.forEach((ex) => (ex.sets || []).forEach((set) => {
+        if (!set.done) return;
+        const w = Number(set.weight) || 0;
+        const r = Math.max(1, Number(set.reps) || 1);
+        const e1rm = Math.round(w * (1 + r / 30));
+        if (overloadOn && e1rm > Number(f.e1rmRecords[ex.name] || 0)) f.e1rmRecords[ex.name] = e1rm;
+        if (w > Number(f.prRecords[ex.name] || 0)) { f.prRecords[ex.name] = w; prsBroken++; }
+      }));
       f.logs[today] = { planId, planName: planName || 'Session', type, volume, setsDone, durationMins: elapsedMins, exercises: exercises || [], completedAt: Date.now() };
       if (!already) { f.streak = (f.streak || 0) + 1; if (f.streak % 7 === 0) f.freezeTokens = (f.freezeTokens || 0) + 1; }
     });
+    if (prsBroken > 0) window.FF?.Engines?.celebrate?.('pr');
     S().addXP(120 + prsBroken * 80); activeSession = null; syncCockpitChrome(); clearTimers();
     summaryData = { planName: planName || 'Session', volume, setsDone, elapsedMins, prsBroken, calories: Math.round(elapsedMins * 6.8 + volume * 0.015) };
     window.dispatchEvent(new CustomEvent('nexora:data-updated')); render();
@@ -224,7 +235,31 @@ const NexoraFitness = (function () {
       return `<div class="fitness-week-grid">${cells}</div><div class="glass-card card-pad stack-sm"><strong>Adherence: ${done}/7 days</strong>${T()?.renderBar?.(Math.round((done / 7) * 100)) || ''}</div>`;
     }
     const prList = Object.entries(prs);
-    return `<div class="glass-card card-pad stack-sm"><div class="widget-label-badge">PR Vault</div>${prList.length ? prList.map(([n, w]) => `<div class="flex-between" style="padding:0.38rem 0;border-bottom:1px solid var(--surface-border);"><strong>${esc(n)}</strong><span class="pr-badge tabular-nums">${w}kg</span></div>`).join('') : '<div class="tiny-note">Complete sets to log PRs.</div>'}</div>`;
+    const e1rms = S().getState().fitness?.e1rmRecords || {};
+    const muscles = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'];
+    const nowTs = Date.now();
+    const fatigued = new Set();
+    Object.values(logs).forEach((l) => {
+      if (l?.completedAt && (nowTs - l.completedAt) < 48 * 3600 * 1000) {
+        (l.exercises || []).forEach((ex) => {
+          const m = (ex.muscle || '').toLowerCase();
+          if (m.includes('chest')) fatigued.add('Chest');
+          if (m.includes('back')) fatigued.add('Back');
+          if (m.includes('leg')) fatigued.add('Legs');
+          if (m.includes('shoulder')) fatigued.add('Shoulders');
+          if (m.includes('bicep') || m.includes('tricep') || m.includes('arm') || m.includes('forearm')) fatigued.add('Arms');
+          if (m.includes('ab') || m.includes('core')) fatigued.add('Core');
+        });
+      }
+    });
+    return `
+      <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
+        <div class="widget-label-badge">48h Muscle Recovery Radar</div>
+        <div class="grid-3">
+          ${muscles.map((m) => `<div class="glass-subcard" style="text-align:center;"><strong>${m}</strong><div class="tiny-note" style="color:${fatigued.has(m) ? '#FCA5A5' : 'var(--accent-tertiary)'};">${fatigued.has(m) ? 'Recovering' : '100% Ready'}</div></div>`).join('')}
+        </div>
+      </div>
+      <div class="glass-card card-pad stack-sm"><div class="widget-label-badge">PR Vault &amp; Epley E1RM</div>${prList.length ? prList.map(([n, w]) => `<div class="flex-between" style="padding:0.38rem 0;border-bottom:1px solid var(--surface-border);"><strong>${esc(n)}</strong><span class="pr-badge tabular-nums">${w}kg${e1rms[n] ? ` • E1RM ${e1rms[n]}kg` : ''}</span></div>`).join('') : '<div class="tiny-note">Complete sets to log PRs.</div>'}</div>`;
   }
 
   function render() {

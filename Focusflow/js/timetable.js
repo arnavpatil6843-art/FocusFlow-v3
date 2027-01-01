@@ -185,6 +185,7 @@
     const root = document.getElementById('view-timetable');
     if (!root) return;
 
+    const st = S().getState();
     const tasks = getTasksForDate(selectedDate);
     const doneCount = tasks.filter((t) => Boolean(t.completedDates?.[selectedDate])).length;
     const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
@@ -216,22 +217,45 @@
         ${['All', ...CATEGORIES].map((c) => `<button type="button" class="chip-btn ${activeCategory === c ? 'active' : ''}" data-tt-cat="${c}">${c}</button>`).join('')}
       </div>
 
+      ${(() => {
+        const today = U().todayStr();
+        const guardOn = st.settings?.features?.collisionGuard !== false;
+        const overdue = guardOn ? (st.timetable?.tasks || []).filter((t) => (t.date || today) < today && !t.completedDates?.[t.date] && !t.triaged) : [];
+        if (!overdue.length) return '';
+        return `
+          <div class="glass-card card-pad stack-sm" style="margin-bottom:0.85rem;border-color:rgba(245,158,11,0.45);">
+            <div class="flex-between">
+              <strong style="font-size:0.86rem;">Midnight Triage (${overdue.length} Overdue)</strong>
+              <div style="display:flex;gap:0.35rem;">
+                <button type="button" class="btn btn-primary btn-sm" id="tt-triage-today">Reschedule Today</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="tt-triage-dismiss">Dismiss</button>
+              </div>
+            </div>
+          </div>`;
+      })()}
+
       <div class="stack-sm">
-        ${tasks.length ? tasks.map((t) => {
+        ${tasks.length ? tasks.map((t, idx) => {
           const done = Boolean(t.completedDates?.[selectedDate]);
           const priColor = t.priority === 'high' ? '#F5A3A3' : (t.priority === 'low' ? 'var(--taupe)' : 'var(--accent-primary)');
+          const guardOn = st.settings?.features?.collisionGuard !== false;
+          const prev = idx > 0 ? tasks[idx - 1] : null;
+          const overlaps = guardOn && prev && U().parseTimeToMinutes(t.startTime) < U().parseTimeToMinutes(prev.endTime);
           return `
-            <article class="glass-card card-pad flex-between" style="gap:0.7rem;">
+            <article class="glass-card card-pad flex-between" style="gap:0.7rem;${overlaps ? 'border-color:rgba(239,68,68,0.55);' : ''}">
               <div class="flex-center" style="min-width:0;flex:1;gap:0.72rem;">
                 <button type="button" class="tt-check-circle ${done ? 'checked' : ''}" data-tt-chk="${esc(t.id)}" aria-label="Toggle complete">${done ? FF.Icons.check : ''}</button>
                 <div style="min-width:0;flex:1;" data-tt-edit="${esc(t.id)}">
-                  <strong style="font-size:0.92rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${done ? 'text-decoration:line-through;opacity:0.55;' : ''}">${esc(t.title)}</strong>
+                  <strong style="font-size:0.92rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${done ? 'text-decoration:line-through;opacity:0.55;' : ''}">${esc(t.title)} ${overlaps ? '<span class="badge" style="color:#FCA5A5;">OVERLAP</span>' : ''}</strong>
                   <div class="tiny-note tabular-nums" style="margin-top:0.15rem;">
                     ${esc(U().formatTime12h(t.startTime))} – ${esc(U().formatTime12h(t.endTime))} • ${esc(t.category || 'Study')} • <span style="color:${priColor};">${esc((t.priority || 'medium').toUpperCase())}</span>
                   </div>
                 </div>
               </div>
-              <button type="button" class="icon-btn" style="min-width:30px;height:30px;" data-tt-edit="${esc(t.id)}" aria-label="Edit task">${FF.Icons.edit}</button>
+              <div style="display:flex;align-items:center;gap:0.3rem;">
+                ${guardOn ? `<button type="button" class="btn btn-ghost btn-sm" data-tt-buf="${esc(t.id)}" title="Add 10m buffer">+10m Buf</button>` : ''}
+                <button type="button" class="icon-btn" style="min-width:30px;height:30px;" data-tt-edit="${esc(t.id)}" aria-label="Edit task">${FF.Icons.edit}</button>
+              </div>
             </article>`;
         }).join('') : `
           <div class="glass-card card-pad" style="text-align:center;">
@@ -244,13 +268,52 @@
     root.querySelector('#tt-empty-add')?.addEventListener('click', () => openTaskModal(null, selectedDate));
     root.querySelector('#tt-prev-day').onclick = () => { selectedDate = U().addDays(selectedDate, -1); render(); };
     root.querySelector('#tt-next-day').onclick = () => { selectedDate = U().addDays(selectedDate, 1); render(); };
+    root.querySelector('#tt-triage-today')?.addEventListener('click', () => {
+      const today = U().todayStr();
+      S().updateState((s) => {
+        (s.timetable?.tasks || []).forEach((t) => {
+          if ((t.date || today) < today && !t.completedDates?.[t.date]) t.date = today;
+        });
+      });
+      render();
+      U().showToast('Overdue blocks moved to Today');
+    });
+    root.querySelector('#tt-triage-dismiss')?.addEventListener('click', () => {
+      const today = U().todayStr();
+      S().updateState((s) => {
+        (s.timetable?.tasks || []).forEach((t) => {
+          if ((t.date || today) < today && !t.completedDates?.[t.date]) t.triaged = true;
+        });
+      });
+      render();
+    });
 
     const hiddenDate = root.querySelector('#tt-hidden-date');
     hiddenDate.onchange = () => { if (hiddenDate.value) { selectedDate = hiddenDate.value; render(); } };
     root.querySelector('#tt-pick-day').onclick = () => U().openDatePicker(hiddenDate);
 
     root.querySelectorAll('[data-tt-cat]').forEach((b) => { b.onclick = () => { activeCategory = b.dataset.ttCat; render(); }; });
-    root.querySelectorAll('[data-tt-chk]').forEach((b) => { b.onclick = () => toggleTaskComplete(b.dataset.ttChk, selectedDate); });
+    root.querySelectorAll('[data-tt-chk]').forEach((b) => {
+      b.onclick = (e) => {
+        FF.Engines?.playSpatialTap?.(e.clientX, 'check');
+        toggleTaskComplete(b.dataset.ttChk, selectedDate);
+        const freshBtn = root.querySelector(`[data-tt-chk="${b.dataset.ttChk}"]`);
+        if (freshBtn) FF.Motion?.animateCheckmark?.(freshBtn);
+      };
+    });
+    root.querySelectorAll('[data-tt-buf]').forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.ttBuf;
+        S().updateState((s) => {
+          const t = (s.timetable?.tasks || []).find((x) => x.id === id);
+          if (!t) return;
+          const mins = U().parseTimeToMinutes(t.endTime) + 10;
+          t.endTime = `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+        });
+        render();
+        U().showToast('+10m decompression buffer added');
+      };
+    });
     root.querySelectorAll('[data-tt-edit]').forEach((b) => { b.onclick = () => openTaskModal(b.dataset.ttEdit, selectedDate); });
   }
 

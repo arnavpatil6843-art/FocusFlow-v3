@@ -312,6 +312,7 @@
         stepsByDate: {},
         stepGoal: 8000
       },
+      setupCompleted: false,
       settings: {
         palettePreset: 'obsidian-champagne',
         conceptTheme: 'none',
@@ -334,10 +335,33 @@
         hasCustomWallpaper: false,
         animations: { ...DEFAULT_ANIMATIONS },
         hapticsEnabled: true,
+        hapticTier: 'medium',
         notificationsMaster: true,
         appLockEnabled: false,
         appLockHash: '',
-        userManuallyEnabledLock: false
+        userManuallyEnabledLock: false,
+        features: {
+          cinemaLaunch: true,
+          virtualCockpit: true,
+          physicsEngine: true,
+          confettiFx: true,
+          smoothScroll: true,
+          batterySaver: true,
+          oklchEngine: true,
+          spatialAudio: true,
+          focusSoundscapes: true,
+          voiceAssistant: true,
+          voicePersona: 'auto',
+          hapticTier: 'medium',
+          semanticSearch: true,
+          eyeTracker: false,
+          autoGarmentTag: true,
+          ebbinghausDecay: true,
+          collisionGuard: true,
+          overloadMath: true,
+          habitFreeze: true,
+          videoAutoPlay: true
+        }
       },
       stealth: {
         pinHash: '',

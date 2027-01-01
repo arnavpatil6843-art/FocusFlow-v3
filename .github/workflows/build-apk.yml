@@ -89,20 +89,31 @@ jobs:
           cp -r /tmp/nxvendor/node_modules/@mediapipe/tasks-vision/wasm/. assets/mediapipe/wasm/
           curl -fSL "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task" \
             -o assets/mediapipe/pose_landmarker_heavy.task
+          curl -fSL "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task" \
+            -o assets/mediapipe/face_landmarker.task
 
           cp /tmp/nxvendor/node_modules/jszip/dist/jszip.min.js assets/vendor/
           rm -rf /tmp/nxvendor
 
-      - name: Bundle Offline Flagship Motion & 3D Engines (GSAP, Lenis, Three.js, DotLottie)
+      - name: Bundle Offline Flagship Motion, 3D, Audio, Physics, UI & AI Engines (11 Vendors)
         run: |
           mkdir -p /tmp/nxengines \
             assets/vendor/gsap \
             assets/vendor/lenis \
             assets/vendor/three/addons/postprocessing \
             assets/vendor/three/addons/shaders \
-            assets/vendor/dotlottie
+            assets/vendor/dotlottie \
+            assets/vendor/driver \
+            assets/vendor/confetti \
+            assets/vendor/culori \
+            assets/vendor/howler \
+            assets/vendor/matter \
+            assets/vendor/transformers \
+            assets/vendor/ffmpeg
           npm --prefix /tmp/nxengines install --no-save \
-            gsap lenis three @lottiefiles/dotlottie-web
+            gsap lenis three @lottiefiles/dotlottie-web \
+            driver.js canvas-confetti culori howler matter-js \
+            @xenova/transformers @ffmpeg/ffmpeg @ffmpeg/util @ffmpeg/core
 
           cp /tmp/nxengines/node_modules/gsap/dist/gsap.min.js assets/vendor/gsap/
           cp /tmp/nxengines/node_modules/gsap/dist/Flip.min.js assets/vendor/gsap/
@@ -131,6 +142,24 @@ jobs:
           cp /tmp/nxengines/node_modules/@lottiefiles/dotlottie-web/dist/dotlottie.worker.js assets/vendor/dotlottie/
           cp /tmp/nxengines/node_modules/@lottiefiles/dotlottie-web/dist/dotlottie-player.wasm assets/vendor/dotlottie/
           cp /tmp/nxengines/node_modules/@lottiefiles/dotlottie-web/dist/dotlottie-player.simd.wasm assets/vendor/dotlottie/
+
+          cp /tmp/nxengines/node_modules/driver.js/dist/driver.js.iife.js assets/vendor/driver/
+          cp /tmp/nxengines/node_modules/driver.js/dist/driver.css assets/vendor/driver/
+
+          cp /tmp/nxengines/node_modules/canvas-confetti/dist/confetti.browser.js assets/vendor/confetti/
+          cp /tmp/nxengines/node_modules/culori/bundled/culori.min.js assets/vendor/culori/
+          cp /tmp/nxengines/node_modules/howler/dist/howler.min.js assets/vendor/howler/
+          cp /tmp/nxengines/node_modules/matter-js/build/matter.min.js assets/vendor/matter/
+
+          cp /tmp/nxengines/node_modules/@xenova/transformers/dist/transformers.min.js assets/vendor/transformers/
+          cp /tmp/nxengines/node_modules/@xenova/transformers/dist/ort-wasm.wasm assets/vendor/transformers/
+          cp /tmp/nxengines/node_modules/@xenova/transformers/dist/ort-wasm-simd.wasm assets/vendor/transformers/
+
+          cp /tmp/nxengines/node_modules/@ffmpeg/ffmpeg/dist/umd/ffmpeg.js assets/vendor/ffmpeg/
+          cp /tmp/nxengines/node_modules/@ffmpeg/ffmpeg/dist/umd/43.ffmpeg.js assets/vendor/ffmpeg/
+          cp /tmp/nxengines/node_modules/@ffmpeg/util/dist/umd/index.js assets/vendor/ffmpeg/ffmpeg-util.js
+          cp /tmp/nxengines/node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js assets/vendor/ffmpeg/
+          cp /tmp/nxengines/node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.wasm assets/vendor/ffmpeg/
 
           rm -rf /tmp/nxengines
           du -sh assets/vendor assets/vendor/*

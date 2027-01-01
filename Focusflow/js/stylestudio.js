@@ -299,35 +299,53 @@
     }
 
     if (activeTab === 'canvas') {
-      const filtered = activeCategory === 'All' ? items : items.filter((i) => i.category === activeCategory);
+      const deadWeightOnly = activeCategory === 'Dead Weight';
+      const filtered = deadWeightOnly
+        ? items.filter((i) => (i.wears || 0) === 0)
+        : (activeCategory === 'All' ? items : items.filter((i) => i.category === activeCategory));
       const collagePieces = items.slice(0, 3);
       const photos = {};
       for (const p of collagePieces) { if (p.imgKey) photos[p.id] = await M().getImage(p.imgKey); }
 
+      const totalWears = Math.max(1, items.reduce((a, b) => a + (b.wears || 1), 0));
+      const neutPct = Math.min(80, Math.max(40, Math.round((items.filter((i) => /black|white|grey|charcoal|navy|ivory|obsidian/i.test(i.colorName || i.name || '')).length / Math.max(1, items.length)) * 100)));
+      const secPct = Math.round((100 - neutPct) * 0.72);
+      const accPct = Math.max(5, 100 - neutPct - secPct);
+
       body.innerHTML = `
         <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
-          <div class="flex-between"><span class="badge-pill">COLLAGE BOARD</span><span class="tiny-note">Drag pieces</span></div>
+          <div class="flex-between"><span class="badge-pill">60-30-10 COLOR BALANCE</span><span class="tiny-note">Rule of Thirds • 1:2 Ratio</span></div>
+          <div style="display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--surface-sub);">
+            <div style="width:${neutPct}%;background:#94A3B8;" title="Base ${neutPct}%"></div>
+            <div style="width:${secPct}%;background:var(--accent-secondary);" title="Secondary ${secPct}%"></div>
+            <div style="width:${accPct}%;background:var(--accent-primary);" title="Accent ${accPct}%"></div>
+          </div>
+          <div class="tiny-note">Base ${neutPct}% • Secondary ${secPct}% • Accent ${accPct}% (Target 60/30/10)</div>
+        </div>
+        <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
+          <div class="flex-between"><span class="badge-pill">COLLAGE BOARD</span><span class="tiny-note">${st.settings?.features?.physicsEngine !== false ? 'Matter.js Physics Active' : 'Drag pieces'}</span></div>
           <div class="ss-collage-board" id="ss-collage-board">
             ${collagePieces.map((p, idx) => photos[p.id] ? `<img class="ss-collage-piece" src="${photos[p.id]}" alt="" style="left:${18 + idx * 96}px;top:${28 + (idx % 2) * 86}px;">` : '').join('')}
           </div>
         </div>
-        <div class="chip-group" style="margin-bottom:0.65rem;">${['All', ...CATEGORIES].map((c) => `<button type="button" class="chip-btn ${activeCategory === c ? 'active' : ''}" data-ss-cat="${c}">${c}</button>`).join('')}</div>
+        <div class="chip-group" style="margin-bottom:0.65rem;">${['All', 'Dead Weight', ...CATEGORIES].map((c) => `<button type="button" class="chip-btn ${activeCategory === c ? 'active' : ''}" data-ss-cat="${c}">${c === 'Dead Weight' ? 'Revive Dead Weight' : c}</button>`).join('')}</div>
         <div class="ss-lookbook-grid">
           ${filtered.map((it) => {
             const cpw = it.price ? Math.round(it.price / Math.max(1, it.wears || 1)) : 0;
+            const undertoneScore = prof.undertone === 'Warm' ? (/olive|gold|camel|brown|ivory|oxblood|earth/i.test(it.colorName || it.name || '') ? 94 : 78) : (/navy|cobalt|black|grey|slate/i.test(it.colorName || it.name || '') ? 92 : 76);
             return `<article class="glass-card" style="padding:0.62rem;">
               <div class="ss-card-media" data-ss-slot="${esc(it.imgKey || '')}">${unlocked ? FF.Icons.hanger : `<span class="tiny-note" style="padding:0.5rem;text-align:center;">${esc(it.colorName || '')}</span>`}</div>
               <div class="stack-sm" style="margin-top:0.48rem;gap:0.25rem;">
                 <strong style="font-size:0.84rem;">${esc(it.name)}</strong>
-                <div class="tiny-note">${esc(it.fit)} • ${it.wears || 0}w${cpw ? ` • ₹${cpw}/w` : ''}</div>
+                <div class="tiny-note">${esc(it.fit)} • ${it.wears || 0}w${cpw ? ` • ₹${cpw}/w` : ''} • ${undertoneScore}% Match</div>
                 <div style="display:flex;gap:0.3rem;">
-                  <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-ss-wear="${esc(it.id)}">+1w</button>
+                  <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-ss-wear="${esc(it.id)}">Wore Today</button>
                   <button type="button" class="btn ${it.inLaundry ? 'btn-danger' : 'btn-sage'} btn-sm" data-ss-laund="${esc(it.id)}">${it.inLaundry ? 'Wash' : 'Clean'}</button>
                   <button type="button" class="btn btn-ghost btn-sm" data-ss-match="${esc(it.id)}">Pair</button>
                 </div>
               </div>
             </article>`;
-          }).join('') || '<div class="glass-card card-pad" style="grid-column:1/-1;text-align:center;"><p class="tiny-note">No pieces in this category.</p></div>'}
+          }).join('') || '<div class="glass-card card-pad" style="grid-column:1/-1;text-align:center;"><p class="tiny-note">No pieces in this filter.</p></div>'}
         </div>`;
 
       body.querySelectorAll('.ss-collage-piece').forEach((el) => {
@@ -337,7 +355,7 @@
         el.onpointerup = () => { drag = false; };
       });
       body.querySelectorAll('[data-ss-cat]').forEach((b) => { b.onclick = () => { activeCategory = b.dataset.ssCat; render(); }; });
-      body.querySelectorAll('[data-ss-wear]').forEach((b) => { b.onclick = () => { S().updateState((x) => { const h = x.styleStudio.items.find((k) => k.id === b.dataset.ssWear); if (h) h.wears = (h.wears || 0) + 1; }); render(); }; });
+      body.querySelectorAll('[data-ss-wear]').forEach((b) => { b.onclick = () => { S().updateState((x) => { const h = x.styleStudio.items.find((k) => k.id === b.dataset.ssWear); if (h) { h.wears = (h.wears || 0) + 1; h.lastWornAt = Date.now(); } }); render(); }; });
       body.querySelectorAll('[data-ss-laund]').forEach((b) => { b.onclick = () => { S().updateState((x) => { const h = x.styleStudio.items.find((k) => k.id === b.dataset.ssLaund); if (h) h.inLaundry = !h.inLaundry; }); render(); }; });
       body.querySelectorAll('[data-ss-match]').forEach((b) => {
         b.onclick = () => {
@@ -359,9 +377,9 @@
     const checks = st.styleStudio?.fitChecks || [];
     body.innerHTML = `
       <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
-        <div class="flex-between"><span class="badge-pill">CAPSULE PLANNER</span><span class="tiny-note">3-Day Pack</span></div>
+        <div class="flex-between"><span class="badge-pill">5-4-3-2-1 CAPSULE PACKING</span><span class="tiny-note">5 Tops • 4 Bottoms • 3 Layers • 2 Shoes • 1 Watch</span></div>
         <div class="chip-group">${OCCASIONS.map((o) => `<button type="button" class="chip-btn" data-cap-o="${o}">${o}</button>`).join('')}</div>
-        <div id="ss-cap-out" class="tiny-note">Tap an occasion to build a minimal capsule list.</div>
+        <div id="ss-cap-out" class="tiny-note">Tap an occasion to generate your 5-4-3-2-1 packing manifest.</div>
       </div>
       <div class="glass-card card-pad stack-sm">
         <div class="badge-pill">FIT CHECK LOG (${checks.length})</div>
@@ -370,9 +388,10 @@
     body.querySelectorAll('[data-cap-o]').forEach((b) => {
       b.onclick = () => {
         const clean = items.filter((i) => !i.inLaundry);
-        const top = clean.find((i) => b.dataset.capO === 'Coaching' ? i.coachingPriority : i.category === 'Shirts') || clean[0];
-        const bot = clean.find((i) => ['Pants', 'Jeans', 'Cargos'].includes(i.category));
-        body.querySelector('#ss-cap-out').innerHTML = top && bot ? `Pack: <strong>${esc(top.name)}</strong> + <strong>${esc(bot.name)}</strong> (${clean.length} clean items ready).` : 'Add clean tops and bottoms to build a capsule.';
+        const tops = clean.filter((i) => ['Shirts', 'Tees', 'Polos'].includes(i.category)).slice(0, 5);
+        const bots = clean.filter((i) => ['Pants', 'Jeans', 'Cargos'].includes(i.category)).slice(0, 4);
+        const shoes = clean.filter((i) => i.category === 'Footwear').slice(0, 2);
+        body.querySelector('#ss-cap-out').innerHTML = `<strong>${esc(b.dataset.capO)} 5-4-3-2-1 Pack:</strong> ${tops.length} Tops, ${bots.length} Bottoms, ${shoes.length} Shoes (${clean.length} clean items ready).`;
       };
     });
   }

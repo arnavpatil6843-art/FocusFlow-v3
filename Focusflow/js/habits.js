@@ -221,17 +221,21 @@
               ${list.map((h) => {
                 const isDone = Boolean(h.completedDates?.[today]);
                 const streak = calculateStreak(h, today);
+                const yday = FF.Utils.addDays(today, -1);
+                const rulesOn = st.settings?.features?.habitFreeze !== false;
+                const neverMissTwice = rulesOn && !isDone && !h.completedDates?.[yday] && (h.priority === 'high' || streak === 0);
+                const mvaLabel = h.mvaText || '2-min Minimum Viable Action';
                 return `
-                  <div class="glass-card card-pad stack-sm ${isDone ? 'habit-completed' : ''}">
+                  <div class="glass-card card-pad stack-sm ${isDone ? 'habit-completed' : ''}" style="${neverMissTwice ? 'border-color:rgba(245,158,11,0.58);' : ''}">
                     <div class="flex-between">
                       <div class="flex-center" style="gap:0.75rem;flex:1;min-width:0;">
                         <button type="button" class="tt-check-circle ${isDone ? 'checked' : ''}" data-hab-check="${esc(h.id)}" aria-label="Toggle habit">
                           ${isDone ? FF.Icons.check : ''}
                         </button>
                         <div class="habit-info-col">
-                          <div class="habit-title-text">${esc(h.name)}</div>
+                          <div class="habit-title-text">${esc(h.name)} ${neverMissTwice ? '<span class="badge" style="color:#FCD34D;">NEVER MISS TWICE</span>' : ''}</div>
                           <div class="habit-time-sub">
-                            ${h.anchor ? `Cue: ${esc(h.anchor)} • ` : ''}${esc(h.reminderTime ? FF.Utils.formatTime12h(h.reminderTime) : '')}
+                            ${h.anchor ? `Cue: ${esc(h.anchor)} • ` : ''}${esc(h.reminderTime ? FF.Utils.formatTime12h(h.reminderTime) : '')}${rulesOn ? ` • MVA: ${esc(mvaLabel)}` : ''}
                           </div>
                         </div>
                       </div>
@@ -255,9 +259,13 @@
     root.querySelectorAll('[data-hab-check]').forEach((btn) => {
       btn.onclick = (e) => {
         e.stopPropagation();
+        const id = btn.dataset.habCheck;
+        FF.Engines?.playSpatialTap?.(e.clientX, 'check');
         FF.Utils.haptic?.(8);
-        toggleHabit(btn.dataset.habCheck, today);
+        toggleHabit(id, today);
         render();
+        const freshBtn = root.querySelector(`[data-hab-check="${id}"]`);
+        if (freshBtn) FF.Motion?.animateCheckmark?.(freshBtn);
       };
     });
 

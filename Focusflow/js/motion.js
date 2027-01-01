@@ -123,7 +123,8 @@
 
   function syncLenis() {
     const mode = getMotionMode();
-    if (mode === 'zero' || !window.Lenis) {
+    const smoothOn = FF.Storage?.getState?.()?.settings?.features?.smoothScroll !== false;
+    if (mode === 'zero' || !smoothOn || !window.Lenis) {
       destroyLenis();
       return;
     }
