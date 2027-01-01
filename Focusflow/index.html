@@ -208,6 +208,10 @@
   <script src="assets/vendor/howler/howler.min.js"></script>
   <script src="assets/vendor/matter/matter.min.js"></script>
   <script src="assets/vendor/driver/driver.js.iife.js"></script>
+  <script src="assets/vendor/vanilla-tilt/vanilla-tilt.min.js"></script>
+  <script src="assets/vendor/colorthief/color-thief.global.js"></script>
+  <script src="assets/vendor/gl-matrix/gl-matrix-min.js"></script>
+  <script src="assets/vendor/roughjs/rough.js"></script>
   <script type="module">
     try {
       const THREE = await import('three');
@@ -237,6 +241,9 @@
     } catch (err) {
       console.warn('[Nexora] DotLottie offline load warning:', err);
     }
+    try {
+      window.SimplexNoise = await import('./assets/vendor/simplex-noise/simplex-noise.js');
+    } catch (_) {}
   </script>
 
   <!-- Core Scripts (Order Preserved) -->
