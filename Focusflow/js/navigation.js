@@ -53,7 +53,12 @@
     renderNavigation();
     refreshActiveView();
     FF.App?.renderLiveFocusPill?.();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const activeViewEl = document.getElementById(`view-${viewId}`);
+    if (changed && activeViewEl) {
+      FF.Motion?.animateViewEnter?.(activeViewEl);
+    }
+    if (FF.Motion?.scrollToTop) FF.Motion.scrollToTop();
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function goBackInApp() {
@@ -133,9 +138,16 @@
         <span>More</span>
       </button>`;
 
-    row.querySelectorAll('[data-view]').forEach((btn) => { btn.onclick = () => { FF.Utils.haptic?.(7); goTo(btn.dataset.view); }; });
+    row.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.onclick = () => {
+        FF.Utils.haptic?.(7);
+        if (btn.id === 'nx-center-orb-btn') FF.Motion?.animateOrbPulse?.(btn);
+        else FF.Motion?.animateNavPop?.(btn);
+        goTo(btn.dataset.view);
+      };
+    });
     const moreBtn = document.getElementById('open-more-tab-btn');
-    if (moreBtn) moreBtn.onclick = openMoreSheet;
+    if (moreBtn) moreBtn.onclick = () => { FF.Motion?.animateNavPop?.(moreBtn); openMoreSheet(); };
 
     const nanoLabel = document.getElementById('nano-nav-label');
     if (nanoLabel) {
@@ -175,6 +187,7 @@
     const DASH = getDashboards();
     grid.innerHTML = Object.entries(DASH).map(([k, v]) => `<button type="button" class="nav-item-btn glass-subcard ${k === currentView ? 'active' : ''}" style="justify-content:flex-start;" data-more-to="${k}"><span style="color:var(--accent-primary);display:flex;">${v.icon}</span><span>${FF.Utils.escapeHtml(v.label)}</span></button>`).join('');
     backdrop.classList.remove('hidden');
+    FF.Motion?.animateSheetOpen?.(backdrop.querySelector('.more-sheet'));
     grid.querySelectorAll('[data-more-to]').forEach((btn) => { btn.onclick = () => { closeMoreSheet(); FF.Utils.haptic?.(7); goTo(btn.dataset.moreTo); }; });
   }
 

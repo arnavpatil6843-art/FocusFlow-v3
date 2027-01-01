@@ -3,7 +3,7 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const appBuildGradle = path.join(root, 'android', 'app', 'build.gradle');
-const NO_COMPRESS_LIST = '["mp4", "webm", "onnx", "wasm", "task", "gz", "woff2", "mjs", "json"]';
+const NO_COMPRESS_LIST = '["mp4", "webm", "onnx", "wasm", "task", "gz", "woff2", "mjs", "json", "lottie"]';
 
 if (!fs.existsSync(appBuildGradle)) {
   console.log('[patch-gradle] android/app/build.gradle not found yet. Skipping.');

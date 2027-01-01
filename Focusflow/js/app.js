@@ -153,6 +153,7 @@
     if (metaTheme) metaTheme.setAttribute('content', bgHex);
     FF.Native?.setStatusBarTheme?.(bgHex, !document.body.classList.contains('theme-light'));
 
+    FF.Motion?.syncThemePhysics?.(s.conceptTheme || 'none');
     T()?.mountEffects?.(s.conceptTheme || 'none');
     syncHeaderPersona();
   }
@@ -425,6 +426,7 @@
   }
 
   function cycleWidgetSize(widgetId) {
+    FF.Motion?.captureHomeFlip?.();
     S().updateState((s) => {
       const h = s.homeLayout.widgets.find((x) => x.id === widgetId);
       if (!h) return;
@@ -436,9 +438,11 @@
     });
     U().haptic?.(8);
     renderHome();
+    FF.Motion?.playHomeFlip?.();
   }
 
   function nudgeWidgetOrder(widgetId, delta) {
+    FF.Motion?.captureHomeFlip?.();
     S().updateState((s) => {
       const all = s.homeLayout.widgets;
       const visibleIds = all.filter((w) => w.visible !== false).map((w) => w.id);
@@ -456,10 +460,12 @@
     });
     U().haptic?.(8);
     renderHome();
+    FF.Motion?.playHomeFlip?.();
   }
 
   function swapWidgetsById(idA, idB) {
     if (!idA || !idB || idA === idB) return;
+    FF.Motion?.captureHomeFlip?.();
     S().updateState((s) => {
       const arr = s.homeLayout.widgets;
       const i = arr.findIndex((x) => x.id === idA);
@@ -472,6 +478,7 @@
     });
     U().haptic?.(12);
     renderHome();
+    FF.Motion?.playHomeFlip?.();
   }
 
   function renderWidgetHtml(w, ctx) {
@@ -644,7 +651,7 @@
         bodyHtml: `<div class="stack-sm">${hiddenWidgets.map((hw) => `<button type="button" class="ff-select-opt" data-w-show="${esc(hw.id)}"><strong>${esc(hw.title)}</strong><span>+ Add</span></button>`).join('')}</div>`,
         onOpen: (body) => {
           body.querySelectorAll('[data-w-show]').forEach((b) => {
-            b.onclick = () => { S().updateState((s) => { const h = s.homeLayout.widgets.find((x) => x.id === b.dataset.wShow); if (h) h.visible = true; }); U().closeModal(); renderHome(); };
+            b.onclick = () => { FF.Motion?.captureHomeFlip?.(); S().updateState((s) => { const h = s.homeLayout.widgets.find((x) => x.id === b.dataset.wShow); if (h) h.visible = true; }); U().closeModal(); renderHome(); FF.Motion?.playHomeFlip?.(); };
           });
         }
       });
@@ -662,12 +669,12 @@
     root.querySelector('[data-home-exam]')?.addEventListener('click', (e) => { if (!editHomeMode && !e.target.closest('button')) openExamGoalModal(); });
 
     root.querySelectorAll('[data-hq-go]').forEach((el) => { el.onclick = (e) => { if (!editHomeMode) { e.stopPropagation(); FF.Navigation.goTo(el.dataset.hqGo); } }; });
-    root.querySelectorAll('[data-ht-chk]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (!editHomeMode) { FF.Timetable?.toggleTaskComplete?.(b.dataset.htChk, today); syncNativeWidgets(); renderHome(); } }; });
-    root.querySelectorAll('[data-hh-chk]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (!editHomeMode) { FF.Habits?.toggleHabit?.(b.dataset.hhChk, today); syncNativeWidgets(); renderHome(); } }; });
+    root.querySelectorAll('[data-ht-chk]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (!editHomeMode) { FF.Timetable?.toggleTaskComplete?.(b.dataset.htChk, today); syncNativeWidgets(); renderHome(); FF.Motion?.animateCheckmark?.(root.querySelector(`[data-ht-chk="${b.dataset.htChk}"]`)); } }; });
+    root.querySelectorAll('[data-hh-chk]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (!editHomeMode) { FF.Habits?.toggleHabit?.(b.dataset.hhChk, today); syncNativeWidgets(); renderHome(); FF.Motion?.animateCheckmark?.(root.querySelector(`[data-hh-chk="${b.dataset.hhChk}"]`)); } }; });
 
     if (editHomeMode) {
       root.querySelectorAll('[data-w-hide]').forEach((b) => {
-        b.onclick = (e) => { e.stopPropagation(); S().updateState((s) => { const h = s.homeLayout.widgets.find((x) => x.id === b.dataset.wHide); if (h) h.visible = false; }); U().haptic?.(8); renderHome(); };
+        b.onclick = (e) => { e.stopPropagation(); FF.Motion?.captureHomeFlip?.(); S().updateState((s) => { const h = s.homeLayout.widgets.find((x) => x.id === b.dataset.wHide); if (h) h.visible = false; }); U().haptic?.(8); renderHome(); FF.Motion?.playHomeFlip?.(); };
       });
       root.querySelectorAll('[data-w-resize]').forEach((b) => {
         b.onclick = (e) => { e.stopPropagation(); cycleWidgetSize(b.dataset.wResize); };
@@ -997,6 +1004,8 @@
       FF.Navigation?.renderNavigation?.();
       setupStealthGestures();
       renderHome();
+      FF.Motion?.animateHeaderReveal?.();
+      FF.Motion?.animateCards?.(document.getElementById('view-home'));
       FF.Study?.syncTimerOnLoad?.();
       renderLiveFocusPill();
       FF.Notifications?.start?.();
