@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexora-crystal-v11.0.0';
+const CACHE_NAME = 'nexora-crystal-v12.0.0';
 
 const APP_ASSETS = [
   './',
@@ -8,6 +8,7 @@ const APP_ASSETS = [
   './js/icons.js',
   './js/utils.js',
   './js/storage.js',
+  './js/engines.js',
   './js/nativeBridge.js',
   './js/theme-manifest.js',
   './js/motion.js',
@@ -25,6 +26,8 @@ const APP_ASSETS = [
   './js/stylestudio.js',
   './js/analytics.js',
   './js/settings.js',
+  './js/guide.js',
+  './js/setupwizard.js',
   './js/app.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png'

@@ -1,13 +1,16 @@
 /**
- * Focusflow/js/settings.js — Nexora V10.16 5-Tier Settings, Explicit Dock, Widget-Themed 20 Worlds & Field Manual
- * • Displays 3D hardware tiles across all Settings rows and 44×44 emblems + widget backdrops in 20 Worlds
- * • Stealth Mode completely excluded from Settings (only accessible via Smart Typer search PIN / first-time "stealth mode")
+ * Focusflow/js/settings.js — Nexora V12.0 6-Tier Executive Settings Architecture
+ * • 6 clean executive tiers with human-readable titles, crisp minimal icons, 1-line subtitles & inline engine switches
+ * • Every advanced engine persists individually in st.settings.features.*
+ * • Preserves 21 Worlds artwork cards, 20 Palettes, Explicit 5-Slot Dock, Widgets, .nexora Backups & Field Guide
+ * • SECURITY: Stealth Mode is completely excluded from Settings (accessible only via Smart Typer "stealth mode" / 6-digit PIN)
  */
 (function () {
   'use strict';
 
   const FF = (window.FF = window.FF || {});
   const T = () => window.NexoraThemes;
+  const E = () => FF.Engines;
   const esc = (s) => FF.Utils.escapeHtml(s);
 
   let activeSubPage = null;
@@ -84,21 +87,16 @@
   };
 
   const SIGNATURE_ANIMATIONS = [
-    { id: 'cinema', name: 'Cinema', desc: 'Theme motion & launches' },
-    { id: 'calm', name: 'Calm', desc: 'Subtle fades & ticks' },
-    { id: 'zero', name: 'Zero', desc: 'Static, maximum battery' }
+    { id: 'cinema', name: 'Cinema 3.0s', desc: 'Full theme launch & VFX' },
+    { id: 'calm', name: 'Calm 1.1s', desc: 'Subtle fades & ticks' },
+    { id: 'zero', name: 'Zero Instant', desc: 'Static, maximum battery' }
   ];
 
-  const FIELD_MANUAL = [
-    { id: 'home', title: 'Home Command Deck', tag: 'Overview', summary: 'Daily briefing, score index, readiness, exam countdown, and customizable bento tiles.', controls: 'Long-press any tile to enter edit mode: drag by the handle, tap ‹/› to nudge, tap size pill to cycle 2×1–4×2, or tap × to hide.' },
-    { id: 'timetable', title: 'Timetable', tag: 'Schedule', summary: 'Date-navigable blocks with frosted glass date, time, and category pickers.', controls: 'Tap + Task to schedule fixed or flexible blocks.' },
-    { id: 'study', title: 'Study Timer & Zen', tag: 'Center Orb', summary: 'Focus presets, Zen curtain, floating mini-timer, and offline PDF reader.', controls: 'Launch directly from the raised center Study orb.' },
-    { id: 'studyTracker', title: 'Study Tracker', tag: 'JEE Prep', summary: 'Chapter-wise syllabus, PYQ counter, zero-backlog queue, date-wise test scores, and 28d/90d heatmap with weekly recovery day.', controls: 'Open from More → Study Tracker.' },
-    { id: 'fitness', title: 'Fitness Cockpit', tag: 'Training', summary: 'Full-screen guided player, inline steppers, and 7-day logs.', controls: 'Switch Routines, 7-Day, and PRs.' },
-    { id: 'habits', title: 'Habit Rhythm', tag: 'Consistency', summary: 'Grouped daily rituals with streaks and freeze tokens.', controls: 'Tap to check off and earn XP.' },
-    { id: 'styleStudio', title: 'Style Studio', tag: 'Stylist', summary: 'Stylist Chat (links on request), Lookbook Canvas, and My Capsule.', controls: 'Use Fit Focus to crop & score garments.' },
-    { id: 'analytics', title: 'Analytics & Budgets', tag: 'Telemetry', summary: 'Daily score breakdown, sleep readiness, and study momentum.', controls: 'Log sleep to calibrate readiness.' },
-    { id: 'settings', title: 'Settings & 20 Worlds', tag: 'System', summary: 'Explicit 5-slot dock, 20 worlds, palettes, widgets, and .nexora backups.', controls: 'Customize your workspace, themes, and backup files.' }
+  const HAPTIC_TIERS = [
+    { id: 'off', label: 'Off' },
+    { id: 'light', label: 'Light' },
+    { id: 'medium', label: 'Medium' },
+    { id: 'crisp', label: 'Crisp' }
   ];
 
   function applyPalettePreset() {
@@ -107,6 +105,7 @@
     const pal = UI_THEMES.find((p) => p.id === id) || UI_THEMES[0];
     document.documentElement.setAttribute('data-ui', pal.id);
     document.body.className = `theme-${pal.id} ${pal.mode === 'dark' ? 'theme-dark' : 'theme-light'}`;
+    E()?.applyOklchEngine?.();
   }
 
   function applyGlassAndCornerStyle() {
@@ -120,6 +119,43 @@
     document.documentElement.setAttribute('data-font', st.settings.fontPreset || 'editorial');
   }
 
+  function getFeat(key) {
+    return E()?.isEnabled ? E().isEnabled(key) : true;
+  }
+
+  function navRow(id, icon, title, sub) {
+    return `
+      <button type="button" class="settings-row-btn" data-open-sub="${esc(id)}">
+        <span class="settings-row-left">
+          <span class="settings-icon-badge">${icon}</span>
+          <span class="nx-set-text"><div class="settings-row-title">${esc(title)}</div><div class="settings-row-sub">${esc(sub)}</div></span>
+        </span>
+        <span class="settings-chevron">${FF.Icons.chevronRight}</span>
+      </button>`;
+  }
+
+  function toggleRow(featKey, icon, title, sub, checked) {
+    return `
+      <label class="settings-row-btn nx-set-toggle-row">
+        <span class="settings-row-left">
+          <span class="settings-icon-badge">${icon}</span>
+          <span class="nx-set-text"><div class="settings-row-title">${esc(title)}</div><div class="settings-row-sub">${esc(sub)}</div></span>
+        </span>
+        <span class="switch"><input type="checkbox" data-feat-tog="${esc(featKey)}" ${checked ? 'checked' : ''}><span class="switch-slider"></span></span>
+      </label>`;
+  }
+
+  function tierHeader(num, label, desc) {
+    return `
+      <div class="nx-tier-head">
+        <span class="nx-tier-num tabular-nums">0${num}</span>
+        <div class="nx-set-text">
+          <div class="nx-tier-title">${esc(label)}</div>
+          <div class="nx-tier-sub">${esc(desc)}</div>
+        </div>
+      </div>`;
+  }
+
   function renderMainMenu(root, st) {
     const s = st.settings || {};
     const concept = s.conceptTheme || 'none';
@@ -128,79 +164,135 @@
     const font = FONT_PRESETS[s.fontPreset || 'editorial'] || FONT_PRESETS.editorial;
     const isNative = FF.Native?.isNativeAndroid?.();
     const slots = FF.Navigation?.getExplicitSlots?.() || { slot1: 'home', slot2: 'timetable', slot4: 'fitness' };
-
-    const row = (id, icon, title, sub) => `
-      <button type="button" class="settings-row-btn" data-open-sub="${id}">
-        <span class="settings-row-left">
-          <span class="settings-icon-badge">${icon}</span>
-          <span><div class="settings-row-title">${esc(title)}</div><div class="settings-row-sub">${esc(sub)}</div></span>
-        </span>
-        <span class="settings-chevron">${FF.Icons.chevronRight}</span>
-      </button>`;
+    const hapticTier = s.features?.hapticTier || (s.hapticsEnabled === false ? 'off' : 'medium');
+    const motionLbl = s.motionSpeed === 'zero' ? 'Zero instant' : s.motionSpeed === 'calm' ? 'Calm 1.1s' : 'Cinema 3.0s';
 
     root.innerHTML = `
-      <div class="section-header"><div class="section-title-row"><h2 class="section-title">Settings</h2><div class="section-theme-stripe"></div></div></div>
-      <div class="stack-md">
-        <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">1. Profile &amp; Dock</div>
-          <div class="glass-card settings-group-card">
-            ${row('profile', FF.Icons.profile || FF.Icons.home, 'Profile, Persona & Goals', `${st.profile.name} • ${st.profile.examGoal?.name || 'Exam Goal'}`)}
-            ${row('nav_dock', FF.Icons.more, 'Navigation Dock & Shell', `${slots.slot1} • ${slots.slot2} • [Study] • ${slots.slot4}`)}
-          </div>
+      <div class="section-header">
+        <div class="section-title-row">
+          <h2 class="section-title">Settings</h2>
+          <div class="section-theme-stripe"></div>
         </div>
-        <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">2. 20 Worlds &amp; Coachwork</div>
+        <button type="button" class="btn btn-primary btn-sm" id="set-quick-wizard">Setup Wizard</button>
+      </div>
+      <div class="stack-lg">
+        <!-- Tier 1: Command & Identity -->
+        <section class="nx-set-tier">
+          ${tierHeader(1, 'Command & Identity', 'Name, header mantra, mission goal & dock layout')}
           <div class="glass-card settings-group-card">
-            ${row('worlds', FF.Icons.sparkle, '20 Flagship Theme Worlds', `${themeObj.name} • ${Math.round((s.videoOpacity ?? 0.9) * 100)}% clarity`)}
-            ${row('palettes', FF.Icons.palette, '20 Whole-App Palettes', `${pal.name} (${pal.category.toUpperCase()})`)}
-            ${row('layouts', FF.Icons.layers, 'Compositions & Shell Layouts', `${s.homeComposition || 'bento-deck'}`)}
-            ${row('glass', FF.Icons.font, 'Glass, Corners, Fonts & Wallpaper', `${s.glassStyle || 'crystal'} • ${font.name}`)}
-            ${row('animations', FF.Icons.zap, 'Motion & 24 Channels', `${s.motionSpeed || 'cinema'} • ${(s.themeVoice || 'immersive').toUpperCase()}`)}
+            ${navRow('profile', FF.Icons.profile || FF.Icons.home, 'Profile, Persona & Goal', `${st.profile.name} • ${st.profile.examGoal?.name || 'Primary Goal'}`)}
+            ${navRow('nav_dock', FF.Icons.more, 'Navigation Dock & Shell', `${slots.slot1} • ${slots.slot2} • [Study] • ${slots.slot4}`)}
           </div>
-        </div>
-        <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">3. Widgets &amp; Android</div>
+        </section>
+
+        <!-- Tier 2: 20 Worlds & Coachwork -->
+        <section class="nx-set-tier">
+          ${tierHeader(2, '20 Worlds & Coachwork', 'Visual worlds, OKLCH optics, glass depth & wallpapers')}
           <div class="glass-card settings-group-card">
-            ${row('widgets', FF.Icons.layers, 'Android Home Widgets', `${s.themeWidgets !== false ? 'Themed artwork' : `Glass ${s.widgetGlassAlpha ?? 12}%`}`)}
-            ${row('notifications', FF.Icons.bell, 'Alerts, Sound & Haptics', `${s.notificationsMaster !== false ? 'Active' : 'Muted'} • ${s.notifLeadMinutes || 10}m`)}
-            ${row('permissions', FF.Icons.shield, 'Shield & Permissions', isNative ? 'Accessibility, Overlay, Usage & Steps' : 'APK native hooks')}
+            ${navRow('worlds', FF.Icons.sparkle, 'Flagship Theme Worlds', `${themeObj.name} • ${Math.round((s.videoOpacity ?? 0.9) * 100)}% clarity • video autoplay`)}
+            ${navRow('palettes', FF.Icons.palette, 'Color Palettes & Optics', `${pal.name} • ${getFeat('oklchEngine') ? 'OKLCH active' : 'sRGB mode'}`)}
+            ${toggleRow('oklchEngine', FF.Icons.sparkle, 'OKLCH True Color Gradients', 'Perceptual gradient interpolation eliminates muddy bands.', getFeat('oklchEngine'))}
+            ${navRow('glass', FF.Icons.font, 'Glass, Corners & Typography', `${s.glassStyle || 'crystal'} • ${s.cornerStyle || 'editorial'} • ${font.name}`)}
+            ${navRow('layouts', FF.Icons.layers, 'Compositions & Shell Layouts', `${s.homeComposition || 'bento-deck'} • ${s.layoutPreset || 'nebula-bento'}`)}
+            ${navRow('widgets', FF.Icons.layers, 'Android Home Widgets', `${s.themeWidgets !== false ? 'Themed artwork' : `Crystal glass ${s.widgetGlassAlpha ?? 12}%`}`)}
           </div>
-        </div>
-        <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">4. Backup &amp; Diagnostics</div>
+        </section>
+
+        <!-- Tier 3: Motion Studio & Cinema VFX -->
+        <section class="nx-set-tier">
+          ${tierHeader(3, 'Motion Studio & Cinema VFX', 'Launch intros, 2D physics, particle celebrations & inertia')}
           <div class="glass-card settings-group-card">
-            ${row('backup', FF.Icons.database, '.nexora Backup & Diagnostics', 'State, media, wallpaper & PDFs')}
+            ${toggleRow('cinemaLaunch', FF.Icons.zap, 'Cinema Launch Sequences', `Auto-plays launch.mp4 or 3D shader intro (${motionLbl}).`, getFeat('cinemaLaunch'))}
+            <div class="nx-set-inline-row">
+              <span class="tiny-note" style="font-weight:700;">Launch Speed</span>
+              <div class="chip-group" style="gap:0.3rem;">
+                ${SIGNATURE_ANIMATIONS.map((m) => `<button type="button" class="chip-btn ${(s.motionSpeed || 'cinema') === m.id ? 'active' : ''}" data-quick-motion="${m.id}">${esc(m.id.toUpperCase())}</button>`).join('')}
+              </div>
+            </div>
+            ${toggleRow('physicsEngine', FF.Icons.layers, 'Interactive Physics Engine', 'Matter.js closet gravity & Continental gold coin tumble.', getFeat('physicsEngine'))}
+            ${toggleRow('confettiFx', FF.Icons.sparkle, 'Celebration Fireworks & Sparks', 'Themed GPU particles on gym PRs, targets & boss defeats.', getFeat('confettiFx'))}
+            ${toggleRow('smoothScroll', FF.Icons.trending || FF.Icons.zap, 'Smooth Inertia Scrolling', 'Fluid 60fps Lenis inertia across views without breaking drag.', getFeat('smoothScroll'))}
+            ${navRow('animations', FF.Icons.settings, '24 Animation Channels', 'Fine-tune view fades, gauges, checkmarks & specular rim.')}
           </div>
-        </div>
-        <div>
-          <div class="form-label" style="margin:0 0 0.35rem 0.25rem;">5. Quick Guide</div>
+        </section>
+
+        <!-- Tier 4: Spatial Audio & Haptic Studio -->
+        <section class="nx-set-tier">
+          ${tierHeader(4, 'Spatial Audio & Haptic Studio', '3D touch panning, ambient loops & vibration strength')}
           <div class="glass-card settings-group-card">
-            ${row('guide', FF.Icons.book, 'Dashboard Field Manual', 'Every screen, control & Try-It jump')}
+            ${navRow('notifications', FF.Icons.bell, 'Master Sound & Alerts', `${s.soundProfile === 'silent' ? 'Silent' : 'Short Tactile Ticks'} • ${s.notifLeadMinutes ?? 10}m lead`)}
+            ${toggleRow('spatialAudio', FF.Icons.zap, '3D Positional Audio', 'Pans UI clicks in binaural stereo matching touch X position.', getFeat('spatialAudio'))}
+            ${toggleRow('focusSoundscapes', FF.Icons.study || FF.Icons.book, 'Focus Soundscapes', `Ambient world loop: ${E()?.getSoundscapeLabel?.(concept) || 'Calm Sanctuary'}.`, getFeat('focusSoundscapes'))}
+            <div class="nx-set-inline-row">
+              <span class="tiny-note" style="font-weight:700;">Haptic Strength</span>
+              <div class="chip-group" style="gap:0.3rem;">
+                ${HAPTIC_TIERS.map((h) => `<button type="button" class="chip-btn ${hapticTier === h.id ? 'active' : ''}" data-haptic-tier="${h.id}">${esc(h.label)}</button>`).join('')}
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
+
+        <!-- Tier 5: On-Device Intelligence (100% Offline) -->
+        <section class="nx-set-tier">
+          ${tierHeader(5, 'On-Device Intelligence', '100% offline semantic search & garment analysis')}
+          <div class="glass-card settings-group-card">
+            ${toggleRow('semanticSearch', FF.Icons.search || FF.Icons.sparkle, 'Smart Semantic Search', 'Matches tasks, workouts & outfits by meaning offline.', getFeat('semanticSearch'))}
+            ${toggleRow('autoGarmentTag', FF.Icons.styleStudio || FF.Icons.palette, 'Auto Garment Tagger', 'Detects dominant color, warmth & fabric on image upload.', getFeat('autoGarmentTag'))}
+          </div>
+        </section>
+
+        <!-- Tier 6: Precision Telemetry & Field Guide -->
+        <section class="nx-set-tier">
+          ${tierHeader(6, 'Precision Telemetry & Field Guide', 'Spaced repetition, conflict guards, overload math & vault')}
+          <div class="glass-card settings-group-card">
+            ${toggleRow('studyTelemetry', FF.Icons.studyTracker || FF.Icons.analytics, 'Study & Spaced Repetition', 'Ebbinghaus memory decay & PYQ velocity tracking.', getFeat('studyTelemetry'))}
+            ${toggleRow('scheduleGuard', FF.Icons.timetable, 'Schedule Collision Guard', 'Overlap alerts & automatic 5–10m decompression buffers.', getFeat('scheduleGuard'))}
+            ${toggleRow('fitnessOverload', FF.Icons.fitness, 'Fitness & Overload Math', 'Estimated 1RM (Epley) & 48h muscle recovery radar.', getFeat('fitnessOverload'))}
+            ${toggleRow('habitRules', FF.Icons.habits, 'Habit Discipline Rules', 'Never Miss Twice escalation & Streak Freeze economy.', getFeat('habitRules'))}
+            ${navRow('permissions', FF.Icons.shield, 'Android Permissions & Shield', isNative ? 'Accessibility, Overlay, Usage & Steps' : 'Native APK permission hooks')}
+            ${navRow('backup', FF.Icons.database, 'Full Backup & Vault (.nexora)', '1-tap ZIP export & restore of state, media & PDFs.')}
+            ${navRow('guide', FF.Icons.book, 'Interactive Field Guide', 'Visual gestures & Driver.js spotlight walkthrough.')}
+          </div>
+        </section>
       </div>`;
 
-    root.querySelectorAll('[data-open-sub]').forEach((b) => { b.onclick = () => { FF.Utils.haptic?.(6); openSubPage(b.dataset.openSub); }; });
+    root.querySelector('#set-quick-wizard')?.addEventListener('click', () => FF.SetupWizard?.open?.());
+    root.querySelectorAll('[data-open-sub]').forEach((b) => {
+      b.onclick = () => { FF.Utils.haptic?.(6); openSubPage(b.dataset.openSub); };
+    });
+    root.querySelectorAll('[data-feat-tog]').forEach((inp) => {
+      inp.onchange = () => {
+        const key = inp.dataset.featTog;
+        E()?.setFeature?.(key, inp.checked);
+        FF.Utils.haptic?.(6);
+        if (key === 'focusSoundscapes') {
+          FF.Utils.showToast(inp.checked ? `${E()?.getSoundscapeLabel?.(concept) || 'Soundscape'} on` : 'Soundscape off');
+        }
+      };
+    });
+    root.querySelectorAll('[data-quick-motion]').forEach((btn) => {
+      btn.onclick = () => {
+        const mode = btn.dataset.quickMotion;
+        FF.Storage.updateState((x) => { x.settings.motionSpeed = mode; });
+        document.documentElement.setAttribute('data-motion', mode);
+        FF.Motion?.syncLenis?.();
+        T()?.mountEffects?.();
+        renderMainMenu(root, FF.Storage.getState());
+      };
+    });
+    root.querySelectorAll('[data-haptic-tier]').forEach((btn) => {
+      btn.onclick = () => {
+        const tier = btn.dataset.hapticTier;
+        E()?.setFeature?.('hapticTier', tier);
+        if (tier !== 'off') FF.Utils.haptic?.(10);
+        renderMainMenu(root, FF.Storage.getState());
+      };
+    });
   }
 
   function renderGuideSection() {
-    const filtered = FIELD_MANUAL.filter((item) => {
-      const tabOk = activeGuideTab === 'all' || item.id === activeGuideTab;
-      const q = guideQuery.trim().toLowerCase();
-      return tabOk && (!q || item.title.toLowerCase().includes(q) || item.summary.toLowerCase().includes(q) || item.controls.toLowerCase().includes(q));
-    });
-    return `
-      <div class="stack-md">
-        <div class="glass-card card-pad stack-sm">
-          <div class="flex-between"><span class="badge-pill">FIELD MANUAL</span><span class="tiny-note">${FIELD_MANUAL.length} Dashboards</span></div>
-          <input id="guide-search-inp" class="input-field" value="${esc(guideQuery)}" placeholder="Search features, study tracker, widgets...">
-          <div class="segmented-pill-row" style="margin:0;">
-            <button type="button" class="segmented-pill-item ${activeGuideTab === 'all' ? 'active' : ''}" data-g-tab="all">All</button>
-            ${FIELD_MANUAL.map((m) => `<button type="button" class="segmented-pill-item ${activeGuideTab === m.id ? 'active' : ''}" data-g-tab="${m.id}">${esc(m.tag)}</button>`).join('')}
-          </div>
-        </div>
-        ${filtered.map((item) => `<article class="glass-card card-pad stack-sm">${T()?.renderCardProps?.(undefined, `guide_${item.id}`) || ''}<div class="flex-between"><div><span class="badge-pill">${esc(item.tag)}</span><h3 style="margin:0.25rem 0 0;font-family:var(--font-display);font-size:1.35rem;">${esc(item.title)}</h3></div><button type="button" class="btn btn-primary btn-sm" data-guide-jump="${esc(item.id)}">Try It →</button></div><p class="muted-text">${esc(item.summary)}</p><div class="glass-subcard tiny-note">${esc(item.controls)}</div></article>`).join('')}
-      </div>`;
+    if (FF.Guide?.renderSection) return FF.Guide.renderSection(activeGuideTab, guideQuery);
+    return '<div class="glass-card card-pad tiny-note">Guide module unavailable.</div>';
   }
 
   function renderSubPage(root, st) {
@@ -230,6 +322,10 @@
       const brightPct = Math.round((s.videoOpacity ?? 0.90) * 100);
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
+          <label class="switch-row">
+            <div><strong style="font-size:0.84rem;">Background Video Auto-Play</strong><div class="tiny-note">Plays looping world MP4 behind frosted glass cards.</div></div>
+            <span class="switch"><input type="checkbox" id="vb-autoplay-tog" ${getFeat('videoAutoplay') ? 'checked' : ''}><span class="switch-slider"></span></span>
+          </label>
           <div class="stack-sm">
             <div class="flex-between">
               <strong>Video Clarity</strong>
@@ -251,7 +347,15 @@
         </div>`;
     } else if (activeSubPage === 'palettes') {
       const list = activeThemeCategory === 'all' ? UI_THEMES : UI_THEMES.filter((t) => t.category === activeThemeCategory);
-      bodyHtml = `<div class="glass-card card-pad stack-md"><div class="chip-group">${['all', 'dark', 'light', 'minimal', 'trendy'].map((c) => `<button type="button" class="chip-btn ${activeThemeCategory === c ? 'active' : ''}" data-cat-flt="${c}">${c.toUpperCase()}</button>`).join('')}</div><div class="palette-grid">${list.map((pal) => `<button type="button" class="palette-swatch-card ${curPalette === pal.id ? 'active' : ''}" data-palette-key="${pal.id}"><div class="palette-multi-strip"><span class="palette-strip-color" style="background:${pal.cream};"></span><span class="palette-strip-color" style="background:${pal.primary};"></span><span class="palette-strip-color" style="background:${pal.secondary};"></span><span class="palette-strip-color" style="background:${pal.tertiary};"></span></div><strong style="font-size:0.84rem;margin-top:0.2rem;">${esc(pal.name)}</strong><div class="tiny-note">${esc(pal.desc)}</div></button>`).join('')}</div></div>`;
+      bodyHtml = `
+        <div class="glass-card card-pad stack-md">
+          <label class="switch-row">
+            <div><strong style="font-size:0.84rem;">OKLCH True Color Gradients</strong><div class="tiny-note">Uses Culori perceptual color interpolation across dials &amp; tracks.</div></div>
+            <span class="switch"><input type="checkbox" id="pal-oklch-tog" ${getFeat('oklchEngine') ? 'checked' : ''}><span class="switch-slider"></span></span>
+          </label>
+          <div class="chip-group">${['all', 'dark', 'light', 'minimal', 'trendy'].map((c) => `<button type="button" class="chip-btn ${activeThemeCategory === c ? 'active' : ''}" data-cat-flt="${c}">${c.toUpperCase()}</button>`).join('')}</div>
+          <div class="palette-grid">${list.map((pal) => `<button type="button" class="palette-swatch-card ${curPalette === pal.id ? 'active' : ''}" data-palette-key="${pal.id}"><div class="palette-multi-strip"><span class="palette-strip-color" style="background:${pal.cream};"></span><span class="palette-strip-color" style="background:${pal.primary};"></span><span class="palette-strip-color" style="background:${pal.secondary};"></span><span class="palette-strip-color" style="background:${pal.tertiary};"></span></div><strong style="font-size:0.84rem;margin-top:0.2rem;">${esc(pal.name)}</strong><div class="tiny-note">${esc(pal.desc)}</div></button>`).join('')}</div>
+        </div>`;
     } else if (activeSubPage === 'layouts') {
       bodyHtml = `<div class="glass-card card-pad stack-md"><div class="grid-2">${HOME_COMPOSITIONS.map((hc) => `<button type="button" class="palette-swatch-card ${(s.homeComposition || 'bento-deck') === hc.id ? 'active' : ''}" data-hc-pick="${hc.id}"><strong>${esc(hc.name)}</strong><span class="tiny-note">${esc(hc.desc)}</span></button>`).join('')}</div><div class="chip-group">${SHELL_LAYOUTS.map((ly) => `<button type="button" class="chip-btn ${(s.layoutPreset || 'nebula-bento') === ly.id ? 'active' : ''}" data-ly-pick="${ly.id}">${esc(ly.name)}</button>`).join('')}</div></div>`;
     } else if (activeSubPage === 'glass') {
@@ -263,7 +367,7 @@
       const alpha = Number.isFinite(Number(s.widgetGlassAlpha)) ? Number(s.widgetGlassAlpha) : 12;
       bodyHtml = `<div class="glass-card card-pad stack-md"><label class="switch-row"><div><strong>Themed Widgets</strong><div class="tiny-note">On: theme art • Off: crystal glass</div></div><span class="switch"><input type="checkbox" id="wg-theme-tog" ${s.themeWidgets !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><div class="chip-group">${[0, 12, 28, 45].map((pct) => `<button type="button" class="chip-btn ${alpha === pct ? 'active' : ''}" data-wg-alpha="${pct}">${pct}%</button>`).join('')}</div><button type="button" class="btn btn-primary btn-sm" id="wg-push-btn">Refresh Widgets</button></div>`;
     } else if (activeSubPage === 'notifications') {
-      bodyHtml = `<div class="glass-card card-pad stack-sm"><label class="switch-row"><strong>Master Alerts</strong><span class="switch"><input type="checkbox" id="set-notif-master" ${s.notificationsMaster !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><label class="switch-row"><strong>Haptics</strong><span class="switch"><input type="checkbox" id="set-haptics" ${s.hapticsEnabled !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><div class="form-group"><label class="form-label" for="set-sound">Sound Profile</label><select id="set-sound" class="input-field"><option value="chimes" ${(s.soundProfile || 'chimes') === 'chimes' ? 'selected' : ''}>Short Tactile Ticks</option><option value="silent" ${s.soundProfile === 'silent' ? 'selected' : ''}>Silent</option></select></div><div class="form-group"><label class="form-label" for="set-lead">Reminder Lead (Mins)</label><input id="set-lead" type="number" min="0" max="60" class="input-field" value="${s.notifLeadMinutes ?? 10}"></div><button type="button" class="btn btn-primary btn-sm" id="set-notif-save">Save</button></div>`;
+      bodyHtml = `<div class="glass-card card-pad stack-sm"><label class="switch-row"><div><strong>Master Alerts</strong><div class="tiny-note">Task reminders and study break pings.</div></div><span class="switch"><input type="checkbox" id="set-notif-master" ${s.notificationsMaster !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><label class="switch-row"><div><strong>Haptics</strong><div class="tiny-note">Vibration feedback on taps &amp; completions.</div></div><span class="switch"><input type="checkbox" id="set-haptics" ${s.hapticsEnabled !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label><div class="form-group"><label class="form-label" for="set-sound">Sound Profile</label><select id="set-sound" class="input-field"><option value="chimes" ${(s.soundProfile || 'chimes') === 'chimes' ? 'selected' : ''}>Short Tactile Ticks</option><option value="silent" ${s.soundProfile === 'silent' ? 'selected' : ''}>Silent</option></select></div><div class="form-group"><label class="form-label" for="set-lead">Reminder Lead (Mins)</label><input id="set-lead" type="number" min="0" max="60" class="input-field" value="${s.notifLeadMinutes ?? 10}"></div><button type="button" class="btn btn-primary btn-sm" id="set-notif-save">Save</button></div>`;
     } else if (activeSubPage === 'permissions') {
       bodyHtml = `<div class="glass-card card-pad stack-sm"><div class="glass-subcard flex-between"><strong>Accessibility</strong><button type="button" class="btn btn-primary btn-sm" id="p-grant-acc">Open</button></div><div class="glass-subcard flex-between"><strong>Overlay</strong><button type="button" class="btn btn-ghost btn-sm" id="p-grant-ov">Open</button></div><div class="glass-subcard flex-between"><strong>Usage Stats</strong><button type="button" class="btn btn-ghost btn-sm" id="p-grant-usg">Open</button></div><div class="glass-subcard flex-between"><strong>Steps</strong><button type="button" class="btn btn-sage btn-sm" id="p-grant-stp">Allow</button></div></div>`;
     } else if (activeSubPage === 'backup') {
@@ -272,10 +376,10 @@
     } else if (activeSubPage === 'guide') {
       bodyHtml = renderGuideSection();
     } else {
-      bodyHtml = `<div class="glass-card card-pad stack-sm"><div class="form-row"><div class="form-group"><label class="form-label" for="set-name">Name</label><input id="set-name" class="input-field" value="${esc(st.profile.name || '')}" placeholder="Name"></div><div class="form-group"><label class="form-label" for="set-alias">App Alias</label><input id="set-alias" class="input-field" value="${esc(st.profile.appAlias || 'NEXORA')}" placeholder="Alias"></div></div><div class="form-group"><label class="form-label" for="set-focus">Primary Focus</label><input id="set-focus" class="input-field" value="${esc(st.profile.primaryFocus || '')}" placeholder="e.g. JEE + Glow-up"></div><div class="form-group"><label class="form-label" for="set-persona">Header Display</label><select id="set-persona" class="input-field"><option value="greeting" ${(st.profile.headerPersona || 'greeting') === 'greeting' ? 'selected' : ''}>Greeting</option><option value="mantra" ${st.profile.headerPersona === 'mantra' ? 'selected' : ''}>Mantra</option></select></div><div class="form-group"><label class="form-label" for="set-mantra">Header Mantra</label><input id="set-mantra" class="input-field" value="${esc(st.profile.headerMantra || '')}" placeholder="Mantra"></div><div class="form-group"><label class="form-label" for="set-gemkey">Gemini API Key (Optional)</label><input id="set-gemkey" type="password" class="input-field" value="${esc(st.styleStudio?.geminiApiKey || '')}" placeholder="Optional Gemini API key"></div><button type="button" class="btn btn-primary" id="set-save-profile">Save</button></div>`;
+      bodyHtml = `<div class="glass-card card-pad stack-sm"><div class="form-row"><div class="form-group"><label class="form-label" for="set-name">Name</label><input id="set-name" class="input-field" value="${esc(st.profile.name || '')}" placeholder="Name"></div><div class="form-group"><label class="form-label" for="set-alias">App Wordmark</label><input id="set-alias" class="input-field" value="${esc(st.profile.appAlias || 'NEXORA')}" placeholder="Wordmark"></div></div><div class="form-group"><label class="form-label" for="set-focus">Primary Goal</label><input id="set-focus" class="input-field" value="${esc(st.profile.primaryFocus || '')}" placeholder="e.g. JEE + Glow-up"></div><div class="form-group"><label class="form-label" for="set-persona">Header Display</label><select id="set-persona" class="input-field"><option value="greeting" ${(st.profile.headerPersona || 'greeting') === 'greeting' ? 'selected' : ''}>Greeting</option><option value="mantra" ${st.profile.headerPersona === 'mantra' ? 'selected' : ''}>Mantra</option></select></div><div class="form-group"><label class="form-label" for="set-mantra">Header Mantra</label><input id="set-mantra" class="input-field" value="${esc(st.profile.headerMantra || '')}" placeholder="Mantra"></div><div class="form-group"><label class="form-label" for="set-gemkey">Gemini API Key (Optional)</label><input id="set-gemkey" type="password" class="input-field" value="${esc(st.styleStudio?.geminiApiKey || '')}" placeholder="Optional Gemini API key"></div><button type="button" class="btn btn-primary" id="set-save-profile">Save</button></div>`;
     }
 
-    const titles = { profile: 'Profile', nav_dock: 'Navigation Dock', worlds: '20 Worlds', palettes: 'Palettes', layouts: 'Layouts', glass: 'Glass & Fonts', animations: 'Motion', widgets: 'Widgets', notifications: 'Alerts', permissions: 'Permissions', backup: 'Backup', guide: 'Quick Guide' };
+    const titles = { profile: 'Profile & Goal', nav_dock: 'Navigation Dock', worlds: '20 Worlds', palettes: 'Palettes & Optics', layouts: 'Layouts', glass: 'Glass & Fonts', animations: 'Motion Channels', widgets: 'Android Widgets', notifications: 'Sound & Alerts', permissions: 'Permissions', backup: 'Vault Backup', guide: 'Field Guide' };
     root.innerHTML = `<div class="section-header"><div class="flex-center" style="gap:0.6rem;"><button type="button" class="icon-btn" id="set-back-btn">${FF.Icons.chevronLeft}</button><h2 class="section-title" style="font-size:1.35rem;">${esc(titles[activeSubPage] || 'Settings')}</h2></div></div>${bodyHtml}`;
 
     FF.Utils?.hydrateGlassPickers?.(root);
@@ -296,8 +400,12 @@
       };
     });
     root.querySelector('#guide-search-inp')?.addEventListener('input', (e) => { guideQuery = e.target.value; renderSubPage(root, FF.Storage.getState()); });
+    root.querySelector('#guide-open-wizard')?.addEventListener('click', () => FF.SetupWizard?.open?.());
+    root.querySelector('#guide-start-tour')?.addEventListener('click', () => FF.Guide?.startTour?.());
     root.querySelectorAll('[data-g-tab]').forEach((b) => { b.onclick = () => { activeGuideTab = b.dataset.gTab; renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelectorAll('[data-guide-jump]').forEach((b) => { b.onclick = () => { closeSubPage(); FF.Navigation.goTo(b.dataset.guideJump); }; });
+    root.querySelector('#vb-autoplay-tog')?.addEventListener('change', (e) => E()?.setFeature?.('videoAutoplay', e.target.checked));
+    root.querySelector('#pal-oklch-tog')?.addEventListener('change', (e) => E()?.setFeature?.('oklchEngine', e.target.checked));
     root.querySelector('#vb-slider')?.addEventListener('input', (e) => { const pct = Number(e.target.value); const dec = (pct / 100).toFixed(2); document.documentElement.style.setProperty('--video-opacity', dec); root.querySelector('#vb-readout').textContent = `${pct}%`; FF.Storage.updateState((x) => { x.settings.videoOpacity = Number(dec); }, true); });
     root.querySelectorAll('[data-concept-pick]').forEach((b) => { b.onclick = () => { const id = b.dataset.conceptPick; FF.Storage.updateState((x) => { x.settings.conceptTheme = id; }); T()?.applyTheme?.(id); T()?.playThemeSfx?.('check'); renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelectorAll('[data-cat-flt]').forEach((b) => { b.onclick = () => { activeThemeCategory = b.dataset.catFlt; renderSubPage(root, FF.Storage.getState()); }; });
@@ -309,7 +417,7 @@
     root.querySelectorAll('[data-font-key]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.fontPreset = b.dataset.fontKey; }); applyFontPreset(); renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelector('#set-wp-inp')?.addEventListener('change', (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { await FF.Media.saveWallpaper(r.result); FF.Storage.updateState((x) => { x.settings.hasCustomWallpaper = true; }); FF.App?.applyAllAppearance?.(); }; r.readAsDataURL(f); });
     root.querySelector('#set-wp-clear')?.addEventListener('click', async () => { await FF.Media.deleteWallpaper(); FF.Storage.updateState((x) => { x.settings.hasCustomWallpaper = false; }); FF.App?.applyAllAppearance?.(); });
-    root.querySelectorAll('[data-motion-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.motionSpeed = b.dataset.motionPick; }); document.documentElement.setAttribute('data-motion', b.dataset.motionPick); T()?.mountEffects?.(); renderSubPage(root, FF.Storage.getState()); }; });
+    root.querySelectorAll('[data-motion-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.motionSpeed = b.dataset.motionPick; }); document.documentElement.setAttribute('data-motion', b.dataset.motionPick); FF.Motion?.syncLenis?.(); T()?.mountEffects?.(); renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelectorAll('[data-anim-key]').forEach((chk) => { chk.onchange = () => { FF.Storage.updateState((x) => { x.settings.animations[chk.dataset.animKey] = chk.checked; }); T()?.mountEffects?.(); }; });
     root.querySelector('#wg-theme-tog')?.addEventListener('change', (e) => { FF.Storage.updateState((x) => { x.settings.themeWidgets = e.target.checked; }); FF.App?.syncNativeWidgets?.(); });
     root.querySelectorAll('[data-wg-alpha]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.widgetGlassAlpha = Number(b.dataset.wgAlpha); }); FF.App?.syncNativeWidgets?.(); renderSubPage(root, FF.Storage.getState()); }; });

@@ -63,9 +63,76 @@
       </div>`;
   }
 
+  function computeCompositeReadiness(today) {
+    const st = FF.Storage.getState();
+    const tgtSleep = Math.max(4, Number(st.sleep?.targetHours || 8));
+    const sleepHrs = Number(st.sleep?.logs?.[today]?.hours || 0);
+    const sleepScore = sleepHrs > 0 ? Math.min(100, (sleepHrs / tgtSleep) * 100) : 65;
+
+    const tgtStudy = Math.max(60, Number(st.study?.dailyTargetMinutes || 360));
+    const yest = FF.Utils.addDays(today, -1);
+    const strainMins = (st.study?.sessions || [])
+      .filter((s) => s.date === today || s.date === yest)
+      .reduce((a, b) => a + Number(b.durationMinutes || 0), 0);
+    const studyRatio = strainMins / (tgtStudy * 2);
+    const studyScore = studyRatio > 1.15 ? 45 : studyRatio > 0.85 ? 72 : 90;
+
+    const fitLog = st.fitness?.logs?.[today] || st.fitness?.logs?.[yest];
+    const fitVol = Number(fitLog?.volume || 0);
+    const fitScore = fitVol > 8000 ? 48 : fitVol > 3500 ? 74 : 92;
+
+    const score = Math.round(sleepScore * 0.45 + studyScore * 0.30 + fitScore * 0.25);
+    const status = score >= 80
+      ? { badge: 'PEAK PR DAY', color: '#4ADE80', note: 'Primed for heavy sets & deep blocks.' }
+      : score >= 62
+        ? { badge: 'STEADY BUILD', color: 'var(--accent-primary)', note: 'Hold baseline pace and clean form.' }
+        : { badge: 'ACTIVE RECOVERY', color: '#F59E0B', note: 'Favor light mobility, revision & sleep.' };
+    return { score, sleepHrs, strainHrs: (strainMins / 60).toFixed(1), fitVol, ...status };
+  }
+
+  function renderPeakFocusHeatmap() {
+    const sessions = FF.Storage.getState().study?.sessions || [];
+    const buckets = { Morning: 0, Afternoon: 0, Night: 0 };
+    sessions.forEach((s) => {
+      const mins = Number(s.durationMinutes || 0);
+      const hr = s.completedAt ? new Date(Number(s.completedAt)).getHours() : 10;
+      if (hr >= 5 && hr < 12) buckets.Morning += mins;
+      else if (hr >= 12 && hr < 18) buckets.Afternoon += mins;
+      else buckets.Night += mins;
+    });
+    const maxVal = Math.max(1, buckets.Morning, buckets.Afternoon, buckets.Night);
+    const bestKey = Object.entries(buckets).sort((a, b) => b[1] - a[1])[0][0];
+    const windows = [
+      { key: 'Morning', span: '5 AM – 12 PM' },
+      { key: 'Afternoon', span: '12 PM – 6 PM' },
+      { key: 'Night', span: '6 PM – 5 AM' }
+    ];
+    return `
+      <div class="glass-card card-pad stack-sm" style="margin-bottom:0.95rem;">
+        <div class="flex-between">
+          <span class="badge-pill">PEAK FOCUS HOURS</span>
+          <span class="tiny-note">${sessions.length ? `Best: ${bestKey}` : 'Log sessions to map'}</span>
+        </div>
+        <div class="nx-peak-grid">
+          ${windows.map((w) => {
+            const m = buckets[w.key];
+            const isBest = sessions.length > 0 && w.key === bestKey;
+            const pct = Math.round((m / maxVal) * 100);
+            return `
+              <div class="nx-peak-cell ${isBest ? 'best' : ''}">
+                <strong style="font-size:0.8rem;">${w.key}</strong>
+                <span class="tiny-note" style="font-size:0.62rem;">${w.span}</span>
+                <strong class="tabular-nums" style="color:var(--accent-primary);font-family:var(--font-mono);">${(m / 60).toFixed(1)}h</strong>
+                <div class="nx-health-bar"><div class="nx-health-fill" style="width:${pct}%;background:var(--accent-primary);"></div></div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }
+
   function renderSleepCard(today) {
     const st = FF.Storage.getState();
-    const ready = FF.App?.computeReadiness ? FF.App.computeReadiness(today) : { label: 'Steady', note: '', pct: 60, color: 'var(--accent-primary)' };
+    const ready = computeCompositeReadiness(today);
     const logs = st.sleep?.logs || {};
     const tgt = Number(st.sleep?.targetHours || 8);
 
@@ -87,12 +154,12 @@
       <div class="glass-card card-pad stack-sm" style="margin-bottom:0.95rem;">
         <div class="flex-between">
           <div>
-            <span class="badge-pill">SLEEP &amp; READINESS</span>
-            <h3 style="margin:0.28rem 0 0;font-size:1.15rem;color:${ready.color};">${esc(ready.label)}</h3>
+            <span class="badge-pill" style="color:${ready.color};border-color:${ready.color};">READINESS • ${ready.badge}</span>
+            <h3 style="margin:0.28rem 0 0;font-size:1.35rem;color:${ready.color};">${ready.score}<span style="font-size:0.85rem;color:var(--taupe);"> / 100</span></h3>
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="an-sleep-btn">Log Sleep</button>
         </div>
-        <div class="tiny-note">${esc(ready.note)}</div>
+        <div class="tiny-note">${esc(ready.note)} • Sleep ${ready.sleepHrs ? `${ready.sleepHrs}h` : '—'} • 48h Study ${ready.strainHrs}h • Vol ${ready.fitVol.toLocaleString()}kg</div>
         <div style="display:flex;gap:0.4rem;padding-top:0.45rem;">${bars}</div>
       </div>`;
   }
@@ -246,6 +313,7 @@
       ${renderScoreBreakdown(today)}
       ${renderRankAndBossCard()}
       ${renderSleepCard(today)}
+      ${renderPeakFocusHeatmap()}
       ${renderStudyMomentum(today)}
       <div id="analytics-budgets-slot"></div>`;
 

@@ -335,6 +335,23 @@
         animations: { ...DEFAULT_ANIMATIONS },
         hapticsEnabled: true,
         notificationsMaster: true,
+        features: {
+          videoAutoplay: true,
+          oklchEngine: true,
+          cinemaLaunch: true,
+          physicsEngine: true,
+          confettiFx: true,
+          smoothScroll: true,
+          spatialAudio: true,
+          focusSoundscapes: false,
+          hapticTier: 'medium',
+          semanticSearch: true,
+          autoGarmentTag: true,
+          studyTelemetry: true,
+          scheduleGuard: true,
+          fitnessOverload: true,
+          habitRules: true
+        },
         appLockEnabled: false,
         appLockHash: '',
         userManuallyEnabledLock: false

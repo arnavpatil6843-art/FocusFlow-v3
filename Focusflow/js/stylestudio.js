@@ -38,6 +38,11 @@
 
   let activeTab = 'chat';
   let activeCategory = 'All';
+  let deadWeightOnly = false;
+  let capsuleDays = 5;
+  let capsuleOccasion = 'Coaching';
+  let propTopFit = 'Relaxed';
+  let propBotFit = 'Wide';
   let chatMessages = [
     { role: 'ai', text: 'Ask for a garment recommendation (e.g., "I want to buy a shirt"). Links appear only if you ask.', cards: [], showLinks: false }
   ];
@@ -48,6 +53,20 @@
   function hexToRgb(hex) {
     const c = isValidHex(hex) ? hex.slice(1) : '808080';
     return { r: parseInt(c.slice(0, 2), 16), g: parseInt(c.slice(2, 4), 16), b: parseInt(c.slice(4, 6), 16) };
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0; const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
   }
 
   function colorNameFromRgb(r, g, b) {
@@ -87,6 +106,75 @@
     if (contrast > 95) return Math.min(98, Math.round(86 + contrast / 22));
     if (Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b) < 65) return 90;
     return Math.max(72, Math.min(94, Math.round(78 + (contrast / 140) * 16)));
+  }
+
+  /* -------------------- Seasonal Undertone Match Score (0-100%) -------------------- */
+  function computeUndertoneMatch(hex, prof) {
+    const { r, g, b } = hexToRgb(hex);
+    const { h, s, l } = rgbToHsl(r, g, b);
+    const ut = (prof?.undertone || 'Warm').toLowerCase();
+    const dp = (prof?.depth || 'Wheatish').toLowerCase();
+    let score = 80;
+    if (s <= 14) {
+      // Universal neutrals adapt cleanly across seasons
+      score = (ut === 'neutral' || dp === 'deep') ? 94 : 90;
+    } else if (ut === 'warm') {
+      const isWarmHue = (h <= 62 || h >= 330);
+      score = isWarmHue ? 95 : (h >= 75 && h <= 165 ? 88 : 74);
+    } else if (ut === 'cool') {
+      const isCoolHue = (h >= 180 && h <= 300);
+      score = isCoolHue ? 95 : (h >= 150 && h < 180 ? 87 : 72);
+    } else if (ut === 'olive') {
+      const isOliveFriend = (h >= 20 && h <= 165) || (h >= 325);
+      score = isOliveFriend ? 94 : 78;
+    } else {
+      score = 91;
+    }
+    if (dp === 'fair' && l > 82 && s > 20) score -= 5;
+    if (dp === 'deep' && l < 18 && s > 25) score -= 3;
+    return Math.max(60, Math.min(99, Math.round(score)));
+  }
+
+  /* -------------------- 60-30-10 Color Balance Analyzer -------------------- */
+  function computeColorBalance(items) {
+    const tops = items.filter((i) => ['Shirts', 'Hoodies'].includes(i.category));
+    const bots = items.filter((i) => ['Pants', 'Jeans', 'Cargos'].includes(i.category));
+    const accs = items.filter((i) => ['Footwear', 'Accessories'].includes(i.category));
+
+    const domHex = (bots[0] || tops[0])?.colorHex || '#2B2D33';
+    const secHex = (tops[0] || bots[1] || bots[0])?.colorHex || '#E6E0D4';
+    const accHex = (accs[0] || tops[1] || bots[1])?.colorHex || '#C8B48E';
+
+    const domPct = bots.length ? 60 : (items.length ? 70 : 60);
+    const secPct = tops.length ? 30 : (items.length ? 20 : 30);
+    const accPct = Math.max(0, 100 - domPct - secPct);
+
+    const a = hexToRgb(domHex); const b = hexToRgb(secHex);
+    const contrast = Math.abs((0.299 * a.r + 0.587 * a.g + 0.114 * a.b) - (0.299 * b.r + 0.587 * b.g + 0.114 * b.b));
+    const balanced = Boolean(tops.length && bots.length && contrast >= 38 && contrast <= 185);
+    const label = balanced ? 'Balanced 60-30-10 ✓' : (contrast > 185 ? 'High Contrast Warning' : (items.length < 2 ? 'Add Top + Bottom' : 'Balanced 60-30-10 ✓'));
+    return { domHex, secHex, accHex, domPct, secPct, accPct, label, ok: !label.includes('Warning') };
+  }
+
+  /* -------------------- Rule of Thirds Proportion Guide -------------------- */
+  function computeProportion(topFit, botFit) {
+    if (topFit === 'Cropped' && (botFit === 'Wide' || botFit === 'Relaxed' || botFit === 'Baggy')) {
+      return { ratio: '1:2 Golden Ratio', topH: 34, botH: 66, note: 'Cropped Top + Wide Bottom elongates legs.' };
+    }
+    if ((topFit === 'Oversized' || topFit === 'Boxy') && (botFit === 'Slim' || botFit === 'Tapered')) {
+      return { ratio: '2:1 Proportion', topH: 64, botH: 36, note: 'Oversized Top + Slim Bottom creates sharp taper.' };
+    }
+    if (topFit === 'Oversized' && (botFit === 'Wide' || botFit === 'Baggy')) {
+      return { ratio: '1:1 Street Drape', topH: 50, botH: 50, note: 'Relaxed full drape — add structured footwear.' };
+    }
+    return { ratio: '1:1.6 Classic Thirds', topH: 40, botH: 60, note: 'Tucked/neat top anchors timeless vertical balance.' };
+  }
+
+  function isDeadWeight(item) {
+    const ref = Number(item.lastWornAt || item.addedAt || 0);
+    if (!ref) return false;
+    const daysAgo = (Date.now() - ref) / 86400000;
+    return (!item.wears || item.wears === 0) ? daysAgo >= 30 : daysAgo >= 30;
   }
 
   async function runOfflineBgRemoval(dataUrl, statusEl) {
@@ -210,13 +298,34 @@
       title: 'Add Piece to Lookbook',
       bodyHtml: `<form id="ss-add-form" class="stack-sm"><div class="glass-subcard stack-sm" style="text-align:center;"><img id="ss-prev" class="ss-checker-canvas ${frontPhoto ? '' : 'hidden'}" src="${frontPhoto}" alt=""><label class="btn btn-ghost btn-sm" style="cursor:pointer;" for="ss-f-photo">Front Photo<input id="ss-f-photo" type="file" accept="image/*" class="hidden"></label><button type="button" class="btn btn-sage btn-sm" id="ss-cutout">1-Tap AI Cutout (Offline)</button><div id="ss-cut-st" class="tiny-note"></div></div><input id="ss-name" class="input-field" value="${esc(opts.prefillName || '')}" placeholder="Piece Name *" required><div class="form-row"><div class="form-group"><label class="form-label" for="ss-cat">Category</label><select id="ss-cat" class="input-field">${CATEGORIES.map((c) => `<option value="${c}" ${c === (opts.prefillCategory || 'Shirts') ? 'selected' : ''}>${c}</option>`).join('')}</select></div><div class="form-group"><label class="form-label" for="ss-fit">Fit</label><select id="ss-fit" class="input-field">${FITS.map((f) => `<option value="${f}">${f}</option>`).join('')}</select></div></div><div class="form-row"><div class="form-group"><label class="form-label" for="ss-price">Cost (₹)</label><input id="ss-price" type="number" min="0" class="input-field" value="999"></div><div class="form-group"><label class="form-label" for="ss-tone">Tone</label><input id="ss-tone" type="color" class="input-field" value="${colorHex}" style="padding:0.2rem;height:38px;"></div></div><label class="switch-row"><div><strong>Coaching T-Shirt Priority</strong><div class="tiny-note">Prioritized for Coaching outfits</div></div><span class="switch"><input type="checkbox" id="ss-coach"><span class="switch-slider"></span></span></label><button type="submit" class="btn btn-primary">Save Piece</button></form>`,
       onOpen: (body) => {
+        let detectedFabric = ''; let detectedWarmth = '';
         const prev = body.querySelector('#ss-prev'); const stEl = body.querySelector('#ss-cut-st'); const toneInp = body.querySelector('#ss-tone');
-        body.querySelector('#ss-f-photo').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { frontPhoto = r.result; prev.src = frontPhoto; prev.classList.remove('hidden'); const img = new Image(); img.onload = () => { const a = analyzeCroppedRegion(img, { left: 10, top: 10, width: 80, height: 80 }); colorHex = a.hex; colorName = a.colorName; toneInp.value = colorHex; }; img.src = frontPhoto; }; r.readAsDataURL(f); };
+        body.querySelector('#ss-f-photo').onchange = (e) => {
+          const f = e.target.files?.[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            frontPhoto = r.result; prev.src = frontPhoto; prev.classList.remove('hidden');
+            const img = new Image();
+            img.onload = () => {
+              const a = analyzeCroppedRegion(img, { left: 10, top: 10, width: 80, height: 80 });
+              colorHex = a.hex; colorName = a.colorName; toneInp.value = colorHex;
+            };
+            img.src = frontPhoto;
+            if (FF.Engines?.isEnabled?.('autoGarmentTag') && FF.Engines?.analyzeGarmentImage) {
+              FF.Engines.analyzeGarmentImage(frontPhoto).then((tag) => {
+                if (!tag) return;
+                detectedFabric = tag.fabric; detectedWarmth = tag.warmth;
+                if (stEl) stEl.textContent = `Auto-tagged: ${tag.fabric} • ${tag.warmth} tone (${tag.hex})`;
+              });
+            }
+          };
+          r.readAsDataURL(f);
+        };
         body.querySelector('#ss-cutout').onclick = async () => { if (!frontPhoto) { stEl.textContent = 'Select a photo first.'; return; } const out = await runOfflineBgRemoval(frontPhoto, stEl); if (out) { frontPhoto = out; prev.src = out; stEl.textContent = 'Cutout ready.'; } };
         body.querySelector('#ss-add-form').onsubmit = async (e) => {
           e.preventDefault(); const id = U().uid('cloth'); let imgKey = '';
           if (frontPhoto) { imgKey = `ss_${id}_f`; await M().saveImage(imgKey, frontPhoto); }
-          S().updateState((s) => { s.styleStudio.items.unshift({ id, name: body.querySelector('#ss-name').value.trim() || 'Garment', category: body.querySelector('#ss-cat').value, fit: body.querySelector('#ss-fit').value, price: Math.max(0, Number(body.querySelector('#ss-price').value) || 0), colorHex: toneInp.value || colorHex, colorName, coachingPriority: body.querySelector('#ss-coach').checked, imgKey, wears: 0, inLaundry: false, addedAt: Date.now() }); });
+          S().updateState((s) => { s.styleStudio.items.unshift({ id, name: body.querySelector('#ss-name').value.trim() || 'Garment', category: body.querySelector('#ss-cat').value, fit: body.querySelector('#ss-fit').value, price: Math.max(0, Number(body.querySelector('#ss-price').value) || 0), colorHex: toneInp.value || colorHex, colorName, fabric: detectedFabric || undefined, warmth: detectedWarmth || undefined, coachingPriority: body.querySelector('#ss-coach').checked, imgKey, wears: 0, inLaundry: false, addedAt: Date.now() }); });
           S().addXP(25); U().closeModal(); render();
         };
       }
@@ -299,45 +408,110 @@
     }
 
     if (activeTab === 'canvas') {
-      const filtered = activeCategory === 'All' ? items : items.filter((i) => i.category === activeCategory);
+      let filtered = activeCategory === 'All' ? items : items.filter((i) => i.category === activeCategory);
+      if (deadWeightOnly) filtered = filtered.filter(isDeadWeight);
+      const deadCount = items.filter(isDeadWeight).length;
+      const balance = computeColorBalance(items.filter((i) => !i.inLaundry));
+      const prop = computeProportion(propTopFit, propBotFit);
       const collagePieces = items.slice(0, 3);
       const photos = {};
       for (const p of collagePieces) { if (p.imgKey) photos[p.id] = await M().getImage(p.imgKey); }
 
       body.innerHTML = `
         <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
-          <div class="flex-between"><span class="badge-pill">COLLAGE BOARD</span><span class="tiny-note">Drag pieces</span></div>
+          <div class="flex-between" style="flex-wrap:wrap;gap:0.4rem;">
+            <span class="badge-pill">60-30-10 BALANCE</span>
+            <span class="badge-pill ${balance.ok ? 'badge-sage' : ''}">${esc(balance.label)}</span>
+          </div>
+          <div class="ss-ratio-bar">
+            <div class="ss-ratio-seg" style="width:${balance.domPct}%;background:${balance.domHex};" title="Dominant ${balance.domPct}%"></div>
+            <div class="ss-ratio-seg" style="width:${balance.secPct}%;background:${balance.secHex};" title="Secondary ${balance.secPct}%"></div>
+            <div class="ss-ratio-seg" style="width:${balance.accPct}%;background:${balance.accHex};" title="Accent ${balance.accPct}%"></div>
+          </div>
+          <div class="tiny-note tabular-nums">Dominant ${balance.domPct}% • Secondary ${balance.secPct}% • Accent ${balance.accPct}%</div>
+
+          <div class="ss-proportion-guide">
+            <div class="ss-prop-stack">
+              <div class="ss-prop-top" style="height:${prop.topH}%;"></div>
+              <div class="ss-prop-bot" style="height:${prop.botH}%;"></div>
+            </div>
+            <div style="min-width:0;flex:1;">
+              <strong style="font-size:0.84rem;">${esc(prop.ratio)}</strong>
+              <div class="tiny-note">${esc(prop.note)}</div>
+              <div style="display:flex;gap:0.3rem;margin-top:0.35rem;flex-wrap:wrap;">
+                <button type="button" class="chip-btn ${propTopFit === 'Cropped' ? 'active' : ''}" data-ptop="Cropped">Cropped</button>
+                <button type="button" class="chip-btn ${propTopFit === 'Relaxed' ? 'active' : ''}" data-ptop="Relaxed">Regular</button>
+                <button type="button" class="chip-btn ${propTopFit === 'Oversized' ? 'active' : ''}" data-ptop="Oversized">Oversized</button>
+                <button type="button" class="chip-btn ${propBotFit === 'Wide' ? 'active' : ''}" data-pbot="Wide">Wide</button>
+                <button type="button" class="chip-btn ${propBotFit === 'Slim' ? 'active' : ''}" data-pbot="Slim">Slim</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex-between">
+            <span class="tiny-note">${FF.Engines?.isEnabled?.('physicsEngine') ? 'Physics canvas: drag &amp; bounce pieces' : 'Drag pieces on board'}</span>
+            ${FF.Engines?.isEnabled?.('physicsEngine') ? '<span class="badge-pill">Matter.js ON</span>' : ''}
+          </div>
           <div class="ss-collage-board" id="ss-collage-board">
-            ${collagePieces.map((p, idx) => photos[p.id] ? `<img class="ss-collage-piece" src="${photos[p.id]}" alt="" style="left:${18 + idx * 96}px;top:${28 + (idx % 2) * 86}px;">` : '').join('')}
+            ${collagePieces.map((p, idx) => photos[p.id] ? `<img class="ss-collage-piece" data-ss-phys-item="1" src="${photos[p.id]}" alt="" style="left:${18 + idx * 96}px;top:${28 + (idx % 2) * 86}px;">` : '').join('')}
           </div>
         </div>
-        <div class="chip-group" style="margin-bottom:0.65rem;">${['All', ...CATEGORIES].map((c) => `<button type="button" class="chip-btn ${activeCategory === c ? 'active' : ''}" data-ss-cat="${c}">${c}</button>`).join('')}</div>
+
+        <div class="flex-between" style="margin-bottom:0.55rem;flex-wrap:wrap;gap:0.4rem;">
+          <div class="chip-group">${['All', ...CATEGORIES].map((c) => `<button type="button" class="chip-btn ${activeCategory === c ? 'active' : ''}" data-ss-cat="${c}">${c}</button>`).join('')}</div>
+          <button type="button" class="btn ${deadWeightOnly ? 'btn-primary' : 'btn-ghost'} btn-sm" id="ss-dead-toggle">Revive Dead Weight (${deadCount})</button>
+        </div>
+
         <div class="ss-lookbook-grid">
           ${filtered.map((it) => {
-            const cpw = it.price ? Math.round(it.price / Math.max(1, it.wears || 1)) : 0;
-            return `<article class="glass-card" style="padding:0.62rem;">
+            const wears = Number(it.wears || 0);
+            const cpw = it.price ? Math.round(it.price / Math.max(1, wears)) : 0;
+            const matchScore = computeUndertoneMatch(it.colorHex, prof);
+            const stale = isDeadWeight(it);
+            return `<article class="glass-card ${stale ? 'ss-deadweight' : ''}" style="padding:0.62rem;">
               <div class="ss-card-media" data-ss-slot="${esc(it.imgKey || '')}">${unlocked ? FF.Icons.hanger : `<span class="tiny-note" style="padding:0.5rem;text-align:center;">${esc(it.colorName || '')}</span>`}</div>
               <div class="stack-sm" style="margin-top:0.48rem;gap:0.25rem;">
                 <strong style="font-size:0.84rem;">${esc(it.name)}</strong>
-                <div class="tiny-note">${esc(it.fit)} • ${it.wears || 0}w${cpw ? ` • ₹${cpw}/w` : ''}</div>
-                <div style="display:flex;gap:0.3rem;">
-                  <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" data-ss-wear="${esc(it.id)}">+1w</button>
+                <div class="tiny-note tabular-nums">${matchScore}% Match for ${esc(prof.undertone)} ${esc(prof.depth)}${it.fabric ? ` • ${esc(it.fabric)}` : ''}</div>
+                <div class="tiny-note tabular-nums">${it.price ? `₹${it.price} / ${wears}w = <strong>₹${cpw}/wear</strong>` : `${esc(it.fit)} • ${wears}w`}</div>
+                ${stale ? '<span class="badge-pill" style="align-self:flex-start;">0 wears 30d+</span>' : ''}
+                <div style="display:flex;gap:0.3rem;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" style="flex:1;" data-ss-wear="${esc(it.id)}">Wore Today</button>
                   <button type="button" class="btn ${it.inLaundry ? 'btn-danger' : 'btn-sage'} btn-sm" data-ss-laund="${esc(it.id)}">${it.inLaundry ? 'Wash' : 'Clean'}</button>
                   <button type="button" class="btn btn-ghost btn-sm" data-ss-match="${esc(it.id)}">Pair</button>
                 </div>
               </div>
             </article>`;
-          }).join('') || '<div class="glass-card card-pad" style="grid-column:1/-1;text-align:center;"><p class="tiny-note">No pieces in this category.</p></div>'}
+          }).join('') || `<div class="glass-card card-pad" style="grid-column:1/-1;text-align:center;"><p class="tiny-note">${deadWeightOnly ? 'No dead-weight items — wardrobe ROI is strong.' : 'No pieces in this category.'}</p></div>`}
         </div>`;
 
-      body.querySelectorAll('.ss-collage-piece').forEach((el) => {
-        let drag = false, ox = 0, oy = 0;
-        el.onpointerdown = (e) => { drag = true; ox = e.clientX - el.offsetLeft; oy = e.clientY - el.offsetTop; el.setPointerCapture?.(e.pointerId); };
-        el.onpointermove = (e) => { if (!drag) return; el.style.left = `${Math.max(0, e.clientX - ox)}px`; el.style.top = `${Math.max(0, e.clientY - oy)}px`; };
-        el.onpointerup = () => { drag = false; };
-      });
+      const boardEl = body.querySelector('#ss-collage-board');
+      const usePhysics = FF.Engines?.isEnabled?.('physicsEngine') && window.Matter && boardEl?.querySelector('[data-ss-phys-item]');
+      if (usePhysics) {
+        requestAnimationFrame(() => FF.Engines.attachClosetPhysics(boardEl));
+      } else {
+        body.querySelectorAll('.ss-collage-piece').forEach((el) => {
+          let drag = false, ox = 0, oy = 0;
+          el.onpointerdown = (e) => { drag = true; ox = e.clientX - el.offsetLeft; oy = e.clientY - el.offsetTop; el.setPointerCapture?.(e.pointerId); };
+          el.onpointermove = (e) => { if (!drag) return; el.style.left = `${Math.max(0, e.clientX - ox)}px`; el.style.top = `${Math.max(0, e.clientY - oy)}px`; };
+          el.onpointerup = () => { drag = false; };
+        });
+      }
+      body.querySelectorAll('[data-ptop]').forEach((b) => { b.onclick = () => { propTopFit = b.dataset.ptop; render(); }; });
+      body.querySelectorAll('[data-pbot]').forEach((b) => { b.onclick = () => { propBotFit = b.dataset.pbot; render(); }; });
+      body.querySelector('#ss-dead-toggle')?.addEventListener('click', () => { deadWeightOnly = !deadWeightOnly; render(); });
       body.querySelectorAll('[data-ss-cat]').forEach((b) => { b.onclick = () => { activeCategory = b.dataset.ssCat; render(); }; });
-      body.querySelectorAll('[data-ss-wear]').forEach((b) => { b.onclick = () => { S().updateState((x) => { const h = x.styleStudio.items.find((k) => k.id === b.dataset.ssWear); if (h) h.wears = (h.wears || 0) + 1; }); render(); }; });
+      body.querySelectorAll('[data-ss-wear]').forEach((b) => {
+        b.onclick = () => {
+          S().updateState((x) => {
+            const h = x.styleStudio.items.find((k) => k.id === b.dataset.ssWear);
+            if (h) { h.wears = (h.wears || 0) + 1; h.lastWornAt = Date.now(); }
+          });
+          T()?.playThemeSfx?.('check');
+          U().showToast('Wear logged — CPW updated');
+          render();
+        };
+      });
       body.querySelectorAll('[data-ss-laund]').forEach((b) => { b.onclick = () => { S().updateState((x) => { const h = x.styleStudio.items.find((k) => k.id === b.dataset.ssLaund); if (h) h.inLaundry = !h.inLaundry; }); render(); }; });
       body.querySelectorAll('[data-ss-match]').forEach((b) => {
         b.onclick = () => {
@@ -357,24 +531,62 @@
     }
 
     const checks = st.styleStudio?.fitChecks || [];
+    const buildPackList = () => {
+      const clean = items.filter((i) => !i.inLaundry);
+      const scale = capsuleDays / 5;
+      const pickN = (cats, n) => {
+        const pool = clean.filter((i) => cats.includes(i.category));
+        if (capsuleOccasion === 'Coaching') pool.sort((a, b) => (b.coachingPriority ? 1 : 0) - (a.coachingPriority ? 1 : 0));
+        return pool.slice(0, Math.max(1, Math.round(n * scale)));
+      };
+      return {
+        tops: pickN(['Shirts'], 5),
+        bots: pickN(['Pants', 'Jeans', 'Cargos'], 4),
+        layers: pickN(['Hoodies', 'Accessories'], 3),
+        shoes: pickN(['Footwear'], 2),
+        hero: clean.slice(0, 1)
+      };
+    };
+    const pack = buildPackList();
+    const totalWorn = items.reduce((s, i) => s + (i.wears || 0), 0);
+    const totalVal = items.reduce((s, i) => s + Number(i.price || 0), 0);
+    const avgCpw = totalWorn ? Math.round(totalVal / totalWorn) : 0;
+
     body.innerHTML = `
       <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
-        <div class="flex-between"><span class="badge-pill">CAPSULE PLANNER</span><span class="tiny-note">3-Day Pack</span></div>
-        <div class="chip-group">${OCCASIONS.map((o) => `<button type="button" class="chip-btn" data-cap-o="${o}">${o}</button>`).join('')}</div>
-        <div id="ss-cap-out" class="tiny-note">Tap an occasion to build a minimal capsule list.</div>
+        <div class="flex-between">
+          <span class="badge-pill">WARDROBE ROI</span>
+          <span class="badge-pill badge-sage tabular-nums">${items.length} pcs • ${totalWorn} wears</span>
+        </div>
+        <div class="grid-2">
+          <div class="glass-subcard"><div class="tiny-note">Total Value</div><strong>₹${totalVal.toLocaleString()}</strong></div>
+          <div class="glass-subcard"><div class="tiny-note">Avg Cost/Wear</div><strong>${avgCpw ? `₹${avgCpw}/wear` : '—'}</strong></div>
+        </div>
       </div>
+
+      <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
+        <div class="flex-between" style="flex-wrap:wrap;gap:0.4rem;">
+          <span class="badge-pill">5-4-3-2-1 PACKER</span>
+          <div style="display:flex;gap:0.3rem;">
+            ${[3, 5, 7].map((d) => `<button type="button" class="chip-btn ${capsuleDays === d ? 'active' : ''}" data-cap-d="${d}">${d}d</button>`).join('')}
+          </div>
+        </div>
+        <div class="chip-group">${OCCASIONS.map((o) => `<button type="button" class="chip-btn ${capsuleOccasion === o ? 'active' : ''}" data-cap-o="${o}">${o}</button>`).join('')}</div>
+        <div class="glass-subcard stack-sm" style="font-size:0.78rem;">
+          <div><strong>5 Tops:</strong> ${pack.tops.length ? pack.tops.map((x) => esc(x.name)).join(', ') : 'Add shirts'}</div>
+          <div><strong>4 Bottoms:</strong> ${pack.bots.length ? pack.bots.map((x) => esc(x.name)).join(', ') : 'Add pants/jeans/cargos'}</div>
+          <div><strong>3 Layers/Acc:</strong> ${pack.layers.length ? pack.layers.map((x) => esc(x.name)).join(', ') : 'Add hoodies/accessories'}</div>
+          <div><strong>2 Footwear:</strong> ${pack.shoes.length ? pack.shoes.map((x) => esc(x.name)).join(', ') : 'Add footwear'}</div>
+          <div><strong>1 Statement:</strong> ${pack.hero.length ? esc(pack.hero[0].name) : 'Add hero piece'}</div>
+        </div>
+      </div>
+
       <div class="glass-card card-pad stack-sm">
         <div class="badge-pill">FIT CHECK LOG (${checks.length})</div>
         ${checks.slice(0, 6).map((c) => `<div class="glass-subcard flex-between"><strong>${esc(c.label)}</strong><span class="tiny-note">${esc(c.colorName)} • ${esc(c.score)}/10</span></div>`).join('') || '<div class="tiny-note">No fit checks logged yet.</div>'}
       </div>`;
-    body.querySelectorAll('[data-cap-o]').forEach((b) => {
-      b.onclick = () => {
-        const clean = items.filter((i) => !i.inLaundry);
-        const top = clean.find((i) => b.dataset.capO === 'Coaching' ? i.coachingPriority : i.category === 'Shirts') || clean[0];
-        const bot = clean.find((i) => ['Pants', 'Jeans', 'Cargos'].includes(i.category));
-        body.querySelector('#ss-cap-out').innerHTML = top && bot ? `Pack: <strong>${esc(top.name)}</strong> + <strong>${esc(bot.name)}</strong> (${clean.length} clean items ready).` : 'Add clean tops and bottoms to build a capsule.';
-      };
-    });
+    body.querySelectorAll('[data-cap-o]').forEach((b) => { b.onclick = () => { capsuleOccasion = b.dataset.capO; render(); }; });
+    body.querySelectorAll('[data-cap-d]').forEach((b) => { b.onclick = () => { capsuleDays = Number(b.dataset.capD); render(); }; });
   }
 
   FF.StyleStudio = { render, openFitPhotoFocusModal, openAddPieceModal, openStyleProfileModal };

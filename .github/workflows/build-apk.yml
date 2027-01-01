@@ -133,6 +133,30 @@ jobs:
           cp /tmp/nxengines/node_modules/@lottiefiles/dotlottie-web/dist/dotlottie-player.simd.wasm assets/vendor/dotlottie/
 
           rm -rf /tmp/nxengines
+
+      - name: Bundle Offline UI, Audio, Physics, Color & Local AI Engines
+        run: |
+          mkdir -p /tmp/nxengines2 \
+            assets/vendor/driver \
+            assets/vendor/confetti \
+            assets/vendor/culori \
+            assets/vendor/howler \
+            assets/vendor/matter \
+            assets/vendor/transformers
+          npm --prefix /tmp/nxengines2 install --no-save \
+            driver.js canvas-confetti culori howler matter-js @xenova/transformers
+
+          cp /tmp/nxengines2/node_modules/driver.js/dist/driver.js.iife.js assets/vendor/driver/
+          cp /tmp/nxengines2/node_modules/driver.js/dist/driver.css assets/vendor/driver/
+          cp /tmp/nxengines2/node_modules/canvas-confetti/dist/confetti.browser.js assets/vendor/confetti/
+          cp /tmp/nxengines2/node_modules/culori/bundled/culori.min.js assets/vendor/culori/
+          cp /tmp/nxengines2/node_modules/howler/dist/howler.min.js assets/vendor/howler/
+          cp /tmp/nxengines2/node_modules/matter-js/build/matter.min.js assets/vendor/matter/
+          cp /tmp/nxengines2/node_modules/@xenova/transformers/dist/transformers.min.js assets/vendor/transformers/
+          cp /tmp/nxengines2/node_modules/@xenova/transformers/dist/ort-wasm.wasm assets/vendor/transformers/ || true
+          cp /tmp/nxengines2/node_modules/@xenova/transformers/dist/ort-wasm-simd.wasm assets/vendor/transformers/ || true
+
+          rm -rf /tmp/nxengines2
           du -sh assets/vendor assets/vendor/*
 
       - name: Prepare web assets
