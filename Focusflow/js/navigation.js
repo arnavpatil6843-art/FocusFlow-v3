@@ -1,8 +1,9 @@
 /**
- * Focusflow/js/navigation.js — Nexora V10.14 Non-Shuffling 5-Slot Dock
+ * Focusflow/js/navigation.js — Nexora V10.16 Non-Shuffling 5-Slot Dock
  * • Wired to Study Tracker (dedicated hardware icon) in More sheet & sidebar
- * • Zero duplicate picker re-hydration
- * • Smart Typer: "stealth mode" before setup → custom code word + 6-digit PIN after setup
+ * • Smart Typer Stealth Trigger:
+ *   - First time (before configured): typing "stealth mode" opens Stealth setup
+ *   - Once configured: opens ONLY when the set 6-digit PIN is typed into the search bar
  */
 (function () {
   'use strict';
@@ -187,23 +188,23 @@
         inp?.focus();
 
         const triggerIfMatch = (rawVal) => {
-          const val = String(rawVal || '').trim().toLowerCase();
-          if (!val) return false;
+          const val = String(rawVal || '').trim();
+          const low = val.toLowerCase();
+          if (!low) return false;
           const st = FF.Storage.getState();
           const cfg = st?.stealth || {};
           const configured = Boolean(cfg.configured && cfg.pinHash);
-          const word = String(cfg.triggerWord || '').trim().toLowerCase();
 
-          if (!configured && val === 'stealth mode') {
+          if (!configured && low === 'stealth mode') {
             inp.value = '';
             FF.Utils.closeModal();
             FF.App?.openStealthVaultFlow?.(true);
             return true;
           }
-          if (configured && word && val === word) {
+          if (configured && /^\d{6}$/.test(val) && FF.Utils.hashPin(val) === cfg.pinHash) {
             inp.value = '';
             FF.Utils.closeModal();
-            FF.App?.openStealthVaultFlow?.(false);
+            FF.App?.unlockStealthFromSearch?.(val);
             return true;
           }
           return false;
