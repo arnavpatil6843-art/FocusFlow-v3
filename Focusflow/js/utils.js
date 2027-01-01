@@ -97,8 +97,10 @@
   function haptic(ms = 8) {
     try {
       const st = FF.Storage?.getState?.();
-      if (st?.settings?.hapticsEnabled === false || st?.settings?.soundProfile === 'silent') return;
-      navigator.vibrate?.(ms);
+      const tier = st?.settings?.features?.hapticTier || (st?.settings?.hapticsEnabled === false ? 'off' : 'medium');
+      if (tier === 'off' || st?.settings?.hapticsEnabled === false || st?.settings?.soundProfile === 'silent') return;
+      const mult = tier === 'light' ? 0.55 : tier === 'crisp' ? 1.6 : 1.0;
+      navigator.vibrate?.(Math.max(2, Math.round(ms * mult)));
     } catch (_) {}
   }
 

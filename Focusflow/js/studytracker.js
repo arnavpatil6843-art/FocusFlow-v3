@@ -84,6 +84,65 @@
     return Object.keys(recoveryDays || {}).filter((d) => recoveryDays[d] && getWeekKey(d) === wk).length;
   }
 
+  /* -------------------- Ebbinghaus Forgetting Curve Health (R = e^(-t/S)) -------------------- */
+  function computeChapterHealth(ch) {
+    const revCount = ['r1', 'r2', 'r3'].filter((k) => Boolean(ch.stages?.[k])).length;
+    const baseMs = ch.lastRevisedAt || (ch.stages?.r1 || ch.stages?.theory ? ch.createdAt : null);
+    if (!baseMs) return { pct: 100, daysSince: 0, due: false, tracked: false };
+    const daysSince = Math.max(0, (Date.now() - Number(baseMs)) / 86400000);
+    // S chosen so 1 revision after >14 days decays below 50% (e^(-14/18) ≈ 0.46)
+    const S = revCount >= 3 ? 42 : revCount === 2 ? 28 : 18;
+    const R = Math.exp(-daysSince / S);
+    const pct = Math.max(0, Math.min(100, Math.round(R * 100)));
+    return { pct, daysSince: Math.round(daysSince), due: pct < 50, tracked: true };
+  }
+
+  function getRevisionDueChapters(trk) {
+    if (FF.Engines?.isEnabled && !FF.Engines.isEnabled('studyTelemetry')) return [];
+    return (trk?.chapters || [])
+      .map((ch) => ({ ch, health: computeChapterHealth(ch) }))
+      .filter((x) => x.health.tracked && x.health.due)
+      .sort((a, b) => a.health.pct - b.health.pct);
+  }
+
+  function openPyqSessionModal(ch) {
+    if (!ch) return;
+    U().openModal({
+      title: `PYQ Velocity • ${ch.name}`,
+      bodyHtml: `
+        <form id="pyq-v-form" class="stack-sm">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="pv-q">Questions Solved</label><input id="pv-q" type="number" min="1" class="input-field" value="20" required></div>
+            <div class="form-group"><label class="form-label" for="pv-m">Minutes Spent</label><input id="pv-m" type="number" min="5" class="input-field" value="45" required></div>
+          </div>
+          <div class="form-group"><label class="form-label" for="pv-a">Accuracy (%)</label><input id="pv-a" type="number" min="0" max="100" class="input-field" value="80" required></div>
+          <button type="submit" class="btn btn-primary">Log Practice</button>
+        </form>`,
+      onOpen: (body) => {
+        body.querySelector('#pyq-v-form').onsubmit = (e) => {
+          e.preventDefault();
+          const qs = Math.max(1, Number(body.querySelector('#pv-q').value) || 20);
+          const mins = Math.max(5, Number(body.querySelector('#pv-m').value) || 45);
+          const acc = Math.max(0, Math.min(100, Number(body.querySelector('#pv-a').value) || 0));
+          S().updateState((st) => {
+            const h = (st.studyTracker?.chapters || []).find((x) => x.id === ch.id);
+            if (!h) return;
+            h.questionsSolved = Number(h.questionsSolved || 0) + qs;
+            h.timeSpentMins = Number(h.timeSpentMins || 0) + mins;
+            h.accuracySum = Number(h.accuracySum || 0) + acc;
+            h.accuracyCount = Number(h.accuracyCount || 0) + 1;
+            h.lastRevisedAt = Date.now();
+          });
+          S().addXP?.(qs);
+          T()?.playThemeSfx?.('check');
+          U().closeModal();
+          U().showToast(`${Math.round((qs / mins) * 60)} Qs/hr • ${acc}% acc`);
+          render();
+        };
+      }
+    });
+  }
+
   function openQuickLogModal() {
     U().openModal({
       title: 'Log Study Session',
@@ -245,6 +304,14 @@
             <label class="form-label" for="strk-tst-date">Test Date</label>
             <input id="strk-tst-date" type="date" class="input-field" value="${todayStr()}" required>
           </div>
+          <div class="form-group">
+            <span class="form-label">Lost Marks Root-Cause (Optional)</span>
+            <div class="grid-3">
+              <div><label class="tiny-note" for="strk-m-silly">Silly Error</label><input id="strk-m-silly" type="number" min="0" class="input-field" value="0"></div>
+              <div><label class="tiny-note" for="strk-m-concept">Concept Gap</label><input id="strk-m-concept" type="number" min="0" class="input-field" value="0"></div>
+              <div><label class="tiny-note" for="strk-m-time">Time Press.</label><input id="strk-m-time" type="number" min="0" class="input-field" value="0"></div>
+            </div>
+          </div>
           <button type="submit" class="btn btn-primary">Save Score</button>
         </form>`,
       onOpen: (body) => {
@@ -254,11 +321,16 @@
           const score = Number(body.querySelector('#strk-tst-score').value) || 0;
           const maxScore = Math.max(1, Number(body.querySelector('#strk-tst-max').value) || 100);
           const date = body.querySelector('#strk-tst-date').value || todayStr();
+          const mistakes = {
+            silly: Math.max(0, Number(body.querySelector('#strk-m-silly').value) || 0),
+            concept: Math.max(0, Number(body.querySelector('#strk-m-concept').value) || 0),
+            time: Math.max(0, Number(body.querySelector('#strk-m-time').value) || 0)
+          };
           if (!name) return;
           S().updateState((st) => {
             st.studyTracker = st.studyTracker || { chapters: [], backlog: [], tests: [], recoveryDays: {} };
             st.studyTracker.tests.unshift({
-              id: U().uid('tst'), name, score, maxScore, date, createdAt: Date.now()
+              id: U().uid('tst'), name, score, maxScore, date, mistakes, createdAt: Date.now()
             });
           });
           S().addXP?.(30);
@@ -456,14 +528,24 @@
       return;
     }
 
-    // ---------------- TAB 2: CHAPTER-WISE SYLLABUS + PYQ COUNTER ----------------
+    // ---------------- TAB 2: CHAPTER-WISE SYLLABUS + EBBINGHAUS HEALTH + PYQ VELOCITY ----------------
     if (activeTab === 'syllabus') {
       const chList = trk.chapters.filter((c) => c.subject === activeSubject);
       const totalBoxes = chList.length * STAGES.length;
       const doneBoxes = chList.reduce((acc, c) => acc + STAGES.filter((stObj) => c.stages?.[stObj.key]).length, 0);
       const subPct = totalBoxes ? Math.round((doneBoxes / totalBoxes) * 100) : 0;
+      const revDue = getRevisionDueChapters(trk);
 
       content.innerHTML = `
+        ${revDue.length ? `
+          <div class="glass-card card-pad nx-triage-banner stack-sm">
+            <div class="flex-between">
+              <span class="badge-pill" style="color:#FCD34D;border-color:rgba(245,158,11,0.5);">⚠ REVISION DUE (${revDue.length})</span>
+              <span class="tiny-note">Memory &lt; 50%</span>
+            </div>
+            <div class="tiny-note">${revDue.slice(0, 3).map((x) => `<strong>${esc(x.ch.name)}</strong> (${x.health.pct}%)`).join(' • ')}</div>
+          </div>` : ''}
+
         <div class="chip-group">
           ${SUBJECTS.map((s) => `<button type="button" class="chip-btn ${activeSubject === s ? 'active' : ''}" data-sub-pick="${s}">${s}</button>`).join('')}
         </div>
@@ -479,15 +561,23 @@
         ${chList.length ? chList.map((ch) => {
           const chDone = STAGES.filter((stObj) => ch.stages?.[stObj.key]).length;
           const chPct = Math.round((chDone / STAGES.length) * 100);
+          const health = computeChapterHealth(ch);
+          const vel = ch.timeSpentMins ? Math.round((Number(ch.questionsSolved || 0) / ch.timeSpentMins) * 60) : 0;
+          const avgAcc = ch.accuracyCount ? Math.round(ch.accuracySum / ch.accuracyCount) : 0;
+          const hCol = health.pct >= 70 ? '#4ADE80' : health.pct >= 50 ? '#F59E0B' : '#EF4444';
           return `
             <article class="glass-card card-pad stack-sm">
               <div class="flex-between">
                 <div style="min-width:0;flex:1;">
                   <strong style="font-size:0.95rem;">${esc(ch.name)}</strong>
-                  <div class="tiny-note tabular-nums">${chPct}% complete • ${ch.questionsSolved || 0} Qs solved</div>
+                  <div class="tiny-note tabular-nums">${chPct}% • ${ch.questionsSolved || 0} Qs${vel ? ` • ${vel} Qs/hr` : ''}${avgAcc ? ` • ${avgAcc}% acc` : ''}</div>
                 </div>
-                <button type="button" class="icon-btn" style="min-width:28px;height:28px;" data-ch-del="${esc(ch.id)}">×</button>
+                <div style="display:flex;align-items:center;gap:0.35rem;">
+                  ${health.tracked ? `<span class="badge-pill tabular-nums" style="color:${hCol};border-color:${hCol};">${health.pct}% HP${health.due ? ' • DUE' : ''}</span>` : ''}
+                  <button type="button" class="icon-btn" style="min-width:28px;height:28px;" data-ch-del="${esc(ch.id)}">×</button>
+                </div>
               </div>
+              ${health.tracked ? `<div class="nx-health-bar"><div class="nx-health-fill" style="width:${health.pct}%;background:${hCol};"></div></div>` : ''}
               <div class="chip-group">
                 ${STAGES.map((stObj) => {
                   const on = Boolean(ch.stages?.[stObj.key]);
@@ -495,16 +585,23 @@
                 }).join('')}
               </div>
               <div class="flex-between" style="padding-top:0.25rem;flex-wrap:wrap;gap:0.4rem;">
-                <span class="tiny-note">PYQ / Practice Counter</span>
-                <div style="display:flex;gap:0.35rem;">
-                  <button type="button" class="btn btn-ghost btn-sm" data-ch-q="${esc(ch.id)}" data-q-add="10">+10 Qs</button>
-                  <button type="button" class="btn btn-sage btn-sm" data-ch-q="${esc(ch.id)}" data-q-add="25">+25 Qs</button>
+                <span class="tiny-note">${health.tracked ? `Revised ${health.daysSince}d ago` : 'PYQ / Velocity'}</span>
+                <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" data-ch-vel="${esc(ch.id)}">Log PYQ</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-ch-q="${esc(ch.id)}" data-q-add="10">+10</button>
+                  <button type="button" class="btn btn-sage btn-sm" data-ch-q="${esc(ch.id)}" data-q-add="25">+25</button>
                 </div>
               </div>
             </article>`;
         }).join('') : `<div class="glass-card card-pad" style="text-align:center;"><p class="tiny-note">No ${esc(activeSubject)} chapters yet. Tap <strong>+ Chapter</strong> above to add your syllabus.</p></div>`}`;
 
       content.querySelectorAll('[data-sub-pick]').forEach((b) => { b.onclick = () => { activeSubject = b.dataset.subPick; render(); }; });
+      content.querySelectorAll('[data-ch-vel]').forEach((b) => {
+        b.onclick = () => {
+          const ch = trk.chapters.find((x) => x.id === b.dataset.chVel);
+          if (ch) openPyqSessionModal(ch);
+        };
+      });
       content.querySelectorAll('[data-ch-tog]').forEach((b) => {
         b.onclick = () => {
           S().updateState((s2) => {
@@ -512,6 +609,9 @@
             if (!h) return;
             h.stages = h.stages || {};
             h.stages[b.dataset.chStg] = !h.stages[b.dataset.chStg];
+            if (h.stages[b.dataset.chStg] && ['theory', 'r1', 'r2', 'r3'].includes(b.dataset.chStg)) {
+              h.lastRevisedAt = Date.now();
+            }
           });
           T()?.playThemeSfx?.('tap');
           render();
@@ -522,7 +622,7 @@
           const add = Number(b.dataset.qAdd) || 10;
           S().updateState((s2) => {
             const h = s2.studyTracker.chapters.find((x) => x.id === b.dataset.chQ);
-            if (h) h.questionsSolved = Number(h.questionsSolved || 0) + add;
+            if (h) { h.questionsSolved = Number(h.questionsSolved || 0) + add; h.lastRevisedAt = Date.now(); }
           });
           S().addXP?.(add);
           U().showToast(`+${add} questions logged`);
@@ -538,9 +638,23 @@
       return;
     }
 
-    // ---------------- TAB 3: ZERO-BACKLOG QUEUE ----------------
+    // ---------------- TAB 3: ZERO-BACKLOG QUEUE (+ REVISION DUE) ----------------
     if (activeTab === 'backlog') {
+      const revDue = getRevisionDueChapters(trk);
       content.innerHTML = `
+        ${revDue.length ? `
+          <div class="glass-card card-pad nx-triage-banner stack-sm">
+            <div class="flex-between">
+              <span class="badge-pill" style="color:#FCD34D;border-color:rgba(245,158,11,0.5);">REVISION DUE (${revDue.length})</span>
+              <span class="tiny-note">Ebbinghaus &lt; 50%</span>
+            </div>
+            ${revDue.map(({ ch, health }) => `
+              <div class="glass-subcard flex-between">
+                <div><strong>${esc(ch.name)}</strong><div class="tiny-note">${esc(ch.subject)} • ${health.pct}% health (${health.daysSince}d ago)</div></div>
+                <button type="button" class="btn btn-sage btn-sm" data-ch-rev-ok="${esc(ch.id)}">Revised ✓</button>
+              </div>`).join('')}
+          </div>` : ''}
+
         <div class="glass-card card-pad flex-between">
           <div>
             <span class="badge-pill ${trk.backlog.length === 0 ? 'badge-sage' : ''}">${trk.backlog.length === 0 ? 'ZERO BACKLOG' : 'PENDING QUEUE'}</span>
@@ -564,6 +678,18 @@
             </div>
           </div>`).join('') : `<div class="glass-card card-pad" style="text-align:center;"><p class="tiny-note">Clean slate — zero backlogs right now.</p></div>`}`;
 
+      content.querySelectorAll('[data-ch-rev-ok]').forEach((b) => {
+        b.onclick = () => {
+          S().updateState((s2) => {
+            const ch = s2.studyTracker.chapters.find((x) => x.id === b.dataset.chRevOk);
+            if (ch) ch.lastRevisedAt = Date.now();
+          });
+          S().addXP?.(20);
+          T()?.playThemeSfx?.('check');
+          U().showToast('Memory strength restored to 100%');
+          render();
+        };
+      });
       content.querySelector('#bl-add-inline').onclick = openAddBacklogModal;
       content.querySelectorAll('[data-bl-done]').forEach((b) => {
         b.onclick = () => {
@@ -605,19 +731,33 @@
       return;
     }
 
-    // ---------------- TAB 4: TEST SCORES (Manual Name + Date + Score Only) ----------------
+    // ---------------- TAB 4: TEST SCORES + MISTAKE ROOT-CAUSE BREAKDOWN ----------------
     const tests = [...trk.tests].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const totSilly = tests.reduce((s, t) => s + Number(t.mistakes?.silly || 0), 0);
+    const totConcept = tests.reduce((s, t) => s + Number(t.mistakes?.concept || 0), 0);
+    const totTime = tests.reduce((s, t) => s + Number(t.mistakes?.time || 0), 0);
+
     content.innerHTML = `
-      <div class="glass-card card-pad flex-between">
-        <div>
-          <span class="badge-pill">TEST SCORES</span>
-          <div class="tiny-note" style="margin-top:0.25rem;">${tests.length} test${tests.length === 1 ? '' : 's'} logged (date-wise).</div>
+      <div class="glass-card card-pad stack-sm">
+        <div class="flex-between">
+          <div>
+            <span class="badge-pill">TEST SCORES</span>
+            <div class="tiny-note" style="margin-top:0.25rem;">${tests.length} test${tests.length === 1 ? '' : 's'} logged (date-wise).</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="tst-add-inline">+ Log Test</button>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" id="tst-add-inline">+ Log Test</button>
+        ${(totSilly + totConcept + totTime) > 0 ? `
+          <div class="grid-3">
+            <div class="glass-subcard" style="text-align:center;"><div class="tiny-note">Silly Error</div><strong style="color:#FCD34D;">-${totSilly}</strong></div>
+            <div class="glass-subcard" style="text-align:center;"><div class="tiny-note">Concept Gap</div><strong style="color:#FCA5A5;">-${totConcept}</strong></div>
+            <div class="glass-subcard" style="text-align:center;"><div class="tiny-note">Time Press.</div><strong style="color:#93C5FD;">-${totTime}</strong></div>
+          </div>` : ''}
       </div>
 
       ${tests.length ? tests.map((t) => {
         const pct = Math.min(100, Math.round((Number(t.score || 0) / Math.max(1, Number(t.maxScore || 100))) * 100));
+        const mk = t.mistakes || {};
+        const hasMk = (mk.silly || 0) + (mk.concept || 0) + (mk.time || 0) > 0;
         return `
           <div class="glass-card card-pad stack-sm">
             <div class="flex-between">
@@ -631,6 +771,11 @@
               </div>
             </div>
             ${T()?.renderBar?.(pct) || `<div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>`}
+            ${hasMk ? `<div class="chip-group">
+              ${mk.silly ? `<span class="badge-pill">Silly: -${mk.silly}</span>` : ''}
+              ${mk.concept ? `<span class="badge-pill">Concept: -${mk.concept}</span>` : ''}
+              ${mk.time ? `<span class="badge-pill">Time: -${mk.time}</span>` : ''}
+            </div>` : ''}
           </div>`;
       }).join('') : `<div class="glass-card card-pad" style="text-align:center;"><p class="tiny-note">No test scores logged yet. Tap <strong>+ Log Test</strong> to add exams like JEE Mains Maths or Chemistry.</p></div>`}`;
 
@@ -643,5 +788,5 @@
     });
   }
 
-  FF.StudyTracker = { render, openQuickLogModal, openAddChapterModal, openAddBacklogModal, openAddTestModal };
+  FF.StudyTracker = { render, openQuickLogModal, openAddChapterModal, openAddBacklogModal, openAddTestModal, computeChapterHealth, getRevisionDueChapters };
 })();

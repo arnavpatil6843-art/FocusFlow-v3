@@ -383,6 +383,8 @@
     const vid = document.getElementById('ambient-theme-video');
     if (vid) { vid.dataset.themeId = ''; vid.dataset.src = ''; }
     window.FF?.Motion?.syncThemePhysics?.(id);
+    window.FF?.Engines?.applyOklchEngine?.();
+    if (window.FF?.Engines?.isEnabled?.('focusSoundscapes')) window.FF.Engines.startSoundscape(id);
     mountEffects(id);
     window.FF?.App?.applyAllAppearance?.();
   }

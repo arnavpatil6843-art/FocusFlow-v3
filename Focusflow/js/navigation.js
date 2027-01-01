@@ -231,14 +231,35 @@
 
         inp?.addEventListener('input', () => {
           if (triggerIfMatch(inp.value)) return;
-          const q = inp.value.trim().toLowerCase();
-          if (!q) { res.innerHTML = '<p class="tiny-note">Type to jump across Timetable, Habits, Fitness, and Dashboards.</p>'; return; }
-          const st = FF.Storage.getState(); const DASH = getDashboards(); const matches = [];
-          Object.entries(DASH).forEach(([k, v]) => { if (v.label.toLowerCase().includes(q)) matches.push({ title: `Open ${v.label}`, sub: 'Dashboard', go: k }); });
-          (st.timetable?.tasks || []).forEach((t) => { if ((t.title || '').toLowerCase().includes(q)) matches.push({ title: t.title, sub: `Task • ${t.date || 'Today'}`, go: 'timetable' }); });
-          (st.habits?.items || []).forEach((h) => { if ((h.name || '').toLowerCase().includes(q)) matches.push({ title: h.name, sub: `Habit • ${h.group || 'Daily'}`, go: 'habits' }); });
-          (st.fitness?.plans || []).forEach((p) => { if ((p.name || '').toLowerCase().includes(q)) matches.push({ title: p.name, sub: 'Workout Split', go: 'fitness' }); });
-          res.innerHTML = matches.length ? matches.slice(0, 10).map((m) => `<button type="button" class="glass-subcard flex-between" style="cursor:pointer;text-align:left;width:100%;" data-g-go="${m.go}"><div><strong>${FF.Utils.escapeHtml(m.title)}</strong><div class="tiny-note">${FF.Utils.escapeHtml(m.sub)}</div></div><span style="color:var(--taupe);">${FF.Icons.chevronRight}</span></button>`).join('') : '<p class="muted-text">No matching items found.</p>';
+          const q = inp.value.trim();
+          if (!q) {
+            res.innerHTML = '<p class="tiny-note">Type to jump across Timetable, Habits, Fitness, Wardrobe, and Dashboards.</p>';
+            return;
+          }
+          const st = FF.Storage.getState();
+          const DASH = getDashboards();
+          const semanticOn = FF.Engines?.isEnabled?.('semanticSearch') !== false;
+          if (semanticOn) FF.Engines?.tryWarmTransformers?.();
+          const scoreFn = (text) => FF.Engines?.semanticScore ? FF.Engines.semanticScore(q, text) : (String(text).toLowerCase().includes(q.toLowerCase()) ? 1 : 0);
+
+          const pool = [];
+          Object.entries(DASH).forEach(([k, v]) => pool.push({ title: `Open ${v.label}`, sub: 'Dashboard', go: k, text: `${v.label} ${v.short} ${k}` }));
+          (st.timetable?.tasks || []).forEach((t) => pool.push({ title: t.title, sub: `Task • ${t.date || 'Today'}`, go: 'timetable', text: `${t.title || ''} ${t.category || ''} ${t.notes || ''} task schedule timetable` }));
+          (st.habits?.items || []).forEach((h) => pool.push({ title: h.name, sub: `Habit • ${h.group || 'Daily'}`, go: 'habits', text: `${h.name || ''} ${h.group || ''} ${h.mva || ''} habit ritual streak` }));
+          (st.fitness?.plans || []).forEach((p) => pool.push({ title: p.name, sub: `Workout • ${p.focus || 'Split'}`, go: 'fitness', text: `${p.name || ''} ${p.focus || ''} ${(p.exercises || []).map((e) => e.name).join(' ')} gym workout fitness` }));
+          (st.styleStudio?.wardrobe || []).forEach((g) => pool.push({ title: g.name || 'Garment', sub: `Wardrobe • ${g.category || 'Piece'}`, go: 'styleStudio', text: `${g.name || ''} ${g.category || ''} ${g.color || ''} ${g.fabric || ''} outfit style wardrobe` }));
+          (st.studyTracker?.chapters || []).forEach((ch) => pool.push({ title: ch.name, sub: `Chapter • ${ch.subject || 'Study'}`, go: 'studyTracker', text: `${ch.name || ''} ${ch.subject || ''} study chapter syllabus pyq revision` }));
+
+          const matches = pool
+            .map((item) => ({ ...item, score: scoreFn(item.text) }))
+            .filter((item) => item.score >= 0.30)
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 12);
+
+          const modeBadge = semanticOn ? '<span class="badge-pill" style="align-self:flex-start;margin-bottom:0.15rem;">Semantic Match</span>' : '';
+          res.innerHTML = matches.length
+            ? `${modeBadge}${matches.map((m) => `<button type="button" class="glass-subcard flex-between" style="cursor:pointer;text-align:left;width:100%;" data-g-go="${m.go}"><div class="nx-set-text"><strong>${FF.Utils.escapeHtml(m.title)}</strong><div class="tiny-note">${FF.Utils.escapeHtml(m.sub)}</div></div><span style="color:var(--taupe);">${FF.Icons.chevronRight}</span></button>`).join('')}`
+            : '<p class="muted-text">No matching items found.</p>';
           res.querySelectorAll('[data-g-go]').forEach((el) => { el.onclick = () => { FF.Utils.closeModal(); goTo(el.dataset.gGo); }; });
         });
       }

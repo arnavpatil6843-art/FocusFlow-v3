@@ -688,9 +688,10 @@
     const st = window.FF?.Storage?.getState?.();
     const motion = document.documentElement.getAttribute('data-motion') || 'cinema';
     const zenPulseOn = st?.settings?.animations?.zenPulse !== false;
+    const cinemaOn = st?.settings?.features?.cinemaLaunch !== false;
     const stage = document.getElementById('nx-launch-stage');
 
-    if (!stage || !theme || motion === 'zero' || !zenPulseOn) {
+    if (!stage || !theme || motion === 'zero' || !zenPulseOn || !cinemaOn) {
       onDone?.();
       return;
     }

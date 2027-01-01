@@ -58,9 +58,57 @@
     }
     render();
     if (becameDone) {
-      const btn = document.querySelector(`[data-tt-check="${taskId}"]`);
+      const btn = document.querySelector(`[data-tt-chk="${taskId}"]`);
       if (btn) FF.Motion?.animateCheckmark?.(btn);
     }
+  }
+
+  function findOverlaps(dateStr, startTime, endTime, excludeId = null) {
+    if (FF.Engines?.isEnabled && !FF.Engines.isEnabled('scheduleGuard')) return [];
+    const s0 = U().parseTimeToMinutes(startTime);
+    const e0 = U().parseTimeToMinutes(endTime);
+    if (e0 <= s0) return [];
+    return (S().getState().timetable?.tasks || []).filter((t) => {
+      if (t.id === excludeId || (t.date || todayStr()) !== dateStr) return false;
+      const s1 = U().parseTimeToMinutes(t.startTime);
+      const e1 = U().parseTimeToMinutes(t.endTime);
+      return s0 < e1 && e0 > s1;
+    });
+  }
+
+  function minsToHHMM(mins) {
+    const clamped = Math.max(0, Math.min(23 * 60 + 55, Math.round(mins)));
+    return `${String(Math.floor(clamped / 60)).padStart(2, '0')}:${String(clamped % 60).padStart(2, '0')}`;
+  }
+
+  function applyDecompressionBuffers(dateStr, bufferMins = 10) {
+    let shifted = 0;
+    S().updateState((st) => {
+      const list = (st.timetable?.tasks || [])
+        .filter((t) => (t.date || todayStr()) === dateStr)
+        .sort((a, b) => U().parseTimeToMinutes(a.startTime) - U().parseTimeToMinutes(b.startTime));
+      for (let i = 1; i < list.length; i++) {
+        const prevEnd = U().parseTimeToMinutes(list[i - 1].endTime);
+        const curStart = U().parseTimeToMinutes(list[i].startTime);
+        const curEnd = U().parseTimeToMinutes(list[i].endTime);
+        const dur = Math.max(15, curEnd - curStart);
+        if (curStart < prevEnd + bufferMins) {
+          const nextStart = prevEnd + bufferMins;
+          list[i].startTime = minsToHHMM(nextStart);
+          list[i].endTime = minsToHHMM(nextStart + dur);
+          shifted++;
+        }
+      }
+    });
+    U().showToast(shifted ? `Added ${bufferMins}m buffer to ${shifted} block${shifted > 1 ? 's' : ''}` : 'Blocks already have clear buffers');
+    render();
+  }
+
+  function getYesterdayIncomplete() {
+    const yest = U().addDays(todayStr(), -1);
+    return (S().getState().timetable?.tasks || []).filter((t) =>
+      (t.date || '') === yest && !t.completedDates?.[yest] && !t.triageDismissed
+    );
   }
 
   function deleteTask(taskId) {
@@ -131,12 +179,33 @@
             </div>
           </div>
 
+          <div id="tt-conflict-warn" class="nx-conflict-alert hidden"></div>
+
           <div class="flex-between" style="margin-top:0.35rem;">
             ${existing ? '<button type="button" class="btn btn-danger btn-sm" id="tt-f-del">Delete</button>' : '<span></span>'}
             <button type="submit" class="btn btn-primary">${existing ? 'Save Changes' : 'Create Task'}</button>
           </div>
         </form>`,
       onOpen: (body) => {
+        const warnEl = body.querySelector('#tt-conflict-warn');
+        const checkConflict = () => {
+          const stTime = body.querySelector('#tt-f-start').value || '09:00';
+          const enTime = body.querySelector('#tt-f-end').value || '10:00';
+          const dt = body.querySelector('#tt-f-date').value || todayStr();
+          const hits = findOverlaps(dt, stTime, enTime, existing?.id || null);
+          if (hits.length) {
+            warnEl.textContent = `⚠ Overlaps with "${hits[0].title}" (${U().formatTime12h(hits[0].startTime)}–${U().formatTime12h(hits[0].endTime)})`;
+            warnEl.classList.remove('hidden');
+          } else {
+            warnEl.classList.add('hidden');
+          }
+          return hits;
+        };
+        body.querySelector('#tt-f-start')?.addEventListener('change', checkConflict);
+        body.querySelector('#tt-f-end')?.addEventListener('change', checkConflict);
+        body.querySelector('#tt-f-date')?.addEventListener('change', checkConflict);
+        checkConflict();
+
         body.querySelector('#tt-f-del')?.addEventListener('click', () => {
           U().closeModal();
           deleteTask(existing.id);
@@ -155,6 +224,8 @@
             type: body.querySelector('#tt-f-type').value || 'fixed',
             date: body.querySelector('#tt-f-date').value || todayStr()
           };
+          const overlaps = checkConflict();
+          if (overlaps.length) U().showToast(`Saved with overlap: ${overlaps[0].title}`);
 
           S().updateState((st) => {
             st.timetable = st.timetable || { tasks: [] };
@@ -188,6 +259,7 @@
     const tasks = getTasksForDate(selectedDate);
     const doneCount = tasks.filter((t) => Boolean(t.completedDates?.[selectedDate])).length;
     const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+    const triageList = getYesterdayIncomplete();
 
     root.innerHTML = `
       <div class="section-header">
@@ -195,8 +267,28 @@
           <h2 class="section-title">Timetable</h2>
           <div class="section-theme-stripe"></div>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" id="tt-add-btn">+ Task</button>
+        <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-ghost btn-sm" id="tt-buf-btn">+10m Buf</button>
+          <button type="button" class="btn btn-primary btn-sm" id="tt-add-btn">+ Task</button>
+        </div>
       </div>
+
+      ${triageList.length ? `
+        <div class="glass-card card-pad nx-triage-banner stack-sm" style="margin-bottom:0.85rem;">
+          <div class="flex-between">
+            <span class="badge-pill" style="color:#FCD34D;border-color:rgba(245,158,11,0.5);">MIDNIGHT TRIAGE (${triageList.length})</span>
+            <span class="tiny-note">Incomplete yesterday</span>
+          </div>
+          ${triageList.slice(0, 3).map((yt) => `
+            <div class="glass-subcard stack-sm">
+              <strong style="font-size:0.84rem;">${esc(yt.title)}</strong>
+              <div style="display:flex;gap:0.32rem;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" data-tr-today="${esc(yt.id)}">Reschedule Today</button>
+                <button type="button" class="btn btn-sage btn-sm" data-tr-bl="${esc(yt.id)}">Backlog</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-tr-dis="${esc(yt.id)}">Dismiss</button>
+              </div>
+            </div>`).join('')}
+        </div>` : ''}
 
       <div class="glass-card card-pad stack-sm" style="margin-bottom:0.85rem;">
         <div class="flex-between">
@@ -241,9 +333,41 @@
       </div>`;
 
     root.querySelector('#tt-add-btn').onclick = () => openTaskModal(null, selectedDate);
+    root.querySelector('#tt-buf-btn').onclick = () => applyDecompressionBuffers(selectedDate, 10);
     root.querySelector('#tt-empty-add')?.addEventListener('click', () => openTaskModal(null, selectedDate));
     root.querySelector('#tt-prev-day').onclick = () => { selectedDate = U().addDays(selectedDate, -1); render(); };
     root.querySelector('#tt-next-day').onclick = () => { selectedDate = U().addDays(selectedDate, 1); render(); };
+
+    root.querySelectorAll('[data-tr-today]').forEach((b) => {
+      b.onclick = () => {
+        S().updateState((st) => {
+          const hit = (st.timetable?.tasks || []).find((x) => x.id === b.dataset.trToday);
+          if (hit) hit.date = todayStr();
+        });
+        U().showToast('Moved to Today'); render();
+      };
+    });
+    root.querySelectorAll('[data-tr-bl]').forEach((b) => {
+      b.onclick = () => {
+        S().updateState((st) => {
+          const hit = (st.timetable?.tasks || []).find((x) => x.id === b.dataset.trBl);
+          if (!hit) return;
+          st.studyTracker = st.studyTracker || { chapters: [], backlog: [], tests: [], recoveryDays: {} };
+          st.studyTracker.backlog.unshift({ id: U().uid('bl'), title: hit.title, subject: hit.category || 'Study', dueDate: todayStr(), createdAt: Date.now() });
+          st.timetable.tasks = st.timetable.tasks.filter((x) => x.id !== hit.id);
+        });
+        U().showToast('Moved to Backlog'); render();
+      };
+    });
+    root.querySelectorAll('[data-tr-dis]').forEach((b) => {
+      b.onclick = () => {
+        S().updateState((st) => {
+          const hit = (st.timetable?.tasks || []).find((x) => x.id === b.dataset.trDis);
+          if (hit) hit.triageDismissed = true;
+        });
+        render();
+      };
+    });
 
     const hiddenDate = root.querySelector('#tt-hidden-date');
     hiddenDate.onchange = () => { if (hiddenDate.value) { selectedDate = hiddenDate.value; render(); } };

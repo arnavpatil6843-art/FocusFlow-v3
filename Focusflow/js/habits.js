@@ -36,8 +36,27 @@
     };
   }
 
+  function computePerfectAdherenceDays(items, today) {
+    if (!items.length) return 0;
+    let count = 0;
+    for (let i = 0; i < 60; i++) {
+      const ds = FF.Utils.addDays(today, -i);
+      const allDone = items.every((h) => Boolean(h.completedDates?.[ds]));
+      if (allDone) count++;
+      else if (i > 0) break;
+    }
+    return count;
+  }
+
+  function isMissedYesterday(habit, today) {
+    if (FF.Engines?.isEnabled && !FF.Engines.isEnabled('habitRules')) return false;
+    const yest = FF.Utils.addDays(today, -1);
+    return !habit.completedDates?.[yest] && !habit.completedDates?.[today];
+  }
+
   function toggleHabit(habitId, dateStr) {
     let becameDone = false;
+    let earnedFreeze = false;
     FF.Storage.updateState((s) => {
       s.habits = s.habits || { items: [] };
       const h = s.habits.items.find((x) => x.id === habitId);
@@ -48,13 +67,20 @@
       } else {
         h.completedDates[dateStr] = true;
         becameDone = true;
+        const perfectDays = computePerfectAdherenceDays(s.habits.items, dateStr);
+        if (perfectDays >= 7 && perfectDays % 7 === 0 && s.habits.lastFreezeEarnedDate !== dateStr) {
+          s.habits.freezeTokens = Number(s.habits.freezeTokens || 0) + 1;
+          s.habits.lastFreezeEarnedDate = dateStr;
+          earnedFreeze = true;
+        }
       }
     });
     if (becameDone) {
       FF.Storage.addXP(15);
       T()?.playThemeSfx?.('check');
+      if (earnedFreeze) FF.Utils.showToast('🛡️ +1 Streak Freeze earned (7d 100%)');
       requestAnimationFrame(() => {
-        const el = document.querySelector(`[data-hab-toggle="${habitId}"]`);
+        const el = document.querySelector(`[data-hab-check="${habitId}"]`);
         if (el) FF.Motion?.animateCheckmark?.(el);
       });
     }
@@ -83,7 +109,11 @@
         <div class="stack-sm">
           <div class="form-group">
             <label class="form-label" for="hab-name">Habit Name *</label>
-            <input id="hab-name" class="input-field" value="${esc(habitToEdit?.name || '')}" placeholder="e.g., Hydrate 500ml on waking" required autocomplete="off">
+            <input id="hab-name" class="input-field" value="${esc(habitToEdit?.name || '')}" placeholder="e.g., Read 30 mins" required autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hab-mva">Low-Energy MVA (Optional)</label>
+            <input id="hab-mva" class="input-field" value="${esc(habitToEdit?.mva || '')}" placeholder="e.g., Read 1 page (keeps streak alive)">
           </div>
           <div class="form-group">
             <label class="form-label" for="hab-anchor">Trigger Chain Anchor Cue</label>
@@ -128,6 +158,7 @@
               const h = s.habits.items.find((x) => x.id === habitToEdit.id);
               if (h) {
                 h.name = name;
+                h.mva = body.querySelector('#hab-mva').value.trim();
                 h.anchor = body.querySelector('#hab-anchor').value.trim();
                 h.group = body.querySelector('#hab-group').value;
                 h.priority = body.querySelector('#hab-priority').value;
@@ -137,6 +168,7 @@
               s.habits.items.push({
                 id: FF.Utils.uid('hab'),
                 name,
+                mva: body.querySelector('#hab-mva').value.trim(),
                 anchor: body.querySelector('#hab-anchor').value.trim(),
                 group: body.querySelector('#hab-group').value,
                 priority: body.querySelector('#hab-priority').value,
@@ -173,6 +205,8 @@
     const prog = getTodayHabitProgress();
     const items = st.habits?.items || [];
     const freezeTokens = Number(st.habits?.freezeTokens || 0);
+    const mvaMode = Boolean(st.habits?.mvaMode);
+    const perfectDays = computePerfectAdherenceDays(items, today);
     const meta = T()?.getMeta?.() || {};
     const groups = ['Morning', 'Focus & Study', 'Health', 'Evening'];
 
@@ -195,14 +229,14 @@
 
       <div class="glass-card card-pad stack-sm" style="margin-bottom:1rem;">
         ${T()?.renderCardProps?.(undefined, 'habits_overview') || ''}
-        <div class="flex-between">
+        <div class="flex-between" style="flex-wrap:wrap;gap:0.45rem;">
           <div>
-            <span class="badge-pill badge-sage">Daily Rituals • 🛡️ ${freezeTokens} Freeze</span>
+            <span class="badge-pill badge-sage">🛡️ ${freezeTokens} Freeze • ${perfectDays % 7}/7d to +1</span>
             <div class="tabular-nums" style="font-size:1.7rem;font-weight:700;font-family:var(--font-display);margin-top:0.25rem;">
               ${prog.done} of ${prog.total} Completed
             </div>
           </div>
-          <span class="badge-pill tabular-nums" style="font-size:0.9rem;padding:0.35rem 0.78rem;">${prog.pct}%</span>
+          <button type="button" class="btn ${mvaMode ? 'btn-primary' : 'btn-ghost'} btn-sm" id="hab-mva-toggle">${mvaMode ? 'MVA Mode ON' : 'Low-Energy MVA'}</button>
         </div>
         ${T()?.renderBar?.(prog.pct) || ''}
       </div>
@@ -221,17 +255,19 @@
               ${list.map((h) => {
                 const isDone = Boolean(h.completedDates?.[today]);
                 const streak = calculateStreak(h, today);
+                const nmt = isMissedYesterday(h, today);
+                const label = (mvaMode && h.mva) ? `MVA: ${h.mva}` : h.name;
                 return `
-                  <div class="glass-card card-pad stack-sm ${isDone ? 'habit-completed' : ''}">
+                  <div class="glass-card card-pad stack-sm ${isDone ? 'habit-completed' : ''} ${nmt ? 'nx-hab-nmt' : ''}">
                     <div class="flex-between">
                       <div class="flex-center" style="gap:0.75rem;flex:1;min-width:0;">
                         <button type="button" class="tt-check-circle ${isDone ? 'checked' : ''}" data-hab-check="${esc(h.id)}" aria-label="Toggle habit">
                           ${isDone ? FF.Icons.check : ''}
                         </button>
                         <div class="habit-info-col">
-                          <div class="habit-title-text">${esc(h.name)}</div>
+                          <div class="habit-title-text">${esc(label)}</div>
                           <div class="habit-time-sub">
-                            ${h.anchor ? `Cue: ${esc(h.anchor)} • ` : ''}${esc(h.reminderTime ? FF.Utils.formatTime12h(h.reminderTime) : '')}
+                            ${nmt ? '<span style="color:#FCA5A5;font-weight:800;">NEVER MISS TWICE</span> • ' : ''}${h.anchor ? `Cue: ${esc(h.anchor)} • ` : ''}${esc(h.reminderTime ? FF.Utils.formatTime12h(h.reminderTime) : '')}
                           </div>
                         </div>
                       </div>
@@ -251,6 +287,11 @@
       </div>`;
 
     root.querySelector('#hab-add-btn').onclick = () => openHabitModal();
+    root.querySelector('#hab-mva-toggle')?.addEventListener('click', () => {
+      FF.Storage.updateState((s) => { s.habits.mvaMode = !s.habits.mvaMode; });
+      FF.Utils.showToast(!mvaMode ? 'Low-Energy MVA Mode ON' : 'Full Habit Targets ON');
+      render();
+    });
 
     root.querySelectorAll('[data-hab-check]').forEach((btn) => {
       btn.onclick = (e) => {

@@ -757,10 +757,29 @@
     tog.onclick = () => { if (S().getState().study.timer.status === 'running') FF.Study?.pauseTimer?.(); else FF.Study?.startTimer?.(); tog.textContent = S().getState().study.timer.status === 'running' ? 'Pause' : 'Start'; };
     document.getElementById('zen-finish-btn').onclick = () => { exitZen(); FF.Study?.resetTimer?.(); U().showToast('Session finished'); };
     document.getElementById('zen-exit-btn').onclick = exitZen;
+    const scBtn = document.getElementById('zen-soundscape-btn');
+    if (scBtn) {
+      const paintSc = () => {
+        const on = FF.Engines?.isEnabled?.('focusSoundscapes');
+        const lbl = FF.Engines?.getSoundscapeLabel?.(th.id) || 'Ambient';
+        scBtn.textContent = on ? `♪ ${lbl}` : 'Audio Off';
+        scBtn.classList.toggle('btn-sage', Boolean(on));
+        scBtn.classList.toggle('btn-ghost', !on);
+      };
+      paintSc();
+      scBtn.onclick = () => {
+        const nowOn = FF.Engines?.toggleSoundscape?.();
+        paintSc();
+        U().showToast(nowOn ? `${FF.Engines?.getSoundscapeLabel?.(th.id) || 'Soundscape'} on` : 'Soundscape paused');
+      };
+      if (FF.Engines?.isEnabled?.('focusSoundscapes')) FF.Engines?.startSoundscape?.(th.id);
+    }
     zen.classList.remove('hidden'); renderLiveFocusPill();
   }
 
-  function exitZen() { document.getElementById('zen-curtain')?.classList.add('hidden'); }
+  function exitZen() {
+    document.getElementById('zen-curtain')?.classList.add('hidden');
+  }
 
   /* -------------------- 6-Digit PIN & Stealth/Panic Engine -------------------- */
   function updatePinDots() {
@@ -1022,6 +1041,8 @@
 
       if (st.settings?.appLockEnabled && st.settings?.userManuallyEnabledLock && st.settings?.appLockHash) {
         openPinOverlay({ mode: 'applock', badge: 'LOCK', title: 'App Locked', sub: 'Enter 6-digit PIN' });
+      } else {
+        FF.SetupWizard?.maybeAutoLaunch?.();
       }
       bootComplete = true;
     } catch (err) { S()?.logError?.('bootApp', err); showBootError(err); }

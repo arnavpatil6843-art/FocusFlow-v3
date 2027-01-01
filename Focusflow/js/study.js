@@ -90,6 +90,13 @@
         s.study.timer.remainingSeconds = Math.max(1, Number(s.study.breakDurationMinutes || 5)) * 60;
       });
       S().addXP(mins * 2);
+      try {
+        const bp = FF.App?.getBossProgress?.();
+        const stNow = S().getState();
+        const todayMins = (stNow.study?.sessions || []).filter((x) => x.date === todayStr()).reduce((a, x) => a + Number(x.durationMinutes || 0), 0);
+        if (bp?.defeated) FF.Engines?.celebrate?.('boss');
+        else if (todayMins >= (stNow.study?.dailyTargetMinutes || 360)) FF.Engines?.celebrate?.('target');
+      } catch (_) {}
       T()?.playThemeSfx?.('check');
       U().haptic?.(20);
       U().showToast(`Session logged (+${mins}m)`);
