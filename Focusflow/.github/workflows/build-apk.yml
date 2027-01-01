@@ -154,8 +154,7 @@ jobs:
           cp /tmp/nxengines/node_modules/@xenova/transformers/dist/ort-wasm.wasm assets/vendor/transformers/
           cp /tmp/nxengines/node_modules/@xenova/transformers/dist/ort-wasm-simd.wasm assets/vendor/transformers/
 
-          cp /tmp/nxengines/node_modules/@ffmpeg/ffmpeg/dist/umd/ffmpeg.js assets/vendor/ffmpeg/
-          cp /tmp/nxengines/node_modules/@ffmpeg/ffmpeg/dist/umd/43.ffmpeg.js assets/vendor/ffmpeg/
+          cp /tmp/nxengines/node_modules/@ffmpeg/ffmpeg/dist/umd/*.js assets/vendor/ffmpeg/
           cp /tmp/nxengines/node_modules/@ffmpeg/util/dist/umd/index.js assets/vendor/ffmpeg/ffmpeg-util.js
           cp /tmp/nxengines/node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js assets/vendor/ffmpeg/
           cp /tmp/nxengines/node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.wasm assets/vendor/ffmpeg/
