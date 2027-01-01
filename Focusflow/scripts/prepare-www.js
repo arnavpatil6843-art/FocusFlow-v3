@@ -19,6 +19,109 @@ function copyRecursive(src, dest) {
   }
 }
 
+function walkFiles(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+function buildThemeManifest() {
+  const THEME_MATCHERS = [
+    { id: 'none', keys: ['palette-pure', 'palette_pure', 'palettepure', 'none', 'default'] },
+    { id: 'f1-pitwall', keys: ['f1-pitwall', 'f1_pitwall', 'f1pitwall', 'apex-pit-wall', 'apexpitwall', 'pitwall', 'f1'] },
+    { id: 'porsche-gt', keys: ['porsche-gt', 'porsche_gt', 'porschegt', 'porsche'] },
+    { id: 'f22-stealth', keys: ['f22-stealth', 'f22_stealth', 'f22stealth', 'f-22', 'f22', 'raptor'] },
+    { id: 'mission-control', keys: ['mission-control', 'mission_control', 'missioncontrol', 'orbital', 'mission'] },
+    { id: 'spider-man', keys: ['spider-man', 'spider_man', 'spiderman', 'spider'] },
+    { id: 'crimson-alloy', keys: ['crimson-alloy', 'crimson_alloy', 'crimsonalloy', 'stark-alloy', 'starkalloy', 'stark', 'mark85', 'ironman'] },
+    { id: 'crimson-tactical', keys: ['crimson-tactical', 'crimson_tactical', 'crimsontactical', 'deadpool', 'tactical'] },
+    { id: 'noir-kevlar', keys: ['noir-kevlar', 'noir_kevlar', 'noirkevlar', 'waynetech', 'batman', 'kevlar', 'noir'] },
+    { id: 'velvet-coin', keys: ['velvet-coin', 'velvet_coin', 'velvetcoin', 'continental', 'johnwick', 'velvet', 'coin'] },
+    { id: 'liquid-obsidian', keys: ['liquid-obsidian', 'liquid_obsidian', 'liquidobsidian', 'symbiote', 'venom', 'liquid'] },
+    { id: 'swiss-horology', keys: ['swiss-horology', 'swiss_horology', 'swisshorology', 'horology', 'swiss', 'tourbillon'] },
+    { id: 'rangefinder-brass', keys: ['rangefinder-brass', 'rangefinder_brass', 'rangefinderbrass', 'rangefinder', 'leica', 'brass'] },
+    { id: 'nixie-lab', keys: ['nixie-lab', 'nixie_lab', 'nixielab', 'nixie'] },
+    { id: 'titanium-studio', keys: ['titanium-studio', 'titanium_studio', 'titaniumstudio', 'titanium', 'dieter'] },
+    { id: 'event-horizon', keys: ['event-horizon', 'event_horizon', 'eventhorizon', 'gargantua', 'interstellar', 'horizon'] },
+    { id: 'damascus-forge', keys: ['damascus-forge', 'damascus_forge', 'damascusforge', 'damascus', 'beskar', 'forge'] },
+    { id: 'obsidian-iron', keys: ['obsidian-iron', 'obsidian_iron', 'obsidianiron', 'ironworks'] },
+    { id: 'amber-dune', keys: ['amber-dune', 'amber_dune', 'amberdune', 'arrakis', 'dune', 'amber'] },
+    { id: 'kyoto-bamboo', keys: ['kyoto-bamboo', 'kyoto_bamboo', 'kyotobamboo', 'kyoto', 'bamboo'] },
+    { id: 'abyssal-monarch', keys: ['abyssal-monarch', 'abyssal_monarch', 'abyssalmonarch', 'monarch', 'abyssal', 'solo'] }
+  ];
+
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const assetsDir = path.join(root, 'assets');
+  const allFiles = walkFiles(assetsDir);
+  const manifest = {};
+  THEME_MATCHERS.forEach((m) => {
+    manifest[m.id] = { briefings: [], wallpapers: [], videos: [] };
+  });
+
+  const imgRe = /\.(png|jpe?g|webp)$/i;
+  const vidRe = /\.(mp4|webm|m4v)$/i;
+
+  for (const abs of allFiles) {
+    const relFromRoot = path.relative(root, abs).replace(/\\/g, '/');
+    const relLower = relFromRoot.toLowerCase();
+    if (!relLower.startsWith('assets/themes/') && !/briefing/i.test(relLower)) continue;
+
+    let matchedId = null;
+    const parts = relLower.split('/');
+    if (parts[0] === 'assets' && parts[1] === 'themes' && parts[2]) {
+      const exact = THEME_MATCHERS.find((m) => m.id === parts[2]);
+      if (exact) matchedId = exact.id;
+    }
+
+    if (!matchedId) {
+      const cleanPath = norm(relLower);
+      let bestLen = 0;
+      for (const m of THEME_MATCHERS) {
+        for (const k of m.keys) {
+          const nk = norm(k);
+          if (nk.length > bestLen && cleanPath.includes(nk)) {
+            bestLen = nk.length;
+            matchedId = m.id;
+          }
+        }
+      }
+    }
+
+    if (!matchedId) continue;
+    const webUrl = `./${relFromRoot}`;
+    const baseName = path.basename(relLower);
+
+    if (imgRe.test(baseName)) {
+      if (baseName.includes('briefing')) {
+        manifest[matchedId].briefings.push(webUrl);
+      } else if (baseName.includes('wallpaper') || baseName.includes('bg')) {
+        manifest[matchedId].wallpapers.push(webUrl);
+      }
+    } else if (vidRe.test(baseName)) {
+      manifest[matchedId].videos.push(webUrl);
+    }
+  }
+
+  Object.values(manifest).forEach((entry) => {
+    entry.briefings.sort((a, b) => (a.toLowerCase().endsWith('.png') ? -1 : 1) - (b.toLowerCase().endsWith('.png') ? -1 : 1));
+    entry.wallpapers.sort((a, b) => (a.toLowerCase().includes('wallpaper') ? -1 : 1) - (b.toLowerCase().includes('wallpaper') ? -1 : 1));
+    entry.videos.sort((a, b) => (a.toLowerCase().includes('loop') ? -1 : 1) - (b.toLowerCase().includes('loop') ? -1 : 1));
+  });
+
+  const outPath = path.join(www, 'js', 'theme-manifest.js');
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(
+    outPath,
+    `/* Auto-generated by prepare-www.js */\nwindow.NX_THEME_ASSETS = ${JSON.stringify(manifest, null, 2)};\n`,
+    'utf8'
+  );
+  console.log('[Nexora Prepare] Generated www/js/theme-manifest.js');
+}
+
 console.log('[Nexora Prepare] Rebuilding www/ directory...');
 
 if (fs.existsSync(www)) {
@@ -44,6 +147,9 @@ fs.mkdirSync(www, { recursive: true });
     console.log(`[Mirrored] ${dir}/ -> www/${dir}/`);
   }
 });
+
+// 2b. Scan assets/ for *_Briefing.png, wallpapers & background videos
+buildThemeManifest();
 
 // 3. Auto-detect master icon safely (fixes self-copy error)
 const iconCandidates = [
@@ -99,7 +205,6 @@ if (fs.existsSync(androidMain)) {
     fs.copyFileSync(stringsSrc, path.join(nativeValuesDest, 'strings.xml'));
   }
 
-  // Remove stale vector foreground XMLs that clash with PNG adaptive mipmaps
   [
     path.join(nativeResDest, 'drawable', 'ic_launcher_foreground.xml'),
     path.join(nativeResDest, 'drawable-v24', 'ic_launcher_foreground.xml')
@@ -107,7 +212,6 @@ if (fs.existsSync(androidMain)) {
     if (fs.existsSync(f)) fs.rmSync(f, { force: true });
   });
 
-  // Always write valid adaptive icon resources (avoids missing @drawable/nexora_logo)
   fs.writeFileSync(
     path.join(nativeValuesDest, 'ic_launcher_background.xml'),
     '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#08090C</color>\n</resources>\n',
