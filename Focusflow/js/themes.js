@@ -504,26 +504,52 @@
     const p = Math.max(0, Math.min(100, Number(pct) || 0));
     const size = Number(opts.size || 106);
     const th = getTheme(opts.themeId);
-    const r = 42, circ = 2 * Math.PI * r, dash = circ - (p / 100) * circ;
+    const c = th.id;
+    const r = 40, circ = 2 * Math.PI * r, dash = circ - (p / 100) * circ;
     const centerText = opts.centerText !== undefined ? String(opts.centerText) : `${Math.round(p)}%`;
     const subText = opts.subText ? String(opts.subText) : '';
     const u = `nxg_gauge_${++svgSeq}`;
-    return `<svg class="nx-gauge-svg" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${th.dot}"/><stop offset="100%" stop-color="${th.sec}"/></linearGradient></defs><circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="7"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="url(#${u})" stroke-width="7" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dash.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="${subText ? 48 : 54}" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="${centerText.length > 4 ? 14 : 18}" font-weight="800">${centerText}</text>${subText ? `<text x="50" y="63" text-anchor="middle" fill="var(--taupe)" font-family="var(--font-mono)" font-size="8.5" font-weight="700">${subText}</text>` : ''}</svg>`;
+
+    let bezel = '';
+    let strokeDash = '';
+    let lineCap = 'round';
+    if (c === 'f1-pitwall' || c === 'porsche-gt') {
+      // Motorsport RPM tachometer ticks + redline outer arc
+      bezel = `<circle cx="50" cy="50" r="46" fill="none" stroke="${th.dot}" stroke-opacity="0.24" stroke-width="1.2" stroke-dasharray="2 4.5"/><path d="M 78 22 A 40 40 0 0 1 88 60" fill="none" stroke="#EF4444" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="butt"/>`;
+      strokeDash = '5 2.5';
+      lineCap = 'butt';
+    } else if (c === 'swiss-horology' || c === 'velvet-coin' || c === 'rangefinder-brass') {
+      // Horology 12-hour baton markers + double brass/gold bezel
+      bezel = `<circle cx="50" cy="50" r="46.5" fill="none" stroke="${th.dot}" stroke-opacity="0.35" stroke-width="1"/><circle cx="50" cy="50" r="33" fill="none" stroke="${th.dot}" stroke-opacity="0.22" stroke-width="0.8" stroke-dasharray="1 16.3"/>`;
+    } else if (c === 'crimson-alloy' || c === 'f22-stealth' || c === 'mission-control' || c === 'abyssal-monarch' || c === 'crimson-tactical') {
+      // Segmented HUD / Arc Reactor reticle ring
+      bezel = `<circle cx="50" cy="50" r="46.5" fill="none" stroke="${th.sec}" stroke-opacity="0.34" stroke-width="1.2" stroke-dasharray="8 6"/><circle cx="50" cy="50" r="33" fill="none" stroke="${th.dot}" stroke-opacity="0.24" stroke-width="1" stroke-dasharray="2 3"/>`;
+      strokeDash = '6 2';
+      lineCap = 'butt';
+    } else if (c === 'nixie-lab' || c === 'damascus-forge' || c === 'obsidian-iron' || c === 'event-horizon') {
+      // Filament / Forge / Accretion halo
+      bezel = `<circle cx="50" cy="50" r="45.5" fill="none" stroke="${th.dot}" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="1.5 3.5"/>`;
+    } else {
+      // Kyoto / Dune / Obsidian / Studio serene dual-ring
+      bezel = `<circle cx="50" cy="50" r="45.5" fill="none" stroke="${th.dot}" stroke-opacity="0.18" stroke-width="0.9"/>`;
+    }
+
+    return `<svg class="nx-gauge-svg" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${th.dot}"/><stop offset="100%" stop-color="${th.sec}"/></linearGradient></defs>${bezel}<circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="6.5"${strokeDash ? ` stroke-dasharray="${strokeDash}"` : ''}/><circle cx="50" cy="50" r="${r}" fill="none" stroke="url(#${u})" stroke-width="6.5" stroke-linecap="${lineCap}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dash.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="${subText ? 48 : 54}" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="${centerText.length > 4 ? 13.5 : 17.5}" font-weight="800">${centerText}</text>${subText ? `<text x="50" y="63" text-anchor="middle" fill="var(--taupe)" font-family="var(--font-mono)" font-size="8" font-weight="700">${subText}</text>` : ''}</svg>`;
   }
 
   function renderBar(pct = 0, id) {
     const p = Math.max(0, Math.min(100, Number(pct) || 0));
     const c = id || activeConcept();
     if (c === 'f1-pitwall' || c === 'porsche-gt') return `<div class="nx-bar-f1">${Array.from({ length: 12 }, (_, i) => `<span class="nx-f1-cell ${((i + 1) / 12) * 100 <= p + 2 ? `lit ${i >= 9 ? 'red' : i >= 6 ? 'amb' : ''}` : ''}"></span>`).join('')}</div>`;
-    if (c === 'crimson-alloy') return `<div class="nx-bar-stark">${Array.from({ length: 10 }, (_, i) => `<span class="${((i + 1) / 10) * 100 <= p + 2 ? 'lit' : ''}"></span>`).join('')}</div>`;
-    if (c === 'abyssal-monarch') return `<div class="nx-bar-system"><div class="nx-bar-system-fill" style="width:${p}%;"></div></div>`;
-    if (c === 'spider-man') return `<div class="nx-bar-web"><div class="nx-bar-web-fill" style="width:${p}%;"></div><span class="nx-bar-web-node" style="left:${p}%;"></span></div>`;
-    if (c === 'swiss-horology') return `<div class="nx-bar-horo"><div class="nx-bar-horo-fill" style="width:${p}%;"></div><div class="nx-bar-horo-ticks"><span>0</span><span>50</span><span>100</span></div></div>`;
-    if (c === 'mission-control' || c === 'f22-stealth') return `<div class="nx-bar-space"><div class="nx-bar-space-fill" style="width:${p}%;"></div><span class="nx-bar-caret" style="left:${p}%;"></span></div>`;
-    if (c === 'amber-dune') return `<div class="nx-bar-dune"><div class="nx-bar-dune-fill" style="width:${p}%;"></div><span class="nx-bar-sun" style="left:${p}%;"></span></div>`;
+    if (c === 'crimson-alloy' || c === 'obsidian-iron') return `<div class="nx-bar-stark">${Array.from({ length: 10 }, (_, i) => `<span class="${((i + 1) / 10) * 100 <= p + 2 ? 'lit' : ''}"></span>`).join('')}</div>`;
+    if (c === 'abyssal-monarch' || c === 'event-horizon') return `<div class="nx-bar-system"><div class="nx-bar-system-fill" style="width:${p}%;"></div></div>`;
+    if (c === 'spider-man' || c === 'noir-kevlar') return `<div class="nx-bar-web"><div class="nx-bar-web-fill" style="width:${p}%;"></div><span class="nx-bar-web-node" style="left:${p}%;"></span></div>`;
+    if (c === 'swiss-horology' || c === 'velvet-coin' || c === 'rangefinder-brass') return `<div class="nx-bar-horo"><div class="nx-bar-horo-fill" style="width:${p}%;"></div><div class="nx-bar-horo-ticks"><span>0</span><span>50</span><span>100</span></div></div>`;
+    if (c === 'mission-control' || c === 'f22-stealth' || c === 'titanium-studio') return `<div class="nx-bar-space"><div class="nx-bar-space-fill" style="width:${p}%;"></div><span class="nx-bar-caret" style="left:${p}%;"></span></div>`;
+    if (c === 'amber-dune' || c === 'kyoto-bamboo') return `<div class="nx-bar-dune"><div class="nx-bar-dune-fill" style="width:${p}%;"></div><span class="nx-bar-sun" style="left:${p}%;"></span></div>`;
     if (c === 'nixie-lab' || c === 'damascus-forge') return `<div class="nx-bar-tube"><div class="nx-bar-tube-fill" style="width:${p}%;"></div></div>`;
     if (c === 'crimson-tactical') return `<div class="nx-mag-frame">${Array.from({ length: 10 }, (_, i) => `<span class="nx-mag-round ${((i + 1) / 10) * 100 <= p + 2 ? (i === 9 ? 'loaded tracer' : 'loaded') : ''}"></span>`).join('')}</div>`;
-    return `<div class="progress-track"><div class="progress-fill" style="width:${p}%;"></div></div>`;
+    return `<div class="progress-track"><div class="progress-fill" style="width:${p}%;background:var(--nx-oklch-grad, linear-gradient(90deg, var(--accent-primary), var(--accent-secondary)));"></div></div>`;
   }
 
   function renderCardProps(id) {

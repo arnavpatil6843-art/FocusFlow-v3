@@ -283,13 +283,24 @@
       bodyHtml = `<div class="glass-card card-pad stack-md">${featSwitch('oklchEngine', 'True-Color Smooth Gradients (OKLCH)', 'Removes color banding on screens', true)}<div class="chip-group">${['all', 'dark', 'light', 'minimal', 'trendy'].map((c) => `<button type="button" class="chip-btn ${activeThemeCategory === c ? 'active' : ''}" data-cat-flt="${c}">${c.toUpperCase()}</button>`).join('')}</div><div class="palette-grid">${list.map((pal) => `<button type="button" class="palette-swatch-card ${curPalette === pal.id ? 'active' : ''}" data-palette-key="${pal.id}"><div class="palette-multi-strip"><span class="palette-strip-color" style="background:${pal.cream};"></span><span class="palette-strip-color" style="background:${pal.primary};"></span><span class="palette-strip-color" style="background:${pal.secondary};"></span><span class="palette-strip-color" style="background:${pal.tertiary};"></span></div><strong style="font-size:0.84rem;margin-top:0.2rem;">${esc(pal.name)}</strong><div class="tiny-note">${esc(pal.desc)}</div></button>`).join('')}</div></div>`;
     } else if (activeSubPage === 'layouts') {
       const alpha = Number.isFinite(Number(s.widgetGlassAlpha)) ? Number(s.widgetGlassAlpha) : 12;
+      const th = T()?.getTheme?.() || { name: 'Palette Pure', dot: '#C8B48E', bg: '#08090C' };
+      const themedOn = s.themeWidgets !== false;
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
           <strong>Home Grid Style</strong>
           <div class="grid-2">${HOME_COMPOSITIONS.map((hc) => `<button type="button" class="palette-swatch-card ${(s.homeComposition || 'bento-deck') === hc.id ? 'active' : ''}" data-hc-pick="${hc.id}"><strong>${esc(hc.name)}</strong><span class="tiny-note">${esc(hc.desc)}</span></button>`).join('')}</div>
           <strong>Navigation Bar Style</strong>
           <div class="chip-group">${SHELL_LAYOUTS.map((ly) => `<button type="button" class="chip-btn ${(s.layoutPreset || 'nebula-bento') === ly.id ? 'active' : ''}" data-ly-pick="${ly.id}">${esc(ly.name)}</button>`).join('')}</div>
-          <label class="switch-row"><div><strong>Themed Android Widgets</strong><div class="tiny-note">On: theme art • Off: frosted glass</div></div><span class="switch"><input type="checkbox" id="wg-theme-tog" ${s.themeWidgets !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label>
+          <strong>Android Home Screen Widget Preview</strong>
+          <div class="glass-subcard" style="padding:0.9rem;border:1px solid rgba(var(--primary-rgb),0.35);background:${themedOn ? `linear-gradient(135deg, rgba(var(--primary-rgb), ${(alpha + 14) / 100}), rgba(10,12,16,0.88))` : `rgba(18,20,26,${Math.max(0.25, alpha / 100 + 0.25)})`};">
+            <div class="flex-between">
+              <span class="badge-pill">${esc(th.name)} • WIDGET</span>
+              <span class="tiny-note">${themedOn ? 'Themed Art' : 'Frosted Glass'} (${alpha}%)</span>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:1.35rem;font-weight:800;margin:0.4rem 0 0.25rem;color:var(--accent-primary);">NEXORA • LIVE</div>
+            <div class="tiny-note">Long-press any card on Home to drag, resize (1×1 to 2×2), or pin/remove widgets just like your Android home screen.</div>
+          </div>
+          <label class="switch-row"><div><strong>Themed Android Widgets</strong><div class="tiny-note">On: theme art • Off: frosted glass</div></div><span class="switch"><input type="checkbox" id="wg-theme-tog" ${themedOn ? 'checked' : ''}><span class="switch-slider"></span></span></label>
           <div class="chip-group">${[0, 12, 28, 45].map((pct) => `<button type="button" class="chip-btn ${alpha === pct ? 'active' : ''}" data-wg-alpha="${pct}">${pct}% Glass</button>`).join('')}</div>
           <button type="button" class="btn btn-primary btn-sm" id="wg-push-btn">Refresh Android Widgets</button>
         </div>`;

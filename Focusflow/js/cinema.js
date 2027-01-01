@@ -871,136 +871,209 @@
         ctx.restore();
       };
 
-      // Helper: Draw realistic top-down F1 car with wings, halo, sidepods, Pirelli tires & ERS tail-light
-      const drawF1Car = (x, y, ang, bodyCol, accentCol, scale = 1) => {
+      // Helper: Draw photorealistic top-down F1 car with carbon floor, double-wishbone suspension, metallic sidepod shading, Pirelli slicks, Halo & titanium sparks
+      const drawF1Car = (x, y, ang, bodyCol, darkCol, accentCol, scale = 1, boost = 0) => {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(ang);
         ctx.scale(scale, scale);
 
-        // Soft underbody shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.beginPath();
-        ctx.ellipse(0, 4, 22, 58, 0, 0, Math.PI * 2);
-        ctx.fill();
+        // Grounded ambient occlusion shadow under floor & tires
+        const shGrad = ctx.createRadialGradient(0, 6, 8, 0, 6, 62);
+        shGrad.addColorStop(0, 'rgba(0,0,0,0.72)');
+        shGrad.addColorStop(0.65, 'rgba(0,0,0,0.34)');
+        shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = shGrad;
+        ctx.beginPath(); ctx.ellipse(0, 6, 28, 66, 0, 0, Math.PI * 2); ctx.fill();
 
-        // 4 Pirelli Slick Tires
-        ctx.fillStyle = '#0F1115';
-        [[-18, -28, 8, 16], [10, -28, 8, 16], [-20, 22, 10, 18], [10, 22, 10, 18]].forEach(([tx, ty, tw, th]) => {
-          ctx.beginPath();
-          ctx.roundRect(tx, ty, tw, th, 2.5);
-          ctx.fill();
+        // Carbon-fiber Venturi floor & bargeboards
+        ctx.fillStyle = '#0D0F14';
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-11, -30); ctx.lineTo(11, -30);
+        ctx.lineTo(20, -6); ctx.lineTo(19, 34); ctx.lineTo(13, 44);
+        ctx.lineTo(-13, 44); ctx.lineTo(-19, 34); ctx.lineTo(-20, -6);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Carbon double-wishbone suspension arms
+        ctx.strokeStyle = '#2A2F3A';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-4, -30); ctx.lineTo(-18, -26);
+        ctx.moveTo(-4, -22); ctx.lineTo(-18, -24);
+        ctx.moveTo(4, -30); ctx.lineTo(18, -26);
+        ctx.moveTo(4, -22); ctx.lineTo(18, -24);
+        ctx.moveTo(-6, 24); ctx.lineTo(-19, 28);
+        ctx.moveTo(-6, 33); ctx.lineTo(-19, 31);
+        ctx.moveTo(6, 24); ctx.lineTo(19, 28);
+        ctx.moveTo(6, 33); ctx.lineTo(19, 31);
+        ctx.stroke();
+
+        // 4 Sculpted Pirelli P-Zero Slick Tires with rubber sheen + colored compound sidewall arc
+        [[-23, -34, 9.5, 18], [13.5, -34, 9.5, 18], [-25, 20, 11.5, 20], [13.5, 20, 11.5, 20]].forEach(([tx, ty, tw, th]) => {
+          const tGrad = ctx.createLinearGradient(tx, ty, tx + tw, ty);
+          tGrad.addColorStop(0, '#08090C');
+          tGrad.addColorStop(0.45, '#252932');
+          tGrad.addColorStop(1, '#090B0F');
+          ctx.fillStyle = tGrad;
+          ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 3); ctx.fill();
           ctx.strokeStyle = accentCol;
-          ctx.lineWidth = 1;
-          ctx.stroke();
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(tx + 1.5, ty + 3); ctx.lineTo(tx + 1.5, ty + th - 3); ctx.stroke();
         });
 
-        // Front Wing + Endplates
-        ctx.fillStyle = '#181B22';
-        ctx.beginPath();
-        ctx.moveTo(-22, -40); ctx.lineTo(22, -40); ctx.lineTo(18, -50); ctx.lineTo(-18, -50); ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = bodyCol;
-        ctx.fillRect(-20, -48, 40, 3);
+        // Multi-element Front Wing + Carbon Endplates + Specular Leading Edge
+        const fwGrad = ctx.createLinearGradient(-24, -54, 24, -42);
+        fwGrad.addColorStop(0, darkCol);
+        fwGrad.addColorStop(0.5, bodyCol);
+        fwGrad.addColorStop(1, darkCol);
+        ctx.fillStyle = '#111318';
+        ctx.beginPath(); ctx.moveTo(-24, -42); ctx.lineTo(24, -42); ctx.lineTo(21, -55); ctx.lineTo(-21, -55); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = fwGrad;
+        ctx.fillRect(-22, -52, 44, 3.2);
+        ctx.fillStyle = accentCol;
+        ctx.fillRect(-21, -46, 42, 2);
+        // Endplates
+        ctx.fillStyle = '#1E222B';
+        ctx.fillRect(-24.5, -55, 2.5, 14);
+        ctx.fillRect(22, -55, 2.5, 14);
 
-        // Monocoque Nose & Sidepods
-        ctx.fillStyle = bodyCol;
+        // Sculpted Aerodynamic Monocoque, Nosecone & Undercut Sidepods
+        const bodyGrad = ctx.createLinearGradient(-16, -20, 16, 20);
+        bodyGrad.addColorStop(0, darkCol);
+        bodyGrad.addColorStop(0.35, bodyCol);
+        bodyGrad.addColorStop(0.5, '#FFFFFF44');
+        bodyGrad.addColorStop(0.65, bodyCol);
+        bodyGrad.addColorStop(1, darkCol);
+        ctx.fillStyle = bodyGrad;
         ctx.beginPath();
-        ctx.moveTo(0, -56);
-        ctx.lineTo(7, -24);
-        ctx.lineTo(15, -4);
-        ctx.lineTo(13, 28);
-        ctx.lineTo(5, 44);
-        ctx.lineTo(-5, 44);
-        ctx.lineTo(-13, 28);
-        ctx.lineTo(-15, -4);
-        ctx.lineTo(-7, -24);
+        ctx.moveTo(0, -61);
+        ctx.quadraticCurveTo(5.5, -36, 7.5, -20);
+        ctx.quadraticCurveTo(17, -14, 16.5, 6);
+        ctx.quadraticCurveTo(15, 28, 5.5, 46);
+        ctx.lineTo(-5.5, 46);
+        ctx.quadraticCurveTo(-15, 28, -16.5, 6);
+        ctx.quadraticCurveTo(-17, -14, -7.5, -20);
+        ctx.quadraticCurveTo(-5.5, -36, 0, -61);
         ctx.closePath();
         ctx.fill();
 
-        // Accent livery stripe
+        // Sidepod cooling louvers & shark-fin engine cover highlight
+        ctx.fillStyle = 'rgba(0,0,0,0.38)';
+        ctx.fillRect(-13, -4, 3.5, 14);
+        ctx.fillRect(9.5, -4, 3.5, 14);
         ctx.fillStyle = accentCol;
-        ctx.fillRect(-2.2, -44, 4.4, 72);
+        ctx.fillRect(-1.8, -50, 3.6, 26);
 
-        // Cockpit & Halo
-        ctx.fillStyle = '#090A0D';
-        ctx.beginPath();
-        ctx.ellipse(0, -4, 4.5, 11, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#E2E8F0';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(-4, 2); ctx.quadraticCurveTo(0, -16, 4, 2);
-        ctx.stroke();
+        // Cockpit tub, Driver Helmet & Titanium Halo
+        ctx.fillStyle = '#07080B';
+        ctx.beginPath(); ctx.ellipse(0, -4, 5, 12, 0, 0, Math.PI * 2); ctx.fill();
+        const helmGrad = ctx.createRadialGradient(-1, -4, 1, 0, -3, 4.5);
+        helmGrad.addColorStop(0, '#FFFFFF');
+        helmGrad.addColorStop(0.5, accentCol);
+        helmGrad.addColorStop(1, '#111827');
+        ctx.fillStyle = helmGrad;
+        ctx.beginPath(); ctx.arc(0, -3, 3.8, 0, Math.PI * 2); ctx.fill();
+        // Titanium Halo
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-4.5, 3); ctx.quadraticCurveTo(0, -17, 4.5, 3); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, -16); ctx.stroke();
 
-        // Rear Wing + DRS Flap
-        ctx.fillStyle = '#111318';
-        ctx.fillRect(-19, 40, 38, 10);
+        // Dual-plane Rear Wing + DRS Actuator + Glowing ERS Rain Light
+        ctx.fillStyle = '#0C0E12';
+        ctx.fillRect(-20, 41, 40, 11);
+        ctx.fillStyle = bodyCol;
+        ctx.fillRect(-19.5, 42, 39, 3.5);
         ctx.fillStyle = accentCol;
-        ctx.fillRect(-19, 47, 38, 2.5);
+        ctx.fillRect(-19.5, 49, 39, 2.2);
 
-        // Glowing ERS Rain Light
-        ctx.fillStyle = '#EF4444';
-        ctx.shadowColor = '#EF4444';
-        ctx.shadowBlur = 10;
-        ctx.fillRect(-2.2, 48, 4.4, 4);
+        ctx.fillStyle = '#FF2A2A';
+        ctx.shadowColor = '#FF2A2A';
+        ctx.shadowBlur = 12;
+        ctx.fillRect(-2, 50, 4, 4.5);
         ctx.shadowBlur = 0;
+
+        // Titanium plank sparks & exhaust heat shimmer at full throttle
+        if (boost > 0.15) {
+          ctx.strokeStyle = `rgba(251,191,36,${(0.75 * boost).toFixed(2)})`;
+          ctx.lineWidth = 1.2;
+          for (let s = 0; s < 3; s++) {
+            const sx = (Math.random() - 0.5) * 10;
+            const sy = 52 + Math.random() * 14;
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (Math.random() - 0.5) * 8, sy + 14 + Math.random() * 14); ctx.stroke();
+          }
+        }
 
         ctx.restore();
       };
 
-      // Helper: Draw realistic top-down Porsche GT3 RS with swan-neck wing, wide arches & LED headlights
-      const drawGTCar = (x, y, ang, bodyCol, stripeCol, scale = 1) => {
+      // Helper: Draw photorealistic top-down Porsche GT3 RS with sculpted metallic body, carbon hood vents & swan-neck wing
+      const drawGTCar = (x, y, ang, bodyCol, darkCol, stripeCol, scale = 1) => {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(ang);
         ctx.scale(scale, scale);
 
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.beginPath();
-        ctx.ellipse(0, 4, 24, 54, 0, 0, Math.PI * 2);
-        ctx.fill();
+        const shGrad = ctx.createRadialGradient(0, 5, 10, 0, 5, 58);
+        shGrad.addColorStop(0, 'rgba(0,0,0,0.72)');
+        shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = shGrad;
+        ctx.beginPath(); ctx.ellipse(0, 5, 27, 58, 0, 0, Math.PI * 2); ctx.fill();
 
-        // Sculpted GT coupe body
-        ctx.fillStyle = bodyCol;
+        const gtGrad = ctx.createLinearGradient(-22, 0, 22, 0);
+        gtGrad.addColorStop(0, darkCol);
+        gtGrad.addColorStop(0.32, bodyCol);
+        gtGrad.addColorStop(0.5, '#FFFFFF40');
+        gtGrad.addColorStop(0.68, bodyCol);
+        gtGrad.addColorStop(1, darkCol);
+        ctx.fillStyle = gtGrad;
         ctx.beginPath();
-        ctx.moveTo(0, -50);
-        ctx.quadraticCurveTo(18, -46, 20, -20);
-        ctx.lineTo(22, 24);
-        ctx.quadraticCurveTo(20, 44, 0, 46);
-        ctx.quadraticCurveTo(-20, 44, -22, 24);
-        ctx.lineTo(-20, -20);
-        ctx.quadraticCurveTo(-18, -46, 0, -50);
+        ctx.moveTo(0, -52);
+        ctx.quadraticCurveTo(19, -47, 21, -20);
+        ctx.lineTo(23, 25);
+        ctx.quadraticCurveTo(21, 46, 0, 48);
+        ctx.quadraticCurveTo(-21, 46, -23, 25);
+        ctx.lineTo(-21, -20);
+        ctx.quadraticCurveTo(-19, -47, 0, -52);
         ctx.closePath();
         ctx.fill();
 
-        // Weissach center hood & roof stripe
+        // Carbon Weissach hood NACA ducts & roof stripe
+        ctx.fillStyle = '#0D0F14';
+        ctx.fillRect(-10, -34, 4, 8);
+        ctx.fillRect(6, -34, 4, 8);
         ctx.fillStyle = stripeCol;
-        ctx.fillRect(-3.2, -46, 6.4, 86);
+        ctx.fillRect(-3.4, -48, 6.8, 88);
 
-        // Tinted wrap-around windshield & cabin glass
-        ctx.fillStyle = '#090B0F';
+        // Wrap-around glass canopy with specular reflection
+        const winGrad = ctx.createLinearGradient(-12, -26, 12, 18);
+        winGrad.addColorStop(0, '#07090D');
+        winGrad.addColorStop(0.45, '#1E293B');
+        winGrad.addColorStop(1, '#07090D');
+        ctx.fillStyle = winGrad;
         ctx.beginPath();
-        ctx.moveTo(-12, -22); ctx.quadraticCurveTo(0, -28, 12, -22);
-        ctx.lineTo(10, 14); ctx.quadraticCurveTo(0, 20, -10, 14);
+        ctx.moveTo(-12.5, -22); ctx.quadraticCurveTo(0, -29, 12.5, -22);
+        ctx.lineTo(10.5, 14); ctx.quadraticCurveTo(0, 21, -10.5, 14);
         ctx.closePath();
         ctx.fill();
 
-        // Quad-LED Porsche headlights
+        // Quad-LED Porsche headlights with forward light cone
         ctx.fillStyle = '#F8FAFC';
-        ctx.shadowColor = '#E2E8F0';
-        ctx.shadowBlur = 10;
-        ctx.fillRect(-15, -45, 5, 4);
-        ctx.fillRect(10, -45, 5, 4);
+        ctx.shadowColor = '#FFFFFF';
+        ctx.shadowBlur = 12;
+        ctx.fillRect(-16, -46, 5.5, 4.5);
+        ctx.fillRect(10.5, -46, 5.5, 4.5);
         ctx.shadowBlur = 0;
 
-        // Swan-neck GT3 RS rear wing + full-width red taillight bar
-        ctx.fillStyle = '#0F1115';
-        ctx.fillRect(-23, 38, 46, 8);
+        // Swan-neck GT3 RS carbon rear wing + full-width red taillight bar
+        ctx.fillStyle = '#0B0D11';
+        ctx.fillRect(-24, 39, 48, 8.5);
         ctx.fillStyle = '#EF4444';
         ctx.shadowColor = '#EF4444';
-        ctx.shadowBlur = 10;
-        ctx.fillRect(-16, 44, 32, 2.5);
+        ctx.shadowBlur = 12;
+        ctx.fillRect(-17, 45, 34, 2.6);
         ctx.shadowBlur = 0;
 
         ctx.restore();
@@ -1009,9 +1082,9 @@
       // Persistent F1 tire smoke puffs & skidmarks
       const f1Smoke = [];
       const f1Cars = [
-        { lane: 0.27, delay: 0.03, driftAmp: 0.24, col: '#DC2626', acc: '#FACC15' },
-        { lane: 0.50, delay: 0.00, driftAmp: -0.18, col: '#E2E8F0', acc: '#38BDF8' },
-        { lane: 0.73, delay: 0.05, driftAmp: 0.22, col: '#1E3A8A', acc: '#F59E0B' }
+        { lane: 0.25, delay: 0.03, driftAmp: 0.20, col: '#DC2626', dark: '#7F1D1D', acc: '#FACC15' },
+        { lane: 0.50, delay: 0.00, driftAmp: -0.15, col: '#E2E8F0', dark: '#64748B', acc: '#38BDF8' },
+        { lane: 0.75, delay: 0.05, driftAmp: 0.18, col: '#1D4ED8', dark: '#1E3A8A', acc: '#F59E0B' }
       ];
 
       const perf = window.FF?.Engines?.getPerfProfile?.() || { lowPower: false, frameIntervalMs: 16.67 };
@@ -1043,6 +1116,34 @@
             mediaEl?.classList.add('rush');
             setTimeout(() => hud?.classList.add('fade-out'), 260);
           }
+
+          // Realistic F1 Asphalt Track, Red-White FIA Apex Kerbs & Starting Grid
+          const trackScroll = p >= 0.44 ? ((p - 0.44) * 1800) % 72 : 0;
+          const kerbW = Math.max(12, W * 0.045);
+          ctx.fillStyle = 'rgba(13, 15, 20, 0.72)';
+          ctx.fillRect(kerbW, 0, W - kerbW * 2, H);
+          // Red & White FIA apex kerbs on left and right track edges
+          for (let ky = -72 + trackScroll; ky < H + 72; ky += 36) {
+            const isRed = Math.floor((ky - trackScroll) / 36) % 2 === 0;
+            ctx.fillStyle = isRed ? 'rgba(220, 38, 38, 0.85)' : 'rgba(241, 245, 249, 0.82)';
+            ctx.fillRect(0, ky, kerbW, 34);
+            ctx.fillRect(W - kerbW, ky, kerbW, 34);
+          }
+          // White track boundary lines & center starting grid boxes
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.45)';
+          ctx.fillRect(kerbW + 2, 0, 2.5, H);
+          ctx.fillRect(W - kerbW - 4.5, 0, 2.5, H);
+          if (p < 0.65) {
+            const gridAlpha = Math.max(0, 0.42 * (1 - Math.max(0, p - 0.44) / 0.21));
+            ctx.strokeStyle = `rgba(248, 250, 252, ${gridAlpha.toFixed(2)})`;
+            ctx.lineWidth = 2;
+            f1Cars.forEach((car) => {
+              const gx = W * car.lane;
+              const gy = H * 0.84 + trackScroll * 0.4;
+              ctx.beginPath(); ctx.moveTo(gx - 22, gy + 14); ctx.lineTo(gx - 22, gy - 12); ctx.lineTo(gx + 22, gy - 12); ctx.lineTo(gx + 22, gy + 14); ctx.stroke();
+            });
+          }
+
           if (p >= 0.44) {
             const sp = (p - 0.44) / 0.56;
             // Draw tire skidmarks & spawn billowing drift smoke
@@ -1050,35 +1151,35 @@
               const cp = Math.max(0, Math.min(1, (sp - car.delay) / (1 - car.delay)));
               if (cp <= 0) return;
               const easeY = Math.pow(cp, 1.35);
-              const cy = H + 90 - easeY * (H + 260);
+              const cy = H + 90 - easeY * (H + 280);
               const drift = Math.sin(cp * Math.PI * 2.2 + idx) * (W * 0.085) * (1 - cp * 0.45);
               const cx = W * car.lane + drift;
               const yaw = Math.cos(cp * Math.PI * 2.2 + idx) * car.driftAmp;
 
               // Dual rubber skidmarks behind rear tires
-              ctx.strokeStyle = `rgba(18, 20, 26, ${0.55 * (1 - cp * 0.7)})`;
-              ctx.lineWidth = 4.5;
+              ctx.strokeStyle = `rgba(10, 12, 16, ${0.68 * (1 - cp * 0.65)})`;
+              ctx.lineWidth = 5;
               ctx.beginPath();
-              ctx.moveTo(cx - 14, cy + 32);
-              ctx.lineTo(cx - 14 - drift * 0.4, Math.min(H + 40, cy + 165));
-              ctx.moveTo(cx + 14, cy + 32);
-              ctx.lineTo(cx + 14 - drift * 0.4, Math.min(H + 40, cy + 165));
+              ctx.moveTo(cx - 16, cy + 34);
+              ctx.lineTo(cx - 16 - drift * 0.42, Math.min(H + 40, cy + 185));
+              ctx.moveTo(cx + 16, cy + 34);
+              ctx.lineTo(cx + 16 - drift * 0.42, Math.min(H + 40, cy + 185));
               ctx.stroke();
 
               // Spawn volumetric tire smoke puffs
-              if (f1Smoke.length < 90 && cp < 0.92) {
+              if (f1Smoke.length < 96 && cp < 0.92) {
                 f1Smoke.push({
-                  x: cx + (Math.random() - 0.5) * 24,
-                  y: cy + 38,
-                  vx: (Math.random() - 0.5) * 42 - drift * 0.35,
-                  vy: 28 + Math.random() * 44,
-                  r: 14 + Math.random() * 18,
-                  alpha: 0.46
+                  x: cx + (Math.random() - 0.5) * 26,
+                  y: cy + 40,
+                  vx: (Math.random() - 0.5) * 44 - drift * 0.35,
+                  vy: 30 + Math.random() * 48,
+                  r: 15 + Math.random() * 20,
+                  alpha: 0.48
                 });
               }
 
-              // Draw realistic F1 car
-              drawF1Car(cx, cy, yaw, car.col, car.acc, Math.min(1.05, W / 370));
+              // Draw photorealistic F1 car
+              drawF1Car(cx, cy, yaw, car.col, car.dark, car.acc, Math.min(1.12, W / 350), cp);
             });
 
             // Render expanding smoke clouds
@@ -1103,12 +1204,27 @@
           if (p > 0.10 && !firedFlare) { firedFlare = true; mediaEl?.classList.add('swing'); }
           const wp = Math.min(1, p / 0.46);
           const wp2 = Math.min(1, Math.max(0, (p - 0.12) / 0.42));
-          drawSilkStrand(0, H, W * 0.42, H * 0.06, wp, 22, 2.8, 0.94);
-          drawSilkStrand(W, H, W * 0.58, H * 0.06, wp, 22, 2.8, 0.94);
-          drawSilkStrand(0, H * 0.14, W * 0.5, H * 0.48, wp2, 16, 1.5, 0.62);
-          drawSilkStrand(W, H * 0.14, W * 0.5, H * 0.48, wp2, 16, 1.5, 0.62);
-          drawSilkStrand(W * 0.16, 0, W * 0.5, H * 0.5, wp2, -10, 1.2, 0.45);
-          drawSilkStrand(W * 0.84, 0, W * 0.5, H * 0.5, wp2, -10, 1.2, 0.45);
+          // Spider-Sense concentric electric ripples
+          for (let i = 0; i < 3; i++) {
+            const sr = ((tSec * 0.9 + i * 0.33) % 1);
+            ctx.strokeStyle = i % 2 === 0 ? `rgba(220,38,38,${(0.55 * (1 - sr)).toFixed(2)})` : `rgba(91,141,184,${(0.45 * (1 - sr)).toFixed(2)})`;
+            ctx.lineWidth = 2.2 * (1 - sr) + 0.5;
+            ctx.beginPath(); ctx.arc(W * 0.5, H * 0.46, 26 + sr * 180, 0, Math.PI * 2); ctx.stroke();
+          }
+          drawSilkStrand(0, H, W * 0.42, H * 0.06, wp, 22, 3.0, 0.95);
+          drawSilkStrand(W, H, W * 0.58, H * 0.06, wp, 22, 3.0, 0.95);
+          drawSilkStrand(0, H * 0.14, W * 0.5, H * 0.48, wp2, 16, 1.7, 0.72);
+          drawSilkStrand(W, H * 0.14, W * 0.5, H * 0.48, wp2, 16, 1.7, 0.72);
+          drawSilkStrand(W * 0.16, 0, W * 0.5, H * 0.5, wp2, -10, 1.3, 0.55);
+          drawSilkStrand(W * 0.84, 0, W * 0.5, H * 0.5, wp2, -10, 1.3, 0.55);
+          // Specular web hub + cross-links
+          if (wp2 > 0.35) {
+            ctx.strokeStyle = `rgba(248,250,252,${(0.45 * wp2).toFixed(2)})`;
+            ctx.lineWidth = 1;
+            [52, 88].forEach((r) => {
+              ctx.beginPath(); ctx.arc(W * 0.5, H * 0.48, r * wp2, 0, Math.PI * 2); ctx.stroke();
+            });
+          }
         } else if (theme.id === 'crimson-tactical') {
           if (p >= 0.22 && !firedCut) {
             firedCut = true;
@@ -1124,6 +1240,72 @@
             stage.classList.add('shake');
             setTimeout(() => { spA?.classList.add('cut'); spB?.classList.add('cut'); flash?.classList.add('fire'); }, 150);
           }
+          // Twin Forged Steel Katanas X-Slash
+          const drawKatana = (kx, ky, ang, bladeLen) => {
+            ctx.save();
+            ctx.translate(kx, ky);
+            ctx.rotate(ang);
+            // Carbon-crimson Tsuka handle + Tsuba guard
+            ctx.fillStyle = '#18181B';
+            ctx.fillRect(-bladeLen * 0.48, -3.5, bladeLen * 0.22, 7);
+            ctx.strokeStyle = '#DC2626'; ctx.lineWidth = 1.4;
+            for (let d = 0; d < 5; d++) {
+              const dx = -bladeLen * 0.46 + d * (bladeLen * 0.04);
+              ctx.beginPath(); ctx.moveTo(dx, -3); ctx.lineTo(dx + 6, 3); ctx.stroke();
+            }
+            ctx.fillStyle = '#D4AF37';
+            ctx.fillRect(-bladeLen * 0.26, -9, 4, 18);
+            // Curved forged steel blade with specular edge
+            const bGrad = ctx.createLinearGradient(0, -5, 0, 5);
+            bGrad.addColorStop(0, '#FFFFFF');
+            bGrad.addColorStop(0.45, '#CBD5E1');
+            bGrad.addColorStop(1, '#475569');
+            ctx.fillStyle = bGrad;
+            ctx.beginPath();
+            ctx.moveTo(-bladeLen * 0.22, -4);
+            ctx.quadraticCurveTo(bladeLen * 0.18, -5.5, bladeLen * 0.52, -1);
+            ctx.lineTo(bladeLen * 0.58, 2);
+            ctx.quadraticCurveTo(bladeLen * 0.18, 3.5, -bladeLen * 0.22, 3.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          };
+          const kp = Math.min(1, p / 0.34);
+          const kAng = Math.atan2(-H * 0.65, W);
+          drawKatana(W * (0.2 + kp * 0.3), H * (0.72 - kp * 0.26), kAng, Math.min(280, W * 0.72));
+          drawKatana(W * (0.8 - kp * 0.3), H * (0.72 - kp * 0.26), -kAng + Math.PI, Math.min(280, W * 0.72));
+
+          // Supersonic Brass/Copper Bullets + Mach Cones + Gunsmoke Trails
+          [
+            { y: H * 0.28, dir: 1, delay: 0.10 },
+            { y: H * 0.56, dir: -1, delay: 0.20 },
+            { y: H * 0.68, dir: 1, delay: 0.30 }
+          ].forEach((b) => {
+            if (p < b.delay) return;
+            const bp = Math.min(1, (p - b.delay) / 0.45);
+            const bx = b.dir > 0 ? -40 + bp * (W + 120) : W + 40 - bp * (W + 120);
+            const by = b.y + Math.sin(bp * 6) * 4;
+            // Gunsmoke wake
+            const trGrad = ctx.createLinearGradient(bx - b.dir * 130, by, bx, by);
+            trGrad.addColorStop(0, 'rgba(148,163,184,0)');
+            trGrad.addColorStop(0.7, 'rgba(203,213,225,0.28)');
+            trGrad.addColorStop(1, 'rgba(251,146,60,0.65)');
+            ctx.strokeStyle = trGrad; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(bx - b.dir * 130, by); ctx.lineTo(bx, by); ctx.stroke();
+            // Mach cone
+            ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(bx - b.dir * 28, by - 16); ctx.lineTo(bx + b.dir * 10, by); ctx.lineTo(bx - b.dir * 28, by + 16);
+            ctx.stroke();
+            // Copper-jacketed bullet
+            ctx.save(); ctx.translate(bx, by); if (b.dir < 0) ctx.scale(-1, 1);
+            const bulG = ctx.createLinearGradient(-10, -3.5, -10, 3.5);
+            bulG.addColorStop(0, '#FDE68A'); bulG.addColorStop(0.5, '#D97706'); bulG.addColorStop(1, '#78350F');
+            ctx.fillStyle = bulG;
+            ctx.beginPath(); ctx.moveTo(-12, -3.2); ctx.lineTo(2, -3.2); ctx.quadraticCurveTo(12, 0, 2, 3.2); ctx.lineTo(-12, 3.2); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          });
+
           if (p >= 0.24) {
             const tSp = p - 0.24;
             ctx.lineCap = 'round';
@@ -1195,17 +1377,28 @@
             mediaEl?.classList.add('rush');
             if (msgEl) msgEl.textContent = 'LAUNCH!';
           }
+          // Weissach Asphalt Track & Acid-Green/White Apex Kerbs
+          const gtScroll = p >= 0.52 ? ((p - 0.52) * 1700) % 72 : 0;
+          const kerbW = Math.max(10, W * 0.04);
+          ctx.fillStyle = 'rgba(11, 14, 12, 0.68)';
+          ctx.fillRect(kerbW, 0, W - kerbW * 2, H);
+          for (let ky = -72 + gtScroll; ky < H + 72; ky += 36) {
+            const isGreen = Math.floor((ky - gtScroll) / 36) % 2 === 0;
+            ctx.fillStyle = isGreen ? 'rgba(147, 196, 66, 0.80)' : 'rgba(241, 245, 249, 0.78)';
+            ctx.fillRect(0, ky, kerbW, 34);
+            ctx.fillRect(W - kerbW, ky, kerbW, 34);
+          }
           if (p >= 0.52) {
             const sp = (p - 0.52) / 0.48;
             const easeY = Math.pow(sp, 1.32);
-            const cy = H + 84 - easeY * (H + 230);
+            const cy = H + 84 - easeY * (H + 240);
             const drift = Math.sin(sp * Math.PI * 1.8) * (W * 0.055);
             // Twin GT3 RS rear brake-light streaks + tire smoke
-            ctx.strokeStyle = 'rgba(239,68,68,0.42)'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(W * 0.36 + drift - 14, cy + 44); ctx.lineTo(W * 0.36 - 14, Math.min(H + 30, cy + 170)); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(W * 0.64 - drift + 14, cy + 80); ctx.lineTo(W * 0.64 + 14, Math.min(H + 30, cy + 200)); ctx.stroke();
-            drawGTCar(W * 0.36 + drift, cy, -0.07 + drift * 0.002, '#93C442', '#0F1115', 0.95);
-            drawGTCar(W * 0.64 - drift, cy + 42, 0.07 - drift * 0.002, '#E2E8F0', '#93C442', 0.95);
+            ctx.strokeStyle = 'rgba(239,68,68,0.48)'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.moveTo(W * 0.36 + drift - 15, cy + 44); ctx.lineTo(W * 0.36 - 15, Math.min(H + 30, cy + 185)); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(W * 0.64 - drift + 15, cy + 80); ctx.lineTo(W * 0.64 + 15, Math.min(H + 30, cy + 210)); ctx.stroke();
+            drawGTCar(W * 0.36 + drift, cy, -0.07 + drift * 0.002, '#93C442', '#3F6212', '#0F1115', 1.02);
+            drawGTCar(W * 0.64 - drift, cy + 42, 0.07 - drift * 0.002, '#E2E8F0', '#64748B', '#93C442', 1.02);
           }
         } else if (theme.id === 'noir-kevlar') {
           ctx.strokeStyle = 'rgba(203,213,225,0.34)';
@@ -1275,15 +1468,40 @@
           }
           if (p >= 0.44 && !firedFlare) { firedFlare = true; flash?.classList.add('fire'); mediaEl?.classList.add('rush'); }
         } else if (theme.id === 'crimson-alloy') {
-          // Mark 85 Arc Reactor holographic HUD rings + repulsor core pulse
+          // Movie-accurate Mark 85 Arc Reactor + J.A.R.V.I.S. HUD telemetry rings
           const cx = W * 0.5, cy = H * 0.42;
-          [54, 82, 112].forEach((rad, i) => {
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(tSec * (i % 2 === 0 ? 1.4 : -1.1) + i);
-            ctx.strokeStyle = i === 1 ? 'rgba(212,166,74,0.68)' : 'rgba(91,169,230,0.64)';
-            ctx.lineWidth = i === 0 ? 2.4 : 1.5;
-            ctx.setLineDash([18, 12]);
+          const charge = Math.min(1, p / 0.55);
+          // Volumetric cyan-white plasma bloom
+          const coreGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 128);
+          coreGlow.addColorStop(0, `rgba(224,242,254,${(0.75 * charge).toFixed(2)})`);
+          coreGlow.addColorStop(0.35, `rgba(56,189,248,${(0.45 * charge).toFixed(2)})`);
+          coreGlow.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.fillStyle = coreGlow; ctx.beginPath(); ctx.arc(cx, cy, 128, 0, Math.PI * 2); ctx.fill();
+
+          // 10 glowing palladium/vibranium coil segments
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(tSec * 0.65);
+          for (let i = 0; i < 10; i++) {
+            const a0 = (i / 10) * Math.PI * 2 + 0.06;
+            const a1 = ((i + 1) / 10) * Math.PI * 2 - 0.06;
+            const lit = (i / 10) <= charge;
+            ctx.strokeStyle = lit ? 'rgba(186,230,253,0.92)' : 'rgba(56,189,248,0.22)';
+            ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(0, 0, 52, a0, a1); ctx.stroke();
+          }
+          // Inner Mark 85 Nanotech Inverted Triangle Core
+          ctx.strokeStyle = '#F0F9FF'; ctx.lineWidth = 2.6;
+          ctx.fillStyle = `rgba(56,189,248,${(0.42 * charge).toFixed(2)})`;
+          ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(27, -18); ctx.lineTo(-27, -18); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          // J.A.R.V.I.S. rotating targeting rings & gold alloy bezel
+          [76, 102, 126].forEach((rad, i) => {
+            ctx.save(); ctx.translate(cx, cy);
+            ctx.rotate(tSec * (i % 2 === 0 ? 1.35 : -0.95) + i);
+            ctx.strokeStyle = i === 1 ? 'rgba(212,166,74,0.78)' : 'rgba(91,169,230,0.68)';
+            ctx.lineWidth = i === 0 ? 2.2 : 1.4;
+            ctx.setLineDash(i === 2 ? [6, 10] : [20, 12]);
             ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
           });

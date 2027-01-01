@@ -47,29 +47,31 @@
     if (currentStep === 1) {
       const initial = (draft.name || 'N').trim().charAt(0).toUpperCase() || 'N';
       html = `
-        <div class="nx-wiz-step">
-          <div class="nx-wiz-preview glass-card">
+        <div class="nx-wiz-step" style="display:flex;flex-direction:column;gap:1.15rem;padding:0.25rem 0;">
+          <div class="nx-wiz-preview glass-card" style="padding:1.1rem 1.15rem;gap:0.95rem;">
             <span class="avatar-circle" id="wiz-prev-avatar">${FF.Utils.escapeHtml(initial)}</span>
             <div>
-              <div class="tiny-note" id="wiz-prev-alias">${FF.Utils.escapeHtml(draft.appAlias || 'NEXORA')}</div>
-              <strong id="wiz-prev-name">Command ready, ${FF.Utils.escapeHtml(draft.name || 'Friend')}</strong>
+              <div class="tiny-note" id="wiz-prev-alias" style="letter-spacing:0.12em;font-weight:700;">${FF.Utils.escapeHtml(draft.appAlias || 'NEXORA')}</div>
+              <strong id="wiz-prev-name" style="font-size:1.02rem;display:block;margin-top:0.15rem;">Command ready, ${FF.Utils.escapeHtml(draft.name || 'Friend')}</strong>
             </div>
           </div>
-          <label class="field-label">Call-Sign / Name
+          <div class="form-group" style="gap:0.48rem;margin:0;">
+            <label class="form-label" for="wiz-name">Call-Sign / Name</label>
             <input type="text" id="wiz-name" class="input-field" value="${FF.Utils.escapeHtml(draft.name)}" placeholder="e.g. Arnav" />
-          </label>
-          <label class="field-label">App Wordmark
+          </div>
+          <div class="form-group" style="gap:0.48rem;margin:0;">
+            <label class="form-label" for="wiz-alias">App Wordmark</label>
             <input type="text" id="wiz-alias" class="input-field" value="${FF.Utils.escapeHtml(draft.appAlias)}" placeholder="NEXORA" />
-          </label>
+          </div>
         </div>`;
     } else {
       html = `
-        <div class="nx-wiz-step">
-          <p class="tiny-note">Select your Primary Mission — auto-calibrates target date, focus quota, and starter syllabus.</p>
-          <div class="nx-wiz-grid">
+        <div class="nx-wiz-step" style="display:flex;flex-direction:column;gap:1.05rem;padding:0.25rem 0;">
+          <p class="muted-text" style="font-size:0.82rem;margin:0;">Select your Primary Mission — auto-calibrates target date, daily focus quota, and starter syllabus.</p>
+          <div class="nx-wiz-grid" style="display:grid;grid-template-columns:1fr;gap:0.75rem;">
             ${MISSIONS.map((m) => `
-              <button type="button" class="nx-wiz-card glass-card ${draft.missionId === m.id ? 'active' : ''}" data-wiz-mission="${m.id}">
-                <strong>${m.name}</strong>
+              <button type="button" class="nx-wiz-card glass-card ${draft.missionId === m.id ? 'active' : ''}" data-wiz-mission="${m.id}" style="padding:1rem 1.1rem;text-align:left;display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.95rem;">${m.name}</strong>
                 <span class="tiny-note">${m.goal} • ${(m.focusMins / 60).toFixed(0)}h/day</span>
               </button>
             `).join('')}
@@ -159,16 +161,16 @@
     };
 
     const html = `
-      <div class="nx-wizard-shell">
+      <div class="nx-wizard-shell" style="padding:0.25rem 0.1rem;">
         <div class="nx-wiz-progress-track"><div id="nx-wizard-progress" class="nx-wiz-progress-bar" style="width:50%;"></div></div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:0.55rem 0 0.75rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:0.85rem 0 1.15rem;">
           <span class="badge accent" id="nx-wiz-step-badge">STEP 1 OF 2</span>
           <button type="button" id="nx-wiz-skip-btn" class="btn btn-ghost btn-sm">Skip to Dashboard</button>
         </div>
-        <div id="nx-wizard-body"></div>
-        <div style="display:flex;justify-content:space-between;gap:0.6rem;margin-top:1rem;">
-          <button type="button" id="nx-wiz-prev-btn" class="btn btn-ghost btn-sm" disabled>Back</button>
-          <button type="button" id="nx-wiz-next-btn" class="btn btn-primary btn-sm">Continue</button>
+        <div id="nx-wizard-body" style="min-height:220px;"></div>
+        <div style="display:flex;justify-content:space-between;gap:0.85rem;margin-top:1.5rem;padding-top:0.85rem;border-top:1px solid rgba(255,255,255,0.08);">
+          <button type="button" id="nx-wiz-prev-btn" class="btn btn-ghost" disabled style="min-width:92px;">Back</button>
+          <button type="button" id="nx-wiz-next-btn" class="btn btn-primary" style="flex:1;">Continue</button>
         </div>
       </div>`;
 
