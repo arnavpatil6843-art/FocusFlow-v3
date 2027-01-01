@@ -1,8 +1,10 @@
 /**
- * Focusflow/js/app.js — Nexora V10.14 Orchestrator
+ * Focusflow/js/app.js — Nexora V10.16 Orchestrator
  * • Cached-rect 60fps GPU translate3d Home widget drag + 1-tap nudge + centered SVG ×
- * • Zero duplicate picker triggers (explicit hydration via FF.Utils.openModal & settings.js)
- * • Stealth/Panic: "stealth mode" in Smart Typer → custom code word + 6-digit PIN; 1 swipe + double tap locks
+ * • Stealth/Panic:
+ *   - First time: type "stealth mode" in Smart Typer to set a 6-digit PIN
+ *   - After setup: type the set 6-digit PIN in Smart Typer to open Stealth Settings & Vault
+ *   - 1 swipe + double tap on header locks immediately
  */
 (function () {
   'use strict';
@@ -795,28 +797,31 @@
   }
 
   function openStealthSetupModal(onDone) {
-    const st = S().getState().stealth || {};
+    const isConfigured = Boolean(S().getState().stealth?.configured);
     U().openModal({
-      title: 'Stealth Mode Setup',
+      title: isConfigured ? 'Change Stealth PIN' : 'Stealth Mode Setup',
       bodyHtml: `
         <form id="st-setup-form" class="stack-sm">
-          <div class="form-group"><label class="form-label" for="st-word">Custom Code Word</label><input id="st-word" class="input-field" value="${esc(st.triggerWord || '')}" placeholder="e.g. zenith" required></div>
           <div class="form-group"><label class="form-label" for="st-pin">6-Digit PIN</label><input id="st-pin" type="password" inputmode="numeric" maxlength="6" class="input-field" placeholder="••••••" required></div>
           <div class="form-group"><label class="form-label" for="st-pin2">Confirm 6-Digit PIN</label><input id="st-pin2" type="password" inputmode="numeric" maxlength="6" class="input-field" placeholder="••••••" required></div>
-          <div class="tiny-note">Type your custom code word in the header search bar, then enter your 6-digit PIN to open Stealth Settings. 1 swipe + double tap on the header locks immediately.</div>
+          <div class="tiny-note">Type this 6-digit PIN directly into the header search bar anytime to open Stealth Mode &amp; Vault. 1 swipe + double tap on the header locks immediately.</div>
           <button type="submit" class="btn btn-primary">Save &amp; Unlock</button>
         </form>`,
       onOpen: (body) => {
         body.querySelector('#st-setup-form').onsubmit = (e) => {
           e.preventDefault();
-          const word = body.querySelector('#st-word').value.trim().toLowerCase();
           const p1 = body.querySelector('#st-pin').value.trim();
           const p2 = body.querySelector('#st-pin2').value.trim();
-          if (!word) { U().showToast('Enter a custom code word'); return; }
           if (!/^\d{6}$/.test(p1) || p1 !== p2) { U().showToast('Enter matching 6-digit PINs'); return; }
-          S().updateState((s) => { s.stealth.triggerWord = word; s.stealth.pinHash = U().hashPin(p1); s.stealth.configured = true; }, true);
+          S().updateState((s) => {
+            s.stealth = s.stealth || {};
+            s.stealth.triggerWord = '';
+            s.stealth.pinHash = U().hashPin(p1);
+            s.stealth.configured = true;
+          }, true);
           stealthUnlocked = true;
           U().closeModal();
+          U().showToast('Stealth PIN saved');
           onDone?.();
         };
       }
@@ -825,25 +830,27 @@
 
   async function openPrivateVaultModal() {
     const draw = async () => {
-      const st = S().getState(); const notes = st.stealth?.vaultNotes || []; const keys = await M()?.listStealthKeys?.() || [];
-      const photos = []; for (const k of keys) { const d = await M().getStealthImage(k); if (d) photos.push({ key: k, data: d }); }
+      const st = S().getState();
+      const notes = st.stealth?.vaultNotes || [];
+      const keys = await M()?.listStealthKeys?.() || [];
+      const photos = [];
+      for (const k of keys) {
+        const d = await M().getStealthImage(k);
+        if (d) photos.push({ key: k, data: d });
+      }
       U().openModal({
         title: 'Stealth Settings & Vault',
         bodyHtml: `
-          <div class="flex-between"><span class="badge-pill badge-sage">Trigger: ${esc(st.stealth?.triggerWord || '#vault')}</span><button type="button" class="btn btn-danger btn-sm" id="pv-lock">Lock</button></div>
-          <div class="glass-subcard flex-between"><div><strong>Update Code Word</strong><div class="tiny-note">Smart Typer header search</div></div><button type="button" class="btn btn-ghost btn-sm" id="pv-reword">Change</button></div>
+          <div class="flex-between"><span class="badge-pill badge-sage">STEALTH • UNLOCKED</span><button type="button" class="btn btn-danger btn-sm" id="pv-lock">Lock</button></div>
+          <div class="glass-subcard flex-between"><div><strong>Change 6-Digit PIN</strong><div class="tiny-note">Used in header search bar to open Stealth</div></div><button type="button" class="btn btn-ghost btn-sm" id="pv-repin">Change</button></div>
+          <label class="glass-subcard switch-row" style="padding:0.72rem 0.95rem;"><div><strong style="font-size:0.86rem;">Auto-Relock on Background</strong><div class="tiny-note">Lock automatically when leaving app</div></div><span class="switch"><input type="checkbox" id="pv-autorelock" ${st.stealth?.autoRelock !== false ? 'checked' : ''}><span class="switch-slider"></span></span></label>
           <form id="pv-note-form" class="stack-sm"><textarea id="pv-note-inp" class="input-field" placeholder="Private note..." required></textarea><button type="submit" class="btn btn-primary btn-sm">+ Save Note</button></form>
           <div class="stack-sm">${notes.map((n) => `<div class="glass-subcard flex-between"><span style="font-size:0.84rem;">${esc(n.text)}</span><button type="button" class="icon-btn" style="min-width:26px;height:26px;" data-pv-ndel="${esc(n.id)}">${FF.Icons.close}</button></div>`).join('')}</div>
           <div class="glass-subcard stack-sm"><div class="flex-between"><strong style="font-size:0.84rem;">Photos (${photos.length})</strong><label class="btn btn-ghost btn-sm" style="cursor:pointer;" for="pv-photo-inp">+ Photo</label><input type="file" id="pv-photo-inp" accept="image/*" class="hidden"></div><div class="grid-2">${photos.map((p) => `<div style="position:relative;border-radius:10px;overflow:hidden;"><img src="${p.data}" alt="" style="width:100%;height:110px;object-fit:cover;display:block;"><button type="button" class="nx-widget-remove-btn" style="position:absolute;top:6px;right:6px;" data-pv-pdel="${esc(p.key)}" aria-label="Delete photo">${SVG_X}</button></div>`).join('')}</div></div>`,
         onOpen: (body) => {
           body.querySelector('#pv-lock').onclick = () => lockStealthNow(true);
-          body.querySelector('#pv-reword').onclick = () => {
-            U().openModal({
-              title: 'Change Code Word',
-              bodyHtml: `<form id="rw-f" class="stack-sm"><input id="rw-i" class="input-field" value="${esc(S().getState().stealth?.triggerWord || '')}" required><button class="btn btn-primary">Save</button></form>`,
-              onOpen: (b) => { b.querySelector('#rw-f').onsubmit = (e) => { e.preventDefault(); S().updateState((s) => { s.stealth.triggerWord = b.querySelector('#rw-i').value.trim().toLowerCase(); }, true); draw(); }; }
-            });
-          };
+          body.querySelector('#pv-repin').onclick = () => openStealthSetupModal(() => draw());
+          body.querySelector('#pv-autorelock').onchange = (e) => { S().updateState((s) => { s.stealth.autoRelock = e.target.checked; }, true); };
           body.querySelector('#pv-note-form').onsubmit = (e) => { e.preventDefault(); const t = body.querySelector('#pv-note-inp').value.trim(); if (!t) return; S().updateState((s) => { s.stealth.vaultNotes.unshift({ id: U().uid('vn'), text: t, createdAt: Date.now() }); }, true); draw(); };
           body.querySelectorAll('[data-pv-ndel]').forEach((b) => { b.onclick = () => { S().updateState((s) => { s.stealth.vaultNotes = s.stealth.vaultNotes.filter((x) => x.id !== b.dataset.pvNdel); }, true); draw(); }; });
           body.querySelector('#pv-photo-inp').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { await M().saveStealthImage(U().uid('sp'), r.result); draw(); }; r.readAsDataURL(f); };
@@ -852,6 +859,17 @@
       });
     };
     draw();
+  }
+
+  function unlockStealthFromSearch(rawPin) {
+    const st = S().getState().stealth || {};
+    if (!st.configured || !st.pinHash) return false;
+    if (U().hashPin(String(rawPin || '').trim()) !== st.pinHash) return false;
+    stealthUnlocked = true;
+    U().haptic?.(12);
+    openPrivateVaultModal();
+    if (FF.Navigation?.getCurrentView?.() === 'styleStudio') FF.StyleStudio?.render?.();
+    return true;
   }
 
   function openStealthVaultFlow(fromFirstTimeSetup = false) {
@@ -991,7 +1009,7 @@
     computeReadiness, getBossProgress, offlineExamEstimate, lookupExamDateAI,
     openBrainDumpModal, openSleepModal, openExamGoalModal, openBossBattleModal,
     renderLiveFocusPill, enterZen, exitZen, openPinOverlay, cancelPinOverlay,
-    openStealthVaultFlow, openStealthSetupModal, lockStealthNow,
+    openStealthVaultFlow, openStealthSetupModal, unlockStealthFromSearch, lockStealthNow,
     isStealthUnlocked: () => stealthUnlocked,
     isPickingExternalFile: () => isPickingExternalFile, markPickingExternalFile, syncNativeWidgets
   };
