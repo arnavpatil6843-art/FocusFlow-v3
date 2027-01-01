@@ -27,8 +27,40 @@
     studyTelemetry: true,
     scheduleGuard: true,
     fitnessOverload: true,
-    habitRules: true
+    habitRules: true,
+    voiceAssistant: true,
+    voicePersona: 'auto', // 'auto' | 'pitwall' | 'jarvis' | 'capcom' | 'monarch'
+    eyeTracker: false,
+    virtualCockpit: true,
+    batterySaverAuto: true
   };
+
+  let batteryLow = false;
+  if (typeof navigator !== 'undefined' && typeof navigator.getBattery === 'function') {
+    navigator.getBattery().then((bat) => {
+      const syncBat = () => { batteryLow = Boolean(!bat.charging && bat.level <= 0.22); };
+      syncBat();
+      bat.addEventListener?.('levelchange', syncBat);
+      bat.addEventListener?.('chargingchange', syncBat);
+    }).catch(() => {});
+  }
+
+  function getPerfProfile() {
+    const lowCores = typeof navigator !== 'undefined' && Number(navigator.hardwareConcurrency || 8) <= 4;
+    const saverOn = isEnabled('batterySaverAuto');
+    const lowPower = Boolean(saverOn && (lowCores || batteryLow));
+    return {
+      lowPower,
+      dprCap: Math.min(1.5, window.devicePixelRatio || 1),
+      shaderOctaves: lowPower ? 3 : 5,
+      targetFps: lowPower ? 30 : 60,
+      minFrameMs: lowPower ? 33 : 0
+    };
+  }
+
+  function clampDt(now, last) {
+    return Math.min(0.1, Math.max(0.001, (now - last) / 1000));
+  }
 
   function getFeatures() {
     const st = FF.Storage?.getState?.();
@@ -186,7 +218,8 @@
     const cv = document.createElement('canvas');
     cv.id = 'nx-coin-physics-canvas';
     cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99991;';
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const perf = getPerfProfile();
+    const dpr = perf.dprCap;
     const W = window.innerWidth;
     const H = window.innerHeight;
     cv.width = W * dpr;
@@ -226,11 +259,18 @@
     }
 
     const start = performance.now();
+    let lastTs = start;
     const lifeMs = 3100;
 
     function tick(now) {
       const elapsed = now - start;
-      Matter.Engine.update(engine, 16.67);
+      if (perf.minFrameMs && (now - lastTs) < perf.minFrameMs) {
+        activeCoinRaf = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = clampDt(now, lastTs);
+      lastTs = now;
+      Matter.Engine.update(engine, dt * 1000);
       ctx.clearRect(0, 0, W, H);
       const fade = elapsed > lifeMs - 650 ? Math.max(0, (lifeMs - elapsed) / 650) : 1;
       ctx.globalAlpha = fade;
@@ -353,11 +393,19 @@
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp, { passive: true });
 
+    const perf = getPerfProfile();
     let rafId = null;
+    let lastTs = performance.now();
     let dead = false;
-    function loop() {
+    function loop(now) {
       if (dead || !document.body.contains(containerEl)) { cleanup(); return; }
-      Matter.Engine.update(engine, 16.67);
+      if (perf.minFrameMs && (now - lastTs) < perf.minFrameMs) {
+        rafId = requestAnimationFrame(loop);
+        return;
+      }
+      const dt = clampDt(now, lastTs);
+      lastTs = now;
+      Matter.Engine.update(engine, dt * 1000);
       for (const it of items) {
         const tx = it.body.position.x - it.bw / 2;
         const ty = it.body.position.y - it.bh / 2;
@@ -701,6 +749,8 @@
 
   FF.Engines = {
     DEFAULT_FEATURES,
+    getPerfProfile,
+    clampDt,
     getFeatures,
     isEnabled,
     setFeature,

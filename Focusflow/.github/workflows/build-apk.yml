@@ -85,6 +85,8 @@ jobs:
           cp -r /tmp/nxvendor/node_modules/@mediapipe/tasks-vision/wasm/. assets/mediapipe/wasm/ || true
           curl -fSL "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task" \
             -o assets/mediapipe/pose_landmarker_heavy.task || true
+          curl -fSL "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task" \
+            -o assets/mediapipe/face_landmarker.task || true
 
           # 5. Encrypted Full Vault Backup ZIP Engine
           cp /tmp/nxvendor/node_modules/jszip/dist/jszip.min.js assets/vendor/
@@ -156,6 +158,17 @@ jobs:
           cp /tmp/nxengines2/node_modules/@xenova/transformers/dist/ort-wasm-simd.wasm assets/vendor/transformers/ || true
 
           rm -rf /tmp/nxengines2
+
+      - name: Bundle Offline FFmpeg.wasm Video Recap Engine
+        run: |
+          mkdir -p /tmp/nxfm assets/vendor/ffmpeg
+          npm --prefix /tmp/nxfm install --no-save @ffmpeg/ffmpeg @ffmpeg/util @ffmpeg/core
+          cp /tmp/nxfm/node_modules/@ffmpeg/ffmpeg/dist/umd/ffmpeg.js assets/vendor/ffmpeg/
+          cp /tmp/nxfm/node_modules/@ffmpeg/ffmpeg/dist/umd/43.ffmpeg.js assets/vendor/ffmpeg/
+          cp /tmp/nxfm/node_modules/@ffmpeg/util/dist/umd/index.js assets/vendor/ffmpeg/ffmpeg-util.js
+          cp /tmp/nxfm/node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js assets/vendor/ffmpeg/ || true
+          cp /tmp/nxfm/node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.wasm assets/vendor/ffmpeg/ || true
+          rm -rf /tmp/nxfm
           du -sh assets/vendor assets/vendor/*
 
       - name: Prepare web assets

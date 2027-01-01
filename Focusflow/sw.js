@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexora-crystal-v12.0.0';
+const CACHE_NAME = 'nexora-crystal-v13.1.0';
 
 const APP_ASSETS = [
   './',
@@ -28,6 +28,10 @@ const APP_ASSETS = [
   './js/settings.js',
   './js/guide.js',
   './js/setupwizard.js',
+  './js/voiceassistant.js',
+  './js/eyetracker.js',
+  './js/cockpit.js',
+  './js/cinematrailer.js',
   './js/app.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png'
