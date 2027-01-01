@@ -1,14 +1,16 @@
 /**
- * Focusflow/js/utils.js — Nexora V10.14 Utilities, Formatters & Bulletproof Glass Pickers
+ * Focusflow/js/utils.js — Nexora V10.16 Utilities, Formatters & Aesthetic Glass Pickers
  * • Self-healing picker backdrop mounted directly on document.body at z-index: 999999
- * • Strictly idempotent hydration (scrubs any duplicate triggers & hides native controls)
- * • Exports openSelectPicker, openDatePicker, openTimePicker, syncPickerTrigger
+ * • Automatic idempotent hydration across modals & inline views (no native Android pickers/icons)
+ * • Exports full utility set + compatibility aliases (parseTimeToMins, playTone, playChime, upgradeAllControls)
  */
 (function () {
   'use strict';
 
   const FF = (window.FF = window.FF || {});
   let activeModalOnClose = null;
+  let audioCtx = null;
+  let obsStarted = false;
 
   const SVG_CHEVRON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const SVG_CLOCK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -23,7 +25,8 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function uid(prefix = 'id') {
@@ -82,7 +85,7 @@
   }
 
   function hashPin(pin) {
-    const s = String(pin || '');
+    const s = `nx_salt_${String(pin || '')}`;
     let h1 = 0x811c9dc5;
     for (let i = 0; i < s.length; i++) {
       h1 ^= s.charCodeAt(i);
@@ -93,19 +96,60 @@
 
   function haptic(ms = 8) {
     try {
-      if (FF.Storage?.getState?.()?.settings?.hapticsEnabled === false) return;
-      if (navigator.vibrate) navigator.vibrate(ms);
+      const st = FF.Storage?.getState?.();
+      if (st?.settings?.hapticsEnabled === false || st?.settings?.soundProfile === 'silent') return;
+      navigator.vibrate?.(ms);
     } catch (_) {}
   }
 
-  function showToast(msg, opts = {}) {
+  function playTone() {
+    try {
+      const st = FF.Storage?.getState?.();
+      if (st?.settings?.soundProfile === 'silent') return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.12);
+        gain.gain.linearRampToValueAtTime(0.085, now + idx * 0.12 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.12 + 0.48);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.12);
+        osc.stop(now + idx * 0.12 + 0.52);
+      });
+    } catch (_) {}
+  }
+
+  function showToast(msg, opts = {}, action = null) {
+    const duration = typeof opts === 'number' ? opts : (opts?.duration || 2400);
     const container = document.getElementById('toast-container');
     if (!container) return;
     const el = document.createElement('div');
     el.className = 'toast';
-    el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+    const span = document.createElement('span');
+    span.textContent = String(msg || '');
+    el.appendChild(span);
+    const act = action || opts?.action;
+    if (act?.label && typeof act.onClick === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-ghost btn-sm';
+      btn.textContent = act.label;
+      btn.onclick = () => {
+        act.onClick();
+        el.remove();
+      };
+      el.appendChild(btn);
+    }
     container.appendChild(el);
-    setTimeout(() => { el.remove(); }, opts.duration || 2400);
+    setTimeout(() => { el.remove(); }, duration);
   }
 
   /* -------------------- Self-Healing Frosted Glass Pickers -------------------- */
@@ -141,8 +185,7 @@
   }
 
   function closeGlassPicker() {
-    const bd = document.getElementById('ff-glass-picker-backdrop');
-    if (bd) bd.classList.add('hidden');
+    document.getElementById('ff-glass-picker-backdrop')?.classList.add('hidden');
   }
 
   function getDisplayTextForControl(el) {
@@ -164,6 +207,11 @@
     if (valNode) valNode.textContent = getDisplayTextForControl(el);
   }
 
+  function dispatchControlChange(el) {
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
   function openSelectPicker(selectEl) {
     if (!selectEl) return;
     const { bd, dlg } = ensurePickerOverlay();
@@ -180,18 +228,19 @@
           const active = o.value === selectEl.value;
           return `<button type="button" class="ff-select-opt ${active ? 'active' : ''}" data-pk-val="${escapeHtml(o.value)}">
             <span>${escapeHtml(o.textContent)}</span>
-            <span style="display:inline-flex;color:var(--accent-primary);">${active ? SVG_CHECK : ''}</span>
+            <span style="display:inline-flex;color:var(--accent-primary);flex-shrink:0;">${active ? SVG_CHECK : ''}</span>
           </button>`;
         }).join('')}
       </div>`;
 
     bd.classList.remove('hidden');
     dlg.querySelector('#ff-pk-close').onclick = closeGlassPicker;
+    dlg.querySelector('.ff-select-opt.active')?.scrollIntoView({ block: 'nearest' });
     dlg.querySelectorAll('[data-pk-val]').forEach((btn) => {
       btn.onclick = () => {
         selectEl.value = btn.dataset.pkVal;
         syncPickerTrigger(selectEl);
-        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+        dispatchControlChange(selectEl);
         haptic(6);
         closeGlassPicker();
       };
@@ -203,6 +252,14 @@
     const { bd, dlg } = ensurePickerOverlay();
     const curVal = /^\d{4}-\d{2}-\d{2}$/.test(inputEl.value) ? inputEl.value : todayStr();
     let [yr, mo] = curVal.split('-').map(Number);
+
+    const applyDate = (iso) => {
+      inputEl.value = iso;
+      syncPickerTrigger(inputEl);
+      dispatchControlChange(inputEl);
+      haptic(6);
+      closeGlassPicker();
+    };
 
     const draw = () => {
       const firstDay = new Date(yr, mo - 1, 1).getDay();
@@ -216,14 +273,24 @@
         const iso = `${yr}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const isSel = iso === inputEl.value;
         const isTod = iso === today;
-        cells.push(`<button type="button" class="ff-cal-cell ${isSel ? 'active' : ''}" style="${!isSel && isTod ? 'border-color:var(--accent-primary);color:var(--accent-primary);' : ''}" data-cal-iso="${iso}">${d}</button>`);
+        cells.push(`<button type="button" class="ff-cal-cell ${isSel ? 'active' : ''} ${!isSel && isTod ? 'today' : ''}" data-cal-iso="${iso}">${d}</button>`);
       }
 
       dlg.innerHTML = `
+        <div class="modal-header" style="padding:0 0 0.45rem;">
+          <h3>Select Date</h3>
+          <button type="button" class="icon-btn" id="ff-cal-close" aria-label="Close">${SVG_CLOSE}</button>
+        </div>
         <div class="ff-cal-header">
-          <button type="button" class="icon-btn" id="ff-cal-prev" aria-label="Previous month">${SVG_PREV}</button>
-          <strong style="font-size:0.95rem;">${escapeHtml(moLabel)}</strong>
-          <button type="button" class="icon-btn" id="ff-cal-next" aria-label="Next month">${SVG_NEXT}</button>
+          <div style="display:flex;gap:0.25rem;">
+            <button type="button" class="icon-btn" id="ff-cal-prev-yr" aria-label="Previous year" title="Previous Year">«</button>
+            <button type="button" class="icon-btn" id="ff-cal-prev" aria-label="Previous month">${SVG_PREV}</button>
+          </div>
+          <strong style="font-size:0.95rem;text-align:center;">${escapeHtml(moLabel)}</strong>
+          <div style="display:flex;gap:0.25rem;">
+            <button type="button" class="icon-btn" id="ff-cal-next" aria-label="Next month">${SVG_NEXT}</button>
+            <button type="button" class="icon-btn" id="ff-cal-next-yr" aria-label="Next year" title="Next Year">»</button>
+          </div>
         </div>
         <div class="ff-cal-grid" style="margin-bottom:-2px;">
           ${weekdays.map((w) => `<div class="tiny-note" style="text-align:center;font-weight:700;">${w}</div>`).join('')}
@@ -231,27 +298,18 @@
         <div class="ff-cal-grid">${cells.join('')}</div>
         <div class="grid-2" style="margin-top:0.2rem;">
           <button type="button" class="btn btn-sage btn-sm" id="ff-cal-today">Today</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="ff-cal-close">Cancel</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="ff-cal-tmr">Tomorrow</button>
         </div>`;
 
+      dlg.querySelector('#ff-cal-prev-yr').onclick = () => { yr--; draw(); };
+      dlg.querySelector('#ff-cal-next-yr').onclick = () => { yr++; draw(); };
       dlg.querySelector('#ff-cal-prev').onclick = () => { mo--; if (mo < 1) { mo = 12; yr--; } draw(); };
       dlg.querySelector('#ff-cal-next').onclick = () => { mo++; if (mo > 12) { mo = 1; yr++; } draw(); };
       dlg.querySelector('#ff-cal-close').onclick = closeGlassPicker;
-      dlg.querySelector('#ff-cal-today').onclick = () => {
-        inputEl.value = today;
-        syncPickerTrigger(inputEl);
-        inputEl.dispatchEvent(new Event('change', { bubbles: true }));
-        haptic(6);
-        closeGlassPicker();
-      };
+      dlg.querySelector('#ff-cal-today').onclick = () => applyDate(today);
+      dlg.querySelector('#ff-cal-tmr').onclick = () => applyDate(addDays(today, 1));
       dlg.querySelectorAll('[data-cal-iso]').forEach((b) => {
-        b.onclick = () => {
-          inputEl.value = b.dataset.calIso;
-          syncPickerTrigger(inputEl);
-          inputEl.dispatchEvent(new Event('change', { bubbles: true }));
-          haptic(6);
-          closeGlassPicker();
-        };
+        b.onclick = () => applyDate(b.dataset.calIso);
       });
     };
 
@@ -259,17 +317,15 @@
     draw();
   }
 
-  function openTimePicker(inputEl) {
-    if (!inputEl) return;
+  function openTimePicker(inputEl, _trig, onSel = null) {
     const { bd, dlg } = ensurePickerOverlay();
-    const parts = String(inputEl.value || '09:00').split(':');
+    const parts = String(inputEl?.value || '09:00').split(':');
     const h24Init = clamp(parts[0], 0, 23);
     const mInit = clamp(parts[1], 0, 59);
 
     let ampm = h24Init >= 12 ? 'PM' : 'AM';
     let h12 = h24Init % 12 || 12;
-    let mm = Math.round(mInit / 5) * 5;
-    if (mm >= 60) mm = 55;
+    let mm = mInit;
 
     const to24h = () => {
       let h = h12 % 12;
@@ -279,53 +335,75 @@
 
     const draw = () => {
       const hrs = Array.from({ length: 12 }, (_, i) => i + 1);
-      const mins = Array.from({ length: 12 }, (_, i) => i * 5);
+      const mins = Array.from({ length: 60 }, (_, i) => i);
       const preview = `${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${ampm}`;
+      const hhmm24 = to24h();
 
       dlg.innerHTML = `
-        <div class="modal-header" style="padding:0 0 0.5rem;">
+        <div class="modal-header" style="padding:0 0 0.45rem;">
           <h3 class="tabular-nums">${preview}</h3>
           <button type="button" class="icon-btn" id="ff-tm-close" aria-label="Close">${SVG_CLOSE}</button>
         </div>
-        <div class="segmented-pill-row" style="margin-bottom:0.2rem;">
+        <div class="nx-time-presets">
+          ${['07:00', '09:00', '12:00', '15:00', '18:00', '21:00'].map((p) =>
+            `<button type="button" class="chip-btn ${hhmm24 === p ? 'active' : ''}" data-tm-pre="${p}">${formatTime12h(p)}</button>`
+          ).join('')}
+        </div>
+        <div class="segmented-pill-row" style="margin:0.1rem 0;">
           <button type="button" class="segmented-pill-item ${ampm === 'AM' ? 'active' : ''}" data-tm-ap="AM">AM</button>
           <button type="button" class="segmented-pill-item ${ampm === 'PM' ? 'active' : ''}" data-tm-ap="PM">PM</button>
         </div>
         <div class="nx-time-wheel-grid">
-          <div class="nx-wheel-col">
-            <div class="tiny-note" style="text-align:center;padding:0.2rem 0;font-weight:700;">HOUR</div>
+          <div class="nx-wheel-col" id="ff-tm-hcol">
+            <div class="nx-wheel-head">HOUR</div>
             ${hrs.map((h) => `<button type="button" class="ff-select-opt ${h === h12 ? 'active' : ''}" style="justify-content:center;" data-tm-h="${h}">${String(h).padStart(2, '0')}</button>`).join('')}
           </div>
-          <div class="nx-wheel-col">
-            <div class="tiny-note" style="text-align:center;padding:0.2rem 0;font-weight:700;">MIN</div>
+          <div class="nx-wheel-col" id="ff-tm-mcol">
+            <div class="nx-wheel-head">MIN</div>
             ${mins.map((m) => `<button type="button" class="ff-select-opt ${m === mm ? 'active' : ''}" style="justify-content:center;" data-tm-m="${m}">${String(m).padStart(2, '0')}</button>`).join('')}
           </div>
         </div>
-        <button type="button" class="btn btn-primary" id="ff-tm-ok">Apply Time</button>`;
+        <button type="button" class="btn btn-primary" id="ff-tm-ok">Apply ${preview}</button>`;
 
       dlg.querySelector('#ff-tm-close').onclick = closeGlassPicker;
+      dlg.querySelectorAll('[data-tm-pre]').forEach((b) => {
+        b.onclick = () => {
+          const [ph, pm] = b.dataset.tmPre.split(':').map(Number);
+          ampm = ph >= 12 ? 'PM' : 'AM';
+          h12 = ph % 12 || 12;
+          mm = pm;
+          draw();
+        };
+      });
       dlg.querySelectorAll('[data-tm-ap]').forEach((b) => { b.onclick = () => { ampm = b.dataset.tmAp; draw(); }; });
       dlg.querySelectorAll('[data-tm-h]').forEach((b) => { b.onclick = () => { h12 = Number(b.dataset.tmH); draw(); }; });
       dlg.querySelectorAll('[data-tm-m]').forEach((b) => { b.onclick = () => { mm = Number(b.dataset.tmM); draw(); }; });
       dlg.querySelector('#ff-tm-ok').onclick = () => {
-        inputEl.value = to24h();
-        syncPickerTrigger(inputEl);
-        inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+        const val = to24h();
+        if (inputEl) {
+          inputEl.value = val;
+          syncPickerTrigger(inputEl);
+          dispatchControlChange(inputEl);
+        }
+        if (typeof onSel === 'function') onSel(val);
         haptic(6);
         closeGlassPicker();
       };
+
+      dlg.querySelector('#ff-tm-hcol .active')?.scrollIntoView({ block: 'center' });
+      dlg.querySelector('#ff-tm-mcol .active')?.scrollIntoView({ block: 'center' });
     };
 
     bd.classList.remove('hidden');
     draw();
   }
 
-  function hydrateGlassPickers(container) {
+  function hydrateGlassPickers(container = document.body) {
     if (!container) return;
     ensurePickerOverlay();
 
     container.querySelectorAll('select, input[type="date"], input[type="time"]').forEach((el) => {
-      if (el.dataset.noGlass === '1') return;
+      if (el.dataset.noGlass === '1' || el.closest('#ff-glass-picker-backdrop')) return;
       if (el.classList.contains('hidden') && !el.classList.contains('ff-native-hidden')) return;
 
       let next = el.nextElementSibling;
@@ -367,6 +445,21 @@
     });
   }
 
+  function initGlassControlObserver() {
+    if (obsStarted || !document.body) return;
+    obsStarted = true;
+    hydrateGlassPickers(document.body);
+    let raf = null;
+    new MutationObserver((mutations) => {
+      const onlyPicker = mutations.every((m) => m.target?.closest?.('#ff-glass-picker-backdrop'));
+      if (onlyPicker || raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = null;
+        hydrateGlassPickers(document.body);
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   function openModal({ title = 'Dialog', bodyHtml = '', footerHtml = '', onOpen = null, onClose = null } = {}) {
     const bd = document.getElementById('modal-backdrop');
     const titleEl = document.getElementById('modal-title');
@@ -397,10 +490,17 @@
     }
   }
 
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initGlassControlObserver);
+  } else {
+    initGlassControlObserver();
+  }
+
   FF.Utils = {
     escapeHtml, uid, clamp, todayStr, addDays, formatDateDisplay, formatTime12h,
-    parseTimeToMinutes, formatDuration, hashPin, haptic, showToast,
-    openModal, closeModal, hydrateGlassPickers, syncPickerTrigger,
-    openSelectPicker, openDatePicker, openTimePicker, closeGlassPicker
+    parseTimeToMinutes, parseTimeToMins: parseTimeToMinutes, formatDuration, hashPin,
+    haptic, playTone, playChime: playTone, showToast,
+    openModal, closeModal, hydrateGlassPickers, upgradeAllControls: hydrateGlassPickers,
+    syncPickerTrigger, openSelectPicker, openDatePicker, openTimePicker, closeGlassPicker
   };
 })();
