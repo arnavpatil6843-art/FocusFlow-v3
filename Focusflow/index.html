@@ -156,6 +156,19 @@
         <button type="button" id="zen-toggle-btn" class="btn btn-primary">Pause</button>
         <button type="button" id="zen-finish-btn" class="btn btn-danger">Finish Session</button>
       </div>
+      <div id="zen-ai-bar" class="zen-ai-bar hidden" role="region" aria-label="AI Guardian Live Voice">
+        <button type="button" id="zen-ai-mic-btn" class="zen-ai-orb-btn" aria-label="Talk to AI Guardian">
+          <span class="zen-ai-ring"></span>
+          <span class="zen-ai-core"></span>
+        </button>
+        <div class="zen-ai-meta">
+          <div class="zen-ai-status" id="zen-ai-status">AI Guardian Standing By • Tap to Speak</div>
+          <div class="nx-voice-wave mini" id="zen-ai-wave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <button type="button" id="zen-ai-handsfree-btn" class="btn btn-ghost btn-sm" title="Hands-Free Auto Listen">Auto</button>
+      </div>
     </div>
   </div>
 

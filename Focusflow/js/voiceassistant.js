@@ -226,25 +226,114 @@
     return { reply, actions, lang, emotion, persona: persona.name };
   }
 
-  function speak(text, emotion = 'steady') {
+  let handsFree = true;
+  let isSpeaking = false;
+
+  function setVoiceVisualState(mode, statusText) {
+    const orbStage = document.getElementById('nx-voice-orb-stage');
+    const zenBar = document.getElementById('zen-ai-bar');
+    const zenStatus = document.getElementById('zen-ai-status');
+    const headerBtn = document.getElementById('header-ai-btn');
+    const stateLabel = document.getElementById('nx-voice-state-label');
+
+    [orbStage, zenBar, headerBtn].forEach((el) => {
+      if (!el) return;
+      el.classList.toggle('listening', mode === 'listening');
+      el.classList.toggle('speaking', mode === 'speaking');
+    });
+    if (stateLabel && statusText) stateLabel.textContent = statusText;
+    if (zenStatus && statusText) zenStatus.textContent = statusText;
+  }
+
+  function speak(text, emotion = 'steady', onDone) {
     try {
-      if (!('speechSynthesis' in window)) return;
+      if (!('speechSynthesis' in window)) { onDone?.(); return; }
       const st = FF.Storage?.getState?.();
-      if (st?.settings?.soundProfile === 'silent') return;
+      if (st?.settings?.soundProfile === 'silent') { onDone?.(); return; }
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(String(text || ''));
       if (emotion === 'stress' || emotion === 'fatigue') {
         utter.rate = 0.92;
         utter.pitch = 0.86;
       } else if (emotion === 'procrastination' || emotion === 'excited') {
-        utter.rate = 1.12;
-        utter.pitch = 1.12;
+        utter.rate = 1.10;
+        utter.pitch = 1.10;
       } else {
         utter.rate = 1.02;
         utter.pitch = 0.98;
       }
+      isSpeaking = true;
+      setVoiceVisualState('speaking', 'Guardian Speaking...');
+      utter.onend = () => {
+        isSpeaking = false;
+        setVoiceVisualState('idle', studyCompanionActive ? 'AI Guardian Live • Tap to Speak' : 'Tap Orb to Speak');
+        onDone?.();
+      };
+      utter.onerror = () => {
+        isSpeaking = false;
+        setVoiceVisualState('idle', 'Tap Orb to Speak');
+        onDone?.();
+      };
       window.speechSynthesis.speak(utter);
-    } catch (_) {}
+    } catch (_) {
+      isSpeaking = false;
+      onDone?.();
+    }
+  }
+
+  function startListening({ onResult, onUnavailable } = {}) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      onUnavailable?.();
+      return false;
+    }
+    if (isListening && recognition) {
+      try { recognition.stop(); } catch (_) {}
+      return false;
+    }
+    try { window.speechSynthesis?.cancel?.(); } catch (_) {}
+    recognition = new SR();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    isListening = true;
+    setVoiceVisualState('listening', 'Listening (Hindi • Marathi • English)...');
+
+    let finalTranscript = '';
+    recognition.onresult = (ev) => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const tr = ev.results[i][0]?.transcript || '';
+        if (ev.results[i].isFinal) finalTranscript += tr + ' ';
+        else interim += tr;
+      }
+      const preview = (finalTranscript + interim).trim();
+      if (preview) setVoiceVisualState('listening', `"${preview}"`);
+      if (finalTranscript.trim()) {
+        const doneTxt = finalTranscript.trim();
+        finalTranscript = '';
+        try { recognition.stop(); } catch (_) {}
+        onResult?.(doneTxt);
+      }
+    };
+    recognition.onerror = () => {
+      isListening = false;
+      setVoiceVisualState('idle', studyCompanionActive ? 'AI Guardian Live • Tap to Speak' : 'Tap Orb to Speak');
+    };
+    recognition.onend = () => {
+      isListening = false;
+      if (!isSpeaking) {
+        setVoiceVisualState('idle', studyCompanionActive ? 'AI Guardian Live • Tap to Speak' : 'Tap Orb to Speak');
+      }
+    };
+    try {
+      recognition.start();
+      return true;
+    } catch (_) {
+      isListening = false;
+      setVoiceVisualState('idle', 'Tap Orb to Speak');
+      return false;
+    }
   }
 
   let companionTimer = null;
@@ -256,11 +345,44 @@
     return f.aiAssistant !== false && f.voiceAssistant !== false;
   }
 
+  function bindZenVoiceBar() {
+    const zenBar = document.getElementById('zen-ai-bar');
+    const micBtn = document.getElementById('zen-ai-mic-btn');
+    const autoBtn = document.getElementById('zen-ai-handsfree-btn');
+    if (!zenBar) return;
+    zenBar.classList.toggle('hidden', !isEnabled() || !studyCompanionActive);
+    if (autoBtn) {
+      autoBtn.classList.toggle('active', handsFree);
+      autoBtn.textContent = handsFree ? 'Auto: ON' : 'Auto: OFF';
+      autoBtn.onclick = () => {
+        handsFree = !handsFree;
+        autoBtn.classList.toggle('active', handsFree);
+        autoBtn.textContent = handsFree ? 'Auto: ON' : 'Auto: OFF';
+      };
+    }
+    if (micBtn) {
+      micBtn.onclick = () => {
+        const triggerListen = () => startListening({
+          onResult: (transcript) => {
+            const res = parseIntents(transcript);
+            FF.Utils?.showToast?.(`Guardian: ${res.reply}`, { duration: 4000 });
+            speak(res.reply, res.emotion, () => {
+              if (handsFree && studyCompanionActive) setTimeout(triggerListen, 320);
+            });
+          },
+          onUnavailable: () => open()
+        });
+        triggerListen();
+      };
+    }
+  }
+
   function startStudyCompanion() {
     if (!isEnabled()) return;
     stopStudyCompanion();
     studyCompanionActive = true;
     document.getElementById('header-ai-btn')?.classList.add('study-active');
+    bindZenVoiceBar();
     checkInStudyStart();
     companionTimer = setInterval(() => {
       if (!studyCompanionActive || !isEnabled()) { stopStudyCompanion(); return; }
@@ -280,6 +402,10 @@
     studyCompanionActive = false;
     if (companionTimer) { clearInterval(companionTimer); companionTimer = null; }
     document.getElementById('header-ai-btn')?.classList.remove('study-active');
+    document.getElementById('zen-ai-bar')?.classList.add('hidden');
+    if (isListening && recognition) {
+      try { recognition.stop(); } catch (_) {}
+    }
   }
 
   function checkInStudyStart() {
@@ -305,42 +431,57 @@
 
   function open() {
     if (!isEnabled()) {
-      FF.Utils?.showToast?.('Enable AI Guardian in Settings → 04 Audio & AI Guardian');
+      FF.Utils?.showToast?.('Enable AI Guardian in Settings → 04 Spatial Audio & Haptic Studio');
       return;
     }
-    const emo = 'steady';
-    const p = PERSONAS[getPersonaKey(emo)];
+    const p = PERSONAS[getPersonaKey('steady')];
     const bodyHtml = `
       <div class="nx-voice-sheet">
         <div class="nx-voice-header-badge">
           <span class="badge accent">${p.name}</span>
-          <span class="tiny-note">Hindi • Marathi • English • Hinglish • Manglish</span>
+          <button type="button" id="nx-voice-handsfree-pill" class="chip-btn ${handsFree ? 'active' : ''}" style="font-size:0.68rem;">Hands-Free: ${handsFree ? 'ON' : 'OFF'}</button>
         </div>
+
+        <div id="nx-voice-orb-stage" class="nx-voice-orb-stage">
+          <button type="button" id="nx-voice-main-orb" class="nx-voice-main-orb" aria-label="Tap to Speak">
+            <span class="nx-voice-halo"></span>
+            <span class="nx-voice-core"></span>
+            <span class="nx-voice-mic-label">MIC</span>
+          </button>
+          <div class="nx-voice-wave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div id="nx-voice-state-label" class="tiny-note" style="font-weight:700;letter-spacing:0.04em;">Tap Orb to Speak • Hindi / Marathi / English</div>
+        </div>
+
         <div id="nx-voice-log" class="nx-voice-log">
-          <div class="nx-voice-msg bot">${p.prefix} Speak or type any multi-intent command.</div>
+          <div class="nx-voice-msg bot">${p.prefix} Speak freely — I'll listen, respond in voice, and execute your schedule.</div>
         </div>
+
         <div class="nx-voice-chips">
           <button type="button" class="chip-btn" data-voice-sample="Aaj Physics ke 2 chapters complete karne hai aur gym bhi jana hai, schedule kar de">Hinglish Schedule</button>
           <button type="button" class="chip-btn" data-voice-sample="Aaj abhyas 50 min focus suru kar">Manglish Focus</button>
           <button type="button" class="chip-btn" data-voice-sample="Log 45 mins Chemistry">Log 45m</button>
         </div>
+
         <div class="nx-voice-input-row">
-          <input type="text" id="nx-voice-input" class="input input-field" placeholder="Ask Nexora AI (e.g. schedule Physics + Gym)..." />
-          <button type="button" id="nx-voice-mic-btn" class="btn btn-ghost btn-sm" aria-label="Voice Input">Mic</button>
+          <input type="text" id="nx-voice-input" class="input input-field" placeholder="Or type command here..." />
           <button type="button" id="nx-voice-send-btn" class="btn btn-primary btn-sm">Run</button>
         </div>
       </div>`;
 
     FF.Utils?.openModal?.({
-      title: 'Nexora AI Assistant',
+      title: 'Nexora Voice Guardian',
       bodyHtml,
       onOpen: () => {
         const logEl = document.getElementById('nx-voice-log');
         const inputEl = document.getElementById('nx-voice-input');
-        const micBtn = document.getElementById('nx-voice-mic-btn');
+        const mainOrb = document.getElementById('nx-voice-main-orb');
         const sendBtn = document.getElementById('nx-voice-send-btn');
+        const hfPill = document.getElementById('nx-voice-handsfree-pill');
 
-        const runText = (txt) => {
+        const runText = (txt, fromVoice = false) => {
           const clean = String(txt || '').trim();
           if (!clean) return;
           if (logEl) {
@@ -351,44 +492,51 @@
             logEl.insertAdjacentHTML('beforeend', `<div class="nx-voice-msg bot"><strong>${res.persona} (${res.lang}/${res.emotion}):</strong> ${FF.Utils?.escapeHtml?.(res.reply) || res.reply}</div>`);
             logEl.scrollTop = logEl.scrollHeight;
           }
-          speak(res.reply, res.emotion);
+          speak(res.reply, res.emotion, () => {
+            if (fromVoice && handsFree && document.getElementById('nx-voice-orb-stage')) {
+              setTimeout(() => triggerVoice(), 350);
+            }
+          });
           if (inputEl) inputEl.value = '';
         };
 
-        sendBtn?.addEventListener('click', () => runText(inputEl?.value));
-        inputEl?.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') { e.preventDefault(); runText(inputEl.value); }
-        });
-        document.querySelectorAll('[data-voice-sample]').forEach((btn) => {
-          btn.addEventListener('click', () => runText(btn.getAttribute('data-voice-sample')));
+        const triggerVoice = () => {
+          startListening({
+            onResult: (transcript) => {
+              if (inputEl) inputEl.value = transcript;
+              runText(transcript, true);
+            },
+            onUnavailable: () => {
+              setVoiceVisualState('idle', 'Mic unavailable on this WebView — type below');
+              inputEl?.focus();
+            }
+          });
+        };
+
+        hfPill?.addEventListener('click', () => {
+          handsFree = !handsFree;
+          hfPill.classList.toggle('active', handsFree);
+          hfPill.textContent = `Hands-Free: ${handsFree ? 'ON' : 'OFF'}`;
         });
 
-        micBtn?.addEventListener('click', () => {
-          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-          if (!SR) {
-            FF.Utils?.showToast?.('Voice mic unavailable — type command below');
-            inputEl?.focus();
-            return;
-          }
-          if (isListening && recognition) {
-            recognition.stop();
-            return;
-          }
-          recognition = new SR();
-          recognition.lang = 'en-IN';
-          recognition.interimResults = false;
-          recognition.maxAlternatives = 1;
-          isListening = true;
-          micBtn.textContent = 'Listening...';
-          recognition.onresult = (ev) => {
-            const transcript = ev.results?.[0]?.[0]?.transcript || '';
-            if (inputEl) inputEl.value = transcript;
-            runText(transcript);
-          };
-          recognition.onerror = () => { isListening = false; micBtn.textContent = 'Mic'; };
-          recognition.onend = () => { isListening = false; micBtn.textContent = 'Mic'; };
-          try { recognition.start(); } catch (_) { isListening = false; micBtn.textContent = 'Mic'; }
+        mainOrb?.addEventListener('click', triggerVoice);
+        sendBtn?.addEventListener('click', () => runText(inputEl?.value, false));
+        inputEl?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); runText(inputEl.value, false); }
         });
+        document.querySelectorAll('[data-voice-sample]').forEach((btn) => {
+          btn.addEventListener('click', () => runText(btn.getAttribute('data-voice-sample'), false));
+        });
+
+        // Auto-activate voice listening on open
+        setTimeout(() => {
+          if (document.getElementById('nx-voice-orb-stage')) triggerVoice();
+        }, 280);
+      },
+      onClose: () => {
+        if (isListening && recognition) {
+          try { recognition.stop(); } catch (_) {}
+        }
       }
     });
   }
@@ -401,7 +549,7 @@
       btn.classList.toggle('study-active', enabled && studyCompanionActive);
     }
     if (!enabled) stopStudyCompanion();
-    // Clean up any legacy floating FAB if present
+    else bindZenVoiceBar();
     document.getElementById('nx-voice-fab')?.remove();
   }
 
