@@ -517,15 +517,6 @@ public class NexoraWidgetHelper {
                 break;
             }
         }
-        // Rolls-Royce dual-hairline coachline frame on all themed Android widgets
-        if (!"translucent".equals(concept) && !"none".equals(concept)) {
-            Paint coach = new Paint(Paint.ANTI_ALIAS_FLAG);
-            coach.setStyle(Paint.Style.STROKE);
-            coach.setStrokeWidth(1.2f * s);
-            coach.setColor(withAlpha(accent, 68));
-            float ins = 7.5f * s;
-            c.drawRoundRect(new RectF(ins, ins, w - ins, h - ins), Math.max(4f, corner - ins), Math.max(4f, corner - ins), coach);
-        }
     }
 
     private static Bitmap renderWidgetBitmap(Context ctx, int type, SharedPreferences sp, int w, int h) {

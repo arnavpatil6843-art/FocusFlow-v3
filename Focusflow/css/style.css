@@ -1231,13 +1231,22 @@ body.home-edit-active .bento-card.nx-drop-target {
   border-radius: 4px;
 }
 
-/* Rolls-Royce Coachline & Every-Pixel Bespoke Theme Detailing */
-[data-concept]:not([data-concept="none"]) .glass-card,
-[data-concept]:not([data-concept="none"]) .bento-card {
-  box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.42),
-    inset 0 0 0 1px rgba(var(--primary-rgb), 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+/* Per-Part Micro-Engineered Specifications Across All 21 Worlds */
+[data-concept]:not([data-concept="none"]) .glass-subcard {
+  border: 1px solid rgba(var(--primary-rgb), 0.16);
+  background: rgba(8, 10, 14, 0.56);
+}
+[data-concept="f1-pitwall"] .glass-subcard,
+[data-concept="porsche-gt"] .glass-subcard {
+  border-left: 2.5px solid var(--accent-primary);
+  border-radius: 8px;
+}
+[data-concept="f22-stealth"] .glass-subcard,
+[data-concept="mission-control"] .glass-subcard,
+[data-concept="abyssal-monarch"] .glass-subcard,
+[data-concept="crimson-tactical"] .glass-subcard {
+  border-radius: 6px;
+  border-color: rgba(var(--primary-rgb), 0.24);
 }
 [data-concept]:not([data-concept="none"]) .input-field:focus {
   border-color: var(--accent-primary);
@@ -1246,7 +1255,7 @@ body.home-edit-active .bento-card.nx-drop-target {
 [data-concept]:not([data-concept="none"]) .modal-card,
 [data-concept]:not([data-concept="none"]) .ff-glass-picker-dialog {
   border: 1px solid rgba(var(--primary-rgb), 0.32);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), inset 0 0 0 1px rgba(var(--primary-rgb), 0.12);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68);
 }
 [data-concept]:not([data-concept="none"]) #floating-mini-timer {
   border: 1px solid rgba(var(--primary-rgb), 0.38);
@@ -1256,7 +1265,13 @@ body.home-edit-active .bento-card.nx-drop-target {
   border-left: 3px solid var(--accent-primary);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 14px rgba(var(--primary-rgb), 0.15);
 }
+[data-concept]:not([data-concept="none"]) .desktop-nav-btn.active {
+  border-color: rgba(var(--primary-rgb), 0.45);
+  background: rgba(var(--primary-rgb), 0.16);
+  color: var(--accent-primary);
+}
 [data-concept]:not([data-concept="none"]) ::-webkit-scrollbar-thumb {
   background: rgba(var(--primary-rgb), 0.42);
   border-radius: 999px;
 }
+
