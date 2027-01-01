@@ -153,8 +153,29 @@
       el.appendChild(btn);
     }
     container.appendChild(el);
+    let sx = 0, swiped = false;
+    el.addEventListener('pointerdown', (e) => { sx = e.clientX; swiped = false; }, { passive: true });
+    el.addEventListener('pointermove', (e) => {
+      if (!sx) return;
+      const dx = e.clientX - sx;
+      if (Math.abs(dx) > 10) {
+        el.style.transform = `translate3d(${dx}px, 0, 0)`;
+        el.style.opacity = String(Math.max(0.15, 1 - Math.abs(dx) / 160));
+      }
+      if (Math.abs(dx) > 64 && !swiped) {
+        swiped = true;
+        el.style.transition = 'transform 0.18s ease, opacity 0.18s ease';
+        el.style.transform = `translate3d(${dx > 0 ? 240 : -240}px, 0, 0)`;
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 180);
+      }
+    }, { passive: true });
+    el.addEventListener('pointerup', () => {
+      if (!swiped) { el.style.transform = ''; el.style.opacity = ''; }
+      sx = 0;
+    }, { passive: true });
     FF.Motion?.animateToastIn?.(el);
-    setTimeout(() => { el.remove(); }, duration);
+    setTimeout(() => { if (el.isConnected) el.remove(); }, duration);
   }
 
   /* -------------------- Self-Healing Frosted Glass Pickers -------------------- */

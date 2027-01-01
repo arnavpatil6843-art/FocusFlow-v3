@@ -123,6 +123,7 @@
               playAlertChime();
               FF.Utils?.haptic?.(35);
               showHudAlert(true);
+              FF.VoiceAssistant?.warnDistraction?.();
             }
           } else {
             driftStartTs = 0;
