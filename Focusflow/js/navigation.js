@@ -1,6 +1,7 @@
 /**
- * Focusflow/js/navigation.js — Nexora V10.16 Non-Shuffling 5-Slot Dock
- * • Wired to Study Tracker (dedicated hardware icon) in More sheet & sidebar
+ * Focusflow/js/navigation.js — Nexora V10.21 Non-Shuffling 5-Slot Dock
+ * • Wired to Study Tracker in More sheet & sidebar
+ * • Updates floating mini-timer visibility on view switch (hidden on Study tab)
  * • Smart Typer Stealth Trigger:
  *   - First time (before configured): typing "stealth mode" opens Stealth setup
  *   - Once configured: opens ONLY when the set 6-digit PIN is typed into the search bar
@@ -51,6 +52,7 @@
 
     renderNavigation();
     refreshActiveView();
+    FF.App?.renderLiveFocusPill?.();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
