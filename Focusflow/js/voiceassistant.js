@@ -1,58 +1,270 @@
 /**
- * Focusflow/js/voiceassistant.js — Nexora V13.1 Multilingual Emotion-Adaptive AI Assistant
- * • Code-switches fluently across Hindi, Marathi, English, Hinglish & Manglish
- * • Detects user emotion (fatigue, stress, excited, steady) & adapts persona
- * • Executes real app tools: collision-free multi-intent Timetable scheduling, Focus Timer, Study log, Style Capsule
+ * Focusflow/js/voiceassistant.js — J.A.R.V.I.S. Zero-Window Edge-Glow AI Companion
+ * • Tapping #header-ai-btn (#nx-ai-orb) toggles J.A.R.V.I.S. ON/OFF with a custom screen-edge glow aura (NO chat drawer/keyboard)
+ * • Double-tapping #header-ai-btn immediately triggers Safety Kill Switch (aborts macros, stops TTS & mic)
+ * • Offloads phonetic Hinglish/Manglish normalization, TEACHER_KB & emotion analysis to js/ai-worker.js
+ * • Dual-Mood Engine + 5-turn RAM context + batched NexoraDB episodic memory (30s + visibilitychange/pagehide)
+ * • Self-Echo Guard (mutes mic during TTS + 250ms tail cooldown) & Whole-Phone Control with Safety Gate
  */
 (function () {
   'use strict';
 
   const FF = (window.FF = window.FF || {});
-  let fabEl = null;
   let recognition = null;
-  let isListening = false;
+  let worker = null;
+  let workerReqId = 0;
+  const workerPending = new Map();
 
-  const PERSONAS = {
-    pitwall: { name: 'Pit Wall Race Engineer', prefix: 'Copy, telemetry nominal.', signoff: 'Push now, box when done.' },
-    jarvis:  { name: 'J.A.R.V.I.S.', prefix: 'Systems calibrated.', signoff: 'All subsystems standing by.' },
-    capcom:  { name: 'Capcom Relay', prefix: 'Flight Deck copies.', signoff: 'Trajectory locked.' },
-    monarch: { name: 'System Monarch', prefix: '[ SYSTEM NOTICE ]', signoff: 'Quest parameters updated.' },
-    zen:     { name: 'Kyoto Zen Master', prefix: 'Breathe steady.', signoff: 'Mind still, blade sharp.' }
+  let jarvisActive = false;
+  let isListening = false;
+  let isSpeaking = false;
+  let echoCooldownUntil = 0;
+  let handsFree = true;
+  let companionTimer = null;
+  let studyCompanionActive = false;
+  let studyStartedAt = 0;
+  let lastOrbTapTs = 0;
+  let pendingConfirmAction = null;
+
+  // 5-turn short-term RAM context & batched episodic memory
+  const turnHistory = [];
+  let memoryBuffer = [];
+  let memoryDirty = false;
+  let memoryFlushTimer = null;
+
+  // Edge-Glow Aura State
+  let edgeCanvas = null;
+  let edgeCtx = null;
+  let edgeRaf = 0;
+  let lastEdgeDraw = 0;
+  let edgeMood = 'teal'; // teal | amber | violet | coral
+  let micLevel = 0;
+  let ttsLevel = 0;
+  let micAudioCtx = null;
+  let micAnalyser = null;
+  let micStream = null;
+  let micDataArr = null;
+
+  const MOOD_COLORS = {
+    teal:   { r: 45,  g: 212, b: 191, label: 'Focus Flow' },
+    amber:  { r: 245, g: 158, b: 11,  label: 'Hyped' },
+    violet: { r: 167, g: 139, b: 250, label: 'Late-Night Empathy' },
+    coral:  { r: 251, g: 113, b: 133, label: 'Distraction Nudge' }
   };
 
-  function getPersonaKey(emotion) {
-    const st = FF.Storage?.getState?.();
-    const pref = st?.settings?.features?.voicePersona || 'auto';
-    if (pref !== 'auto' && PERSONAS[pref]) return pref;
-    const th = st?.settings?.conceptTheme || 'none';
-    if (th === 'f1-pitwall' || th === 'porsche-gt') return 'pitwall';
-    if (th === 'crimson-alloy') return 'jarvis';
-    if (th === 'mission-control' || th === 'f22-stealth') return 'capcom';
-    if (th === 'abyssal-monarch') return 'monarch';
-    if (th === 'kyoto-bamboo') return 'zen';
-    if (emotion === 'stress' || emotion === 'fatigue') return 'jarvis';
-    return 'pitwall';
+  /* -------------------- Web Worker Bridge -------------------- */
+  function getWorker() {
+    if (worker) return worker;
+    try {
+      worker = new Worker('./js/ai-worker.js');
+      worker.onmessage = (e) => {
+        const msg = e.data || {};
+        const cb = workerPending.get(msg.id);
+        if (cb) {
+          workerPending.delete(msg.id);
+          cb(msg);
+        }
+      };
+      worker.onerror = () => { worker = null; };
+    } catch (_) {
+      worker = null;
+    }
+    return worker;
   }
 
-  function detectLanguage(text) {
-    const t = String(text || '').toLowerCase();
-    const marathiHits = /\b(aaj|mala|karaycha|aahe|kasa|zala|abhyas|vyayam|vel|nako|hoil|chala|lavkar|udya)\b/.test(t);
-    const hindiHits = /\b(aaj|mujhe|karna|hai|hain|aur|kar|de|bhi|jana|padhai|kal|thak|gaya|bahut|yaar|kya|kitna|shuru|baad|lo)\b/.test(t);
-    if (marathiHits && !/\b(hai|hain|mujhe|karna)\b/.test(t)) return 'manglish';
-    if (hindiHits) return 'hinglish';
-    if (/[\u0900-\u097F]/.test(t)) return 'hindi';
-    return 'english';
+  function analyzeInWorker(text) {
+    return new Promise((resolve) => {
+      const w = getWorker();
+      if (!w) {
+        resolve(null);
+        return;
+      }
+      const id = ++workerReqId;
+      const timer = setTimeout(() => {
+        workerPending.delete(id);
+        resolve(null);
+      }, 300);
+      workerPending.set(id, (res) => {
+        clearTimeout(timer);
+        resolve(res);
+      });
+      w.postMessage({ type: 'analyze', id, text });
+    });
   }
 
-  function detectEmotion(text) {
-    const t = String(text || '').toLowerCase();
-    if (/\b(later|baad mein|kal karunga|procrastinat|scroll|man nahi|mood nahi|bored|skip)\b/.test(t)) return 'procrastination';
-    if (/\b(tired|exhausted|sleepy|thak|thakla|kantala|drained|burnout|low energy|neend)\b/.test(t)) return 'fatigue';
-    if (/\b(stress|anxious|panic|overwhelmed|backlog|tension|dar|ghabra|late|deadline)\b/.test(t)) return 'stress';
-    if (/\b(lets go|let's go|ready|pumped|pr|crush|beast|excited|josh|fire|mass)\b/.test(t)) return 'excited';
-    return 'steady';
+  /* -------------------- Batched NexoraDB Episodic Memory -------------------- */
+  function recordMemory(userText, jarvisReply, emotion, buddyMood) {
+    turnHistory.push({ role: 'user', text: userText, emotion, ts: Date.now() });
+    turnHistory.push({ role: 'jarvis', text: jarvisReply, mood: buddyMood, ts: Date.now() });
+    while (turnHistory.length > 10) turnHistory.shift();
+
+    memoryBuffer.push({
+      ts: Date.now(),
+      date: FF.Utils?.todayStr?.() || new Date().toISOString().slice(0, 10),
+      emotion,
+      buddyMood,
+      summary: userText.slice(0, 140)
+    });
+    if (memoryBuffer.length > 40) memoryBuffer = memoryBuffer.slice(-40);
+    memoryDirty = true;
   }
 
+  function flushMemory() {
+    if (!memoryDirty || !memoryBuffer.length) return;
+    memoryDirty = false;
+    const batch = memoryBuffer.slice();
+    FF.Storage?.updateState?.((s) => {
+      s.jarvisMemory = Array.isArray(s.jarvisMemory) ? s.jarvisMemory : [];
+      s.jarvisMemory = s.jarvisMemory.concat(batch).slice(-80);
+    }, true);
+    memoryBuffer = [];
+  }
+
+  function startMemoryBatcher() {
+    if (memoryFlushTimer) return;
+    memoryFlushTimer = setInterval(flushMemory, 30000);
+    window.addEventListener('visibilitychange', () => {
+      if (document.hidden) flushMemory();
+    });
+    window.addEventListener('pagehide', flushMemory);
+  }
+
+  /* -------------------- Custom Screen-Edge Glow Aura (DPR <= 1.5, 12-15fps idle) -------------------- */
+  function ensureEdgeCanvas() {
+    if (edgeCanvas && document.body.contains(edgeCanvas)) return edgeCanvas;
+    edgeCanvas = document.createElement('canvas');
+    edgeCanvas.id = 'nx-edge-glow';
+    edgeCanvas.className = 'nx-edge-glow hidden';
+    edgeCanvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(edgeCanvas);
+    edgeCtx = edgeCanvas.getContext('2d', { alpha: true });
+    return edgeCanvas;
+  }
+
+  function resizeEdgeCanvas() {
+    if (!edgeCanvas) return;
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    edgeCanvas.width = Math.floor(w * dpr);
+    edgeCanvas.height = Math.floor(h * dpr);
+    if (edgeCtx) edgeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function sampleMicAmplitude() {
+    if (!micAnalyser || !micDataArr || !isListening || isSpeaking) {
+      micLevel *= 0.82;
+      return;
+    }
+    try {
+      micAnalyser.getByteFrequencyData(micDataArr);
+      let sum = 0;
+      const n = Math.min(24, micDataArr.length);
+      for (let i = 0; i < n; i++) sum += micDataArr[i];
+      const norm = Math.min(1, sum / (n * 110));
+      micLevel = micLevel * 0.55 + norm * 0.45;
+    } catch (_) {
+      micLevel *= 0.85;
+    }
+  }
+
+  function drawEdgeAura(now) {
+    if (!jarvisActive && !studyCompanionActive) {
+      edgeRaf = 0;
+      return;
+    }
+    edgeRaf = requestAnimationFrame(drawEdgeAura);
+
+    const activeAudio = isListening || isSpeaking || micLevel > 0.04 || ttsLevel > 0.04;
+    const interval = activeAudio ? (1000 / 60) : (1000 / 14);
+    if (now - lastEdgeDraw < interval) return;
+    lastEdgeDraw = now;
+
+    if (!edgeCanvas || !edgeCtx) return;
+    sampleMicAmplitude();
+    if (isSpeaking) {
+      ttsLevel = 0.48 + Math.sin(now * 0.012) * 0.25 + Math.cos(now * 0.021) * 0.15;
+    } else {
+      ttsLevel *= 0.84;
+    }
+
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    if (edgeCanvas.width !== Math.floor(W * Math.min(1.5, window.devicePixelRatio || 1))) {
+      resizeEdgeCanvas();
+    }
+    const ctx = edgeCtx;
+    ctx.clearRect(0, 0, W, H);
+
+    const col = MOOD_COLORS[edgeMood] || MOOD_COLORS.teal;
+    const isLight = document.body.classList.contains('theme-light');
+    const finish = document.documentElement.getAttribute('data-glass-finish') || 'shiny';
+    const baseAlpha = (isLight ? 0.34 : 0.46) * (finish === 'matte' ? 0.82 : 1.0);
+    const breath = 0.5 + 0.5 * Math.sin(now * 0.0022);
+
+    // 1. Bottom edge: ripples dynamically with user's mic voice amplitude
+    const botAmp = Math.max(0.08, micLevel * 1.15 + breath * 0.12);
+    const botH = 28 + botAmp * 58;
+    const botGrad = ctx.createLinearGradient(0, H, 0, H - botH);
+    botGrad.addColorStop(0, `rgba(${col.r},${col.g},${col.b},${(baseAlpha * (0.55 + botAmp * 0.45)).toFixed(3)})`);
+    botGrad.addColorStop(1, `rgba(${col.r},${col.g},${col.b},0)`);
+    ctx.fillStyle = botGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 24) {
+      const wave = Math.sin(x * 0.022 + now * 0.009) * (4 + micLevel * 26);
+      ctx.lineTo(x, H - botH * 0.55 + wave);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. Top & Side edges: smooth liquid light pulse with J.A.R.V.I.S. voice output
+    const topAmp = Math.max(0.06, ttsLevel * 0.95 + breath * 0.10);
+    const topH = 18 + topAmp * 42;
+    const topGrad = ctx.createLinearGradient(0, 0, 0, topH);
+    topGrad.addColorStop(0, `rgba(${col.r},${col.g},${col.b},${(baseAlpha * (0.42 + topAmp * 0.5)).toFixed(3)})`);
+    topGrad.addColorStop(1, `rgba(${col.r},${col.g},${col.b},0)`);
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(0, 0, W, topH);
+
+    const sideW = 10 + topAmp * 22;
+    const leftGrad = ctx.createLinearGradient(0, 0, sideW, 0);
+    leftGrad.addColorStop(0, `rgba(${col.r},${col.g},${col.b},${(baseAlpha * 0.45).toFixed(3)})`);
+    leftGrad.addColorStop(1, `rgba(${col.r},${col.g},${col.b},0)`);
+    ctx.fillStyle = leftGrad;
+    ctx.fillRect(0, 0, sideW, H);
+
+    const rightGrad = ctx.createLinearGradient(W, 0, W - sideW, 0);
+    rightGrad.addColorStop(0, `rgba(${col.r},${col.g},${col.b},${(baseAlpha * 0.45).toFixed(3)})`);
+    rightGrad.addColorStop(1, `rgba(${col.r},${col.g},${col.b},0)`);
+    ctx.fillStyle = rightGrad;
+    ctx.fillRect(W - sideW, 0, sideW, H);
+  }
+
+  function syncEdgeGlowOverlay() {
+    const enabled = isEnabled();
+    const show = enabled && (jarvisActive || isListening || isSpeaking);
+    const canvas = ensureEdgeCanvas();
+    canvas.classList.toggle('hidden', !show);
+    if (show && !edgeRaf) {
+      resizeEdgeCanvas();
+      edgeRaf = requestAnimationFrame(drawEdgeAura);
+    } else if (!show && edgeRaf) {
+      cancelAnimationFrame(edgeRaf);
+      edgeRaf = 0;
+    }
+    if (FF.Native?.isNativeAndroid?.()) {
+      FF.Native.callNative?.('setEdgeGlowState', {
+        active: show,
+        mood: edgeMood,
+        speaking: isSpeaking,
+        listening: isListening
+      });
+    }
+  }
+
+  /* -------------------- Helper: Timetable & Mood -------------------- */
   function parseMin(hhmm) {
     const [h, m] = String(hhmm || '09:00').split(':').map(Number);
     return (Number.isFinite(h) ? h : 9) * 60 + (Number.isFinite(m) ? m : 0);
@@ -83,25 +295,101 @@
     return { start: fmtMin(cursor), end: fmtMin(cursor + durationMins) };
   }
 
-  function parseIntents(rawText) {
+  /* -------------------- Core J.A.R.V.I.S. Intent & Tool Engine -------------------- */
+  async function parseIntents(rawText) {
     const text = String(rawText || '').trim();
-    const lower = text.toLowerCase();
-    const lang = detectLanguage(text);
-    const emotion = detectEmotion(text);
-    const personaKey = getPersonaKey(emotion);
-    const persona = PERSONAS[personaKey];
+    const wRes = await analyzeInWorker(text);
+    const lower = wRes?.normalized || text.toLowerCase();
+    const lang = wRes?.lang || 'english';
+    const emotion = wRes?.emotion || 'focused';
+    const doubtAns = wRes?.doubtAnswer || null;
     const actions = [];
 
     const today = FF.Utils?.todayStr?.() || new Date().toISOString().slice(0, 10);
     const targetDate = /\b(tomorrow|kal|udya)\b/.test(lower) ? (FF.Utils?.addDays?.(today, 1) || today) : today;
 
-    // 1. Multi-intent: Study / Chapter scheduling
-    const wantsSchedule = /\b(schedule|plan|add|slot|timetable|kar de|kara|rakh|set|complete|padh|abhyas|chapter|chapters|gym|workout)\b/.test(lower);
-    const chapterMatch = lower.match(/(\d+)\s*(chapter|chapters|ch|topic|topics|lesson)/i);
-    const subjectMatch = text.match(/\b(physics|chemistry|maths|math|biology|coding|dsa|system design|english|history|revision)\b/i);
+    // Update Edge Mood Color
+    const hr = new Date().getHours();
+    if (emotion === 'distracted') edgeMood = 'coral';
+    else if (emotion === 'hyped') edgeMood = 'amber';
+    else if (emotion === 'tired' || emotion === 'stressed' || hr >= 22 || hr < 5) edgeMood = 'violet';
+    else edgeMood = 'teal';
 
-    if (wantsSchedule) {
-      if (chapterMatch || subjectMatch || /\b(study|padh|abhyas|revision|mock)\b/.test(lower)) {
+    // Safety Gate Confirmation Check
+    if (pendingConfirmAction) {
+      if (/\b(yes|haan|ha|confirm|do it|kar de|send|bhej|ho)\b/.test(lower)) {
+        const act = pendingConfirmAction;
+        pendingConfirmAction = null;
+        await FF.Native?.executePhoneAction?.(act);
+        const msg = 'Confirmed, sir. Executing now.';
+        recordMemory(text, msg, emotion, 'Chill Partner');
+        return { reply: msg, actions: [act.label || 'Executed'], lang, emotion, buddyMood: 'Chill Partner', persona: 'J.A.R.V.I.S.' };
+      }
+      if (/\b(no|cancel|mat|ruko|nako|stop|abort)\b/.test(lower)) {
+        pendingConfirmAction = null;
+        const msg = 'Cancelled, sir. Standing by.';
+        recordMemory(text, msg, emotion, 'Chill Partner');
+        return { reply: msg, actions: ['Cancelled'], lang, emotion, buddyMood: 'Chill Partner', persona: 'J.A.R.V.I.S.' };
+      }
+    }
+
+    // 1. Whole-Phone Control (Hybrid: Intents First, Accessibility Second)
+    const openAppMatch = lower.match(/\b(?:open|launch|khol|chalu)\s+(whatsapp|youtube|chrome|spotify|settings|notes|instagram|camera|clock)\b/i);
+    if (openAppMatch) {
+      const appName = openAppMatch[1].toLowerCase();
+      FF.Native?.executePhoneAction?.({ type: 'open_app', target: appName });
+      actions.push(`Opening ${appName}`);
+    }
+
+    const searchWebMatch = text.match(/\b(?:search|google|look up|dhund)\s+(?:for\s+)?(.+)/i);
+    if (searchWebMatch && !/\b(task|habit|chapter)\b/i.test(lower)) {
+      const q = searchWebMatch[1].trim();
+      FF.Native?.executePhoneAction?.({ type: 'web_search', query: q });
+      actions.push(`Searching "${q}"`);
+    }
+
+    const alarmMatch = lower.match(/\b(?:alarm|wake me)\b.*?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+    if (alarmMatch) {
+      let h = Number(alarmMatch[1]) || 7;
+      const m = Number(alarmMatch[2]) || 0;
+      if (alarmMatch[3] === 'pm' && h < 12) h += 12;
+      if (alarmMatch[3] === 'am' && h === 12) h = 0;
+      FF.Native?.executePhoneAction?.({ type: 'set_alarm', hour: h, minute: m, label: 'Nexora J.A.R.V.I.S.' });
+      actions.push(`Alarm set for ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+    }
+
+    if (/\b(dnd on|do not disturb on|silent mode on|focus dnd)\b/.test(lower)) {
+      FF.Native?.executePhoneAction?.({ type: 'set_dnd', enabled: true });
+      actions.push('Do Not Disturb enabled');
+    } else if (/\b(dnd off|do not disturb off)\b/.test(lower)) {
+      FF.Native?.executePhoneAction?.({ type: 'set_dnd', enabled: false });
+      actions.push('Do Not Disturb disabled');
+    }
+
+    if (/\b(read screen|screen pe kya hai|what is on screen)\b/.test(lower)) {
+      const scr = await FF.Native?.readScreenText?.();
+      const snippet = scr?.text ? scr.text.slice(0, 180) : 'Screen reader requires Accessibility permission in Settings.';
+      recordMemory(text, snippet, emotion, 'Chill Partner');
+      return { reply: snippet, actions: ['Read screen'], lang, emotion, buddyMood: 'Chill Partner', persona: 'J.A.R.V.I.S.' };
+    }
+
+    const waMatch = text.match(/\b(?:send|message|whatsapp)\s+(?:to\s+)?([a-zA-Z]+)\s*(?:saying|that|:)?\s*(.+)?/i);
+    if (waMatch && /\b(whatsapp|message|send)\b/i.test(lower)) {
+      const contact = waMatch[1];
+      const msgBody = (waMatch[2] || 'Hey!').trim();
+      pendingConfirmAction = { type: 'whatsapp_send', contact, text: msgBody, label: `WhatsApp to ${contact}` };
+      const ask = `Ready to send "${msgBody}" to ${contact} on WhatsApp. Say "yes" to confirm or "cancel".`;
+      recordMemory(text, ask, emotion, 'Chill Partner');
+      return { reply: ask, actions: [], lang, emotion, buddyMood: 'Chill Partner', persona: 'J.A.R.V.I.S.' };
+    }
+
+    // 2. Multi-intent Timetable Scheduling
+    const wantsSchedule = /\b(schedule|plan|add|slot|timetable|kar de|kara|rakh|set|complete|padhai|abhyas|chapter|chapters|gym|workout)\b/.test(lower);
+    const chapterMatch = lower.match(/(\d+)\s*(chapter|chapters|ch|topic|topics|lesson)/i);
+    const subjectMatch = lower.match(/\b(physics|chemistry|maths|math|biology|coding|dsa|system design|english|history|revision)\b/i);
+
+    if (wantsSchedule && !alarmMatch && !openAppMatch) {
+      if (chapterMatch || subjectMatch || /\b(study|padhai|abhyas|revision|mock)\b/.test(lower)) {
         const count = chapterMatch ? Math.min(4, Math.max(1, Number(chapterMatch[1]))) : 1;
         const subj = subjectMatch ? subjectMatch[1].charAt(0).toUpperCase() + subjectMatch[1].slice(1) : 'Deep Study';
         const dur = count >= 2 ? 90 : 60;
@@ -121,9 +409,8 @@
             completedDates: {}
           });
         });
-        actions.push(`Scheduled ${subj} (${count} ch) at ${slot.start}–${slot.end}`);
+        actions.push(`Scheduled ${subj} at ${slot.start}–${slot.end}`);
       }
-
       if (/\b(gym|workout|lift|training|vyayam|exercise)\b/.test(lower)) {
         const slot = findNextFreeSlot(targetDate, 60, 17 * 60 + 30);
         FF.Storage?.updateState?.((s) => {
@@ -145,273 +432,133 @@
       }
     }
 
-    // 2. Start Focus Timer
-    if (/\b(start focus|start timer|pomodoro|zen mode|focus shuru|timer chalu|abhyas suru)\b/.test(lower)) {
+    // 3. Start Focus / Zen Timer
+    if (/\b(start focus|start timer|pomodoro|zen mode|focus start|timer start|abhyas start)\b/.test(lower)) {
       const minsMatch = lower.match(/(\d+)\s*(min|mins|minute|minutes)/);
       const mins = minsMatch ? Math.min(180, Math.max(5, Number(minsMatch[1]))) : 50;
       FF.Navigation?.goTo?.('study');
       setTimeout(() => {
-        if (FF.Study?.startQuickFocus) FF.Study.startQuickFocus(mins);
-        else document.getElementById('study-start-btn')?.click();
+        if (FF.Study?.startTimer) FF.Study.startTimer({ emerge: true });
       }, 220);
       actions.push(`Started ${mins}m Focus Timer`);
     }
 
-    // 3. Log Study Minutes
-    const logMatch = lower.match(/log\s+(\d+)\s*(min|mins|minute|minutes|hr|hour|hours)/i);
-    if (logMatch) {
-      const rawN = Number(logMatch[1]);
-      const mins = /hr|hour/.test(logMatch[2]) ? rawN * 60 : rawN;
-      FF.Storage?.updateState?.((s) => {
-        s.study = s.study || { sessions: [] };
-        s.study.sessions = s.study.sessions || [];
-        s.study.sessions.push({ id: FF.Utils?.uid?.('sl'), date: today, durationMinutes: mins, subject: subjectMatch?.[1] || 'General', startedAt: Date.now() });
-        s.gamification = s.gamification || { xp: 0 };
-        s.gamification.xp = (s.gamification.xp || 0) + Math.round(mins * 0.5);
-      });
-      actions.push(`Logged ${mins}m study (+${Math.round(mins * 0.5)} XP)`);
-    }
-
-    // 4. Add Style Capsule Piece
-    const styleMatch = text.match(/\b(add|save)\s+(?:a\s+)?(.+?)\s+(?:to\s+)?(?:wardrobe|capsule|closet|style)\b/i);
-    if (styleMatch) {
-      const pieceName = styleMatch[2].trim();
-      FF.Storage?.updateState?.((s) => {
-        s.styleStudio = s.styleStudio || { items: [] };
-        s.styleStudio.items = s.styleStudio.items || [];
-        s.styleStudio.items.push({
-          id: FF.Utils?.uid?.('w'),
-          name: pieceName,
-          category: /pant|jean|trouser|cargo/i.test(pieceName) ? 'Pants' : (/shoe|sneaker|boot/i.test(pieceName) ? 'Footwear' : 'Shirts'),
-          colorName: 'Obsidian',
-          fit: 'Relaxed',
-          wears: 0,
-          price: 0,
-          createdAt: Date.now()
-        });
-      });
-      actions.push(`Added "${pieceName}" to Style Capsule`);
-    }
-
-    // 5. Habit Planner: Add or Complete Habit
-    const addHabitMatch = text.match(/\b(?:add|create|naya)\s+habit\s+(.+)/i);
-    if (addHabitMatch) {
-      const hName = addHabitMatch[1].trim();
-      FF.Storage?.updateState?.((s) => {
-        s.habits = s.habits || { items: [] };
-        s.habits.items = s.habits.items || [];
-        s.habits.items.push({ id: FF.Utils?.uid?.('hab') || `hab_${Date.now()}`, name: hName, streak: 0, freezes: 0, mvaMinutes: 10, completedDates: {} });
-      });
-      actions.push(`Added habit "${hName}"`);
-    } else if (/\b(habit done|complete habit|mark habit|habit complete|habit ho gaya|habit zala)\b/i.test(lower)) {
+    // 4. Habit & Workout Quick Logs
+    if (/\b(habit done|complete habit|mark habit|habit complete|habit ho gaya|habit zala)\b/i.test(lower)) {
       const st = FF.Storage?.getState?.();
       const pending = (st?.habits?.items || []).find((h) => !h.completedDates?.[today]);
       if (pending) {
         FF.Habits?.toggleHabit?.(pending.id, today);
-        actions.push(`Marked habit "${pending.name}" complete`);
+        actions.push(`Marked "${pending.name}" complete`);
       }
     }
 
-    // 6. Workout Logger
-    if (/\b(log workout|workout done|gym done|log gym|workout log|gym log)\b/i.test(lower)) {
-      const minsMatch = lower.match(/(\d+)\s*(min|mins|minute|minutes)/);
-      const mins = minsMatch ? Number(minsMatch[1]) : 45;
-      FF.Storage?.updateState?.((s) => {
-        s.fitness = s.fitness || { logs: {} };
-        s.fitness.logs = s.fitness.logs || {};
-        s.fitness.logs[today] = { date: today, durationMinutes: mins, type: 'Strength', notes: 'Logged via AI Buddy' };
-      });
-      actions.push(`Logged ${mins}m workout`);
-    }
-
-    // 7. Personal Teacher: Chapter-by-Chapter Study Tracker & PYQ Logging
-    const compChapMatch = text.match(/\b(?:complete|finish|done|revise|revised)\s+chapter\s+(.+)/i);
-    if (compChapMatch) {
-      const q = compChapMatch[1].trim().toLowerCase();
-      let matchedTitle = '';
-      FF.Storage?.updateState?.((s) => {
-        const list = s.studyTracker?.chapters || [];
-        const ch = list.find((c) => c.title.toLowerCase().includes(q));
-        if (ch) {
-          ch.status = 'completed';
-          ch.lastRevisedAt = new Date().toISOString();
-          ch.strengthDays = Math.min(30, (Number(ch.strengthDays) || 4) * 2);
-          matchedTitle = ch.title;
-        } else {
-          s.studyTracker = s.studyTracker || { chapters: [], tests: [] };
-          s.studyTracker.chapters.push({
-            id: FF.Utils?.uid?.('ch') || `ch_${Date.now()}`,
-            subject: subjectMatch?.[1] || 'General',
-            title: compChapMatch[1].trim(),
-            status: 'completed',
-            pyqsSolved: 20,
-            pyqsTarget: 40,
-            strengthDays: 7,
-            lastRevisedAt: new Date().toISOString()
-          });
-          matchedTitle = compChapMatch[1].trim();
-        }
-      });
-      actions.push(`Marked chapter "${matchedTitle}" mastered & boosted retention`);
-    }
-
-    const pyqMatch = lower.match(/(\d+)\s*pyq/i);
-    if (pyqMatch) {
-      const nPyq = Number(pyqMatch[1]) || 10;
-      let targetChap = '';
-      FF.Storage?.updateState?.((s) => {
-        const list = s.studyTracker?.chapters || [];
-        const ch = (subjectMatch && list.find((c) => c.subject.toLowerCase().includes(subjectMatch[1].toLowerCase()))) || list[0];
-        if (ch) {
-          ch.pyqsSolved = (Number(ch.pyqsSolved) || 0) + nPyq;
-          ch.lastRevisedAt = new Date().toISOString();
-          targetChap = ch.title;
-        }
-      });
-      if (targetChap) actions.push(`Logged ${nPyq} PYQs in "${targetChap}"`);
-    }
-
-    // 8. Personal Teacher: Doubt Solver & Concept Breakdown + Exam Journey Mentor
-    const TEACHER_KB = [
-      { keys: /rotational|torque|moment of inertia|angular momentum/i, ans: 'Rotational Mechanics key: Torque tau = r x F = I*alpha. Angular momentum L = I*omega stays conserved when net external torque is zero. Use Parallel Axis Theorem I = I_cm + Md^2 for shifted axes, and roll without slipping means v_cm = omega*R!' },
-      { keys: /electrostatic|gauss|electric field|coulomb|potential/i, ans: 'Electrostatics key: Gauss Law states flux Phi = q_enclosed / epsilon_0. Inside any conductor, E = 0 and potential V is constant. For point charge, E = kq/r^2 and V = kq/r. Always draw a symmetric Gaussian surface first!' },
-      { keys: /integration|calculus|derivative|integral|differential/i, ans: 'Calculus key: Always check substitution u = g(x) first, then Integration by Parts (ILATE rule: Inverse, Log, Algebraic, Trig, Exponential). For definite integrals, King Property: integral(a to b) f(x)dx = integral(a to b) f(a+b-x)dx solves 40% of exam problems!' },
-      { keys: /chemical bonding|hybridization|vsepr|molecular orbital/i, ans: 'Chemical Bonding key: Steric number = (valence e- + monovalent atoms - charge)/2. 2=sp (linear), 3=sp2 (trigonal planar), 4=sp3 (tetrahedral). Bond order = (Nb - Na)/2; higher bond order means shorter, stronger bond!' },
-      { keys: /thermodynamics|entropy|enthalpy|gibbs|carnot/i, ans: 'Thermodynamics key: First Law dU = dQ - dW (Physics) or dQ + dW (Chem sign convention). Spontaneity needs Delta G = Delta H - T*Delta S < 0. Carnot efficiency eta = 1 - T_cold/T_hot (Kelvin only!).' },
-      { keys: /optics|snell|lens|mirror|diffraction|interference/i, ans: 'Optics key: Mirror formula 1/v + 1/u = 1/f, Lens formula 1/v - 1/u = 1/f (New Cartesian sign convention: light travels left-to-right). In YDSE, fringe width beta = lambda*D/d.' },
-      { keys: /dynamic programming|dp|memoization|knapsack|recursion/i, ans: 'Dynamic Programming key: 1) Define state dp[i] clearly, 2) Write recurrence transition, 3) Set base cases. If overlapping subproblems + optimal substructure exist, memoize top-down or tabulate bottom-up!' },
-      { keys: /genetics|dna|mendel|transcription|replication/i, ans: 'Genetics key: DNA replication is semiconservative (5-prime to 3-prime via DNA Pol III). Transcription: DNA -> mRNA (RNA Pol). Translation: mRNA -> Protein on ribosomes. Check Punnett square ratios carefully!' }
-    ];
-
-    const isDoubt = /\b(explain|doubt|what is|how does|formula|samjhao|samjha|bata|concept|teach|solve|help me with|meaning of)\b/i.test(lower);
-    const kbHit = TEACHER_KB.find((k) => k.keys.test(lower));
-    const wantsNextChap = /\b(which chapter|next chapter|weak chapter|revision due|chapter status|kya padhu|kaunsa chapter)\b/i.test(lower);
-    const wantsExamMentor = /\b(exam|jee|neet|gate|strategy|rank|mock|score improve|days left|kaise crack)\b/i.test(lower);
-
-    // 9. Daily Briefing / Buddy Status Check
-    const wantsBriefing = /\b(how is my day|hows my day|how's my day|my plan|aaj ka plan|pending|status|kya baki|kya baaki|kaise chal)\b/i.test(lower);
+    // 5. Dual-Mood Response Generation (J.A.R.V.I.S.)
     const stNow = FF.Storage?.getState?.() || {};
-    const userName = (stNow.profile?.name || 'Buddy').split(' ')[0];
+    const userName = (stNow.profile?.name || 'Sir').split(' ')[0];
     const studyToday = (stNow.study?.sessions || []).filter((x) => x.date === today).reduce((a, b) => a + (Number(b.durationMinutes) || 0), 0);
     const tasksLeft = (stNow.timetable?.tasks || []).filter((t) => (t.date || today) === today && !t.completedDates?.[today]).length;
-    const habitsLeft = (stNow.habits?.items || []).filter((h) => !h.completedDates?.[today]).length;
     const chapters = stNow.studyTracker?.chapters || [];
     const doneChapters = chapters.filter((c) => c.status === 'completed').length;
-    const goal = stNow.profile?.examGoal || { name: 'Exam', targetDate: today };
-    const daysLeft = Math.max(0, Math.ceil((new Date(`${goal.targetDate}T09:00:00`) - Date.now()) / 86400000));
 
-    // Buddy Mood Engine (real-life emotional state that colors how he talks)
-    let buddyMood = 'Locked In';
-    if (emotion === 'stress' || emotion === 'fatigue') buddyMood = 'Caring';
-    else if (emotion === 'procrastination') buddyMood = 'Playful';
-    else if (emotion === 'excited' || studyToday >= 120) buddyMood = 'Hyped';
-    else if (studyToday >= 45 || (stNow.fitness?.streak || 0) >= 3) buddyMood = 'Proud';
+    let buddyMood = 'Chill Partner';
+    if (emotion === 'tired' || emotion === 'stressed' || hr >= 22) buddyMood = 'Late-Night Empathy';
+    else if (emotion === 'distracted') buddyMood = 'Playful Strict Coach';
 
-    // Build Natural Human Buddy & Personal Teacher Reply
     let reply = '';
-    if (kbHit || isDoubt) {
-      if (kbHit) {
-        reply = `Listen carefully ${userName} — ${kbHit.ans} Want me to schedule a 45m practice slot for this?`;
-      } else {
-        reply = `Good question ${userName}! Break that doubt into 3 steps: 1) Write down the given quantities & constraints, 2) Identify the governing principle/conservation law, 3) Test boundary cases. Tell me the exact chapter (e.g. "Explain Rotational Mechanics" or "Explain DP") and I'll break down the core formulas!`;
-      }
-    } else if (wantsNextChap) {
-      const pendingChap = chapters.find((c) => c.status !== 'completed') || chapters[0];
-      if (pendingChap) {
-        const pyqGap = Math.max(0, (pendingChap.pyqsTarget || 40) - (pendingChap.pyqsSolved || 0));
-        reply = `${userName}, based on your chapter tracker (${doneChapters}/${chapters.length} mastered), tackle "${pendingChap.title}" (${pendingChap.subject}) next — ${pyqGap} PYQs left to lock it in!`;
-      } else {
-        reply = `${userName}, add your chapters in Study Tracker and I'll track your Ebbinghaus retention & PYQ mastery!`;
-      }
-    } else if (wantsExamMentor) {
-      reply = `${userName}, you have ${daysLeft} days left for ${goal.name} (${doneChapters}/${Math.max(1, chapters.length)} tracked chapters mastered). Golden rule: 60% active PYQ solving + 25% mistake-notebook revision + 15% new theory. Let's nail today's target!`;
-    } else if (wantsBriefing && !actions.length) {
-      if (lang === 'hinglish') {
-        reply = `Arre ${userName}, sun — aaj abhi tak ${(studyToday / 60).toFixed(1)}h padhai ho chuki hai. ${tasksLeft} tasks aur ${habitsLeft} habits baaki hain (${doneChapters}/${chapters.length} chapters done). Chal ek saath milke uda dete hain!`;
-      } else if (lang === 'manglish') {
-        reply = `Are ${userName}, aaj ${(studyToday / 60).toFixed(1)}h abhyas zala aahe. ${tasksLeft} tasks ani ${habitsLeft} habits baki aahet. Chala lavkar purna karu ya!`;
-      } else {
-        reply = `Hey ${userName}, you've locked in ${(studyToday / 60).toFixed(1)}h of study today, with ${tasksLeft} tasks and ${habitsLeft} habits left (${doneChapters}/${chapters.length} chapters done). Let's knock out the next one together.`;
-      }
-    } else if (emotion === 'procrastination') {
-      reply = `Arre ${userName}, sun yaar — sabka aisa din aata hai jab bilkul mood nahi hota. Force mat kar khud ko, bas 15 min ka ek easy sprint saath mein shuru karte hain. Main hoon na!`;
-    } else if (emotion === 'fatigue') {
-      if (lang === 'hinglish') reply = `Yaar ${userName}, tu kaafi thak gaya hai aaj. 10 min paani pi ke stretch kar le — phir agar energy ho toh sirf 25 min light revision, warna rest kar!`;
-      else if (lang === 'manglish') reply = `${userName}, thakva janavto aahe re. 10 min aaram ghe ani mag 25 min halka abhyas kar, mi aahe sobat.`;
-      else reply = `Hey ${userName}, I can hear you're drained. Grab water, take a 10-minute breather, and we'll keep the next block super light.`;
-    } else if (emotion === 'stress') {
-      if (lang === 'hinglish') reply = `Hey ${userName}, deep breath le yaar. Tension mat le — backlog dekh ke ghabra mat, ek-ek slot clear karenge. Tu akela nahi hai, main saath hoon.`;
-      else if (lang === 'manglish') reply = `${userName}, kalji nako karu yaar. Mi sobat aahe — ek ek slot purna karu ya, sagla set hoil.`;
-      else reply = `Take a slow breath, ${userName}. Don't look at the whole mountain — we'll clear one block at a time together.`;
-    } else if (emotion === 'excited') {
-      if (lang === 'hinglish') reply = `Bhaiii ${userName}! Kya josh hai aaj! Full throttle lock kar diya maine — chalo record todte hain!`;
-      else if (lang === 'manglish') reply = `Ekdam bhari ${userName}! Full speed ne suru karu ya aaj!`;
-      else reply = `Let's go ${userName}! Love this energy — locking everything in at full throttle!`;
+    if (doubtAns) {
+      reply = `${userName}, ${doubtAns}`;
+    } else if (actions.length) {
+      reply = lang === 'hinglish'
+        ? `Done ${userName}! ${actions.join(' aur ')}. Aur kuch chahiye toh bolo.`
+        : (lang === 'manglish'
+          ? `Ho ${userName}, ${actions.join(' ani ')}. Ajun kahitari hava ka?`
+          : `Right away, ${userName}. ${actions.join(', ')}.`);
+    } else if (/\b(plan|status|kya baki|kya baaki|how is my day|aaj ka plan)\b/.test(lower)) {
+      reply = lang === 'hinglish'
+        ? `${userName}, aaj ${(studyToday / 60).toFixed(1)}h padhai ho chuki hai, ${tasksLeft} tasks baaki hain aur ${doneChapters}/${chapters.length} chapters mastered hain. Next block lock karein?`
+        : `${userName}, you're at ${(studyToday / 60).toFixed(1)} hours of focus today with ${tasksLeft} tasks remaining and ${doneChapters} of ${chapters.length} chapters mastered.`;
+    } else if (emotion === 'distracted') {
+      reply = `${userName}, focus drift detected. Give me just one 15-minute sprint right now—I'll guard the timer.`;
+    } else if (emotion === 'tired' || emotion === 'stressed') {
+      reply = lang === 'hinglish'
+        ? `Relax ${userName}, main yahin hoon. Paani piyo, 5 minute saans lo, phir ek light block karte hain.`
+        : `Easy, ${userName}. Take five minutes to hydrate and breathe—we'll tackle one small step at a time.`;
     } else {
-      if (lang === 'hinglish') reply = `Done yaar ${userName}! Sab set kar diya maine.`;
-      else if (lang === 'manglish') reply = `Ho ${userName}, sagla set kela aahe!`;
-      else reply = `Got you, ${userName} — all set.`;
+      reply = lang === 'hinglish'
+        ? `Haan ${userName}, J.A.R.V.I.S. online hai. Padhai, schedule, doubt ya phone control—bas bolo.`
+        : `J.A.R.V.I.S. online, ${userName}. Ready for study doubts, scheduling, or device control.`;
     }
 
     if (actions.length) {
-      reply += ` ${actions.join(' • ')}.`;
       try { window.dispatchEvent(new CustomEvent('nexora:data-updated')); } catch (_) {}
       FF.Navigation?.refreshActiveView?.();
-    } else if (!wantsBriefing && !kbHit && !isDoubt && !wantsNextChap && !wantsExamMentor) {
-      reply += ` Ask any doubt (e.g. "Explain Rotational Mechanics"), say "Which chapter next?", or "Aaj ka plan batao".`;
     }
 
-    return { reply, actions, lang, emotion, buddyMood, persona: persona.name };
+    recordMemory(text, reply, emotion, buddyMood);
+    return { reply, actions, lang, emotion, buddyMood, persona: 'J.A.R.V.I.S.' };
   }
 
-  let handsFree = true;
-  let isSpeaking = false;
-
+  /* -------------------- Bulletproof Audio Pipeline + Self-Echo Guard -------------------- */
   function setVoiceVisualState(mode, statusText) {
-    const orbStage = document.getElementById('nx-voice-orb-stage');
     const zenBar = document.getElementById('zen-ai-bar');
     const zenStatus = document.getElementById('zen-ai-status');
     const headerBtn = document.getElementById('header-ai-btn');
-    const stateLabel = document.getElementById('nx-voice-state-label');
 
-    [orbStage, zenBar, headerBtn].forEach((el) => {
+    [zenBar, headerBtn].forEach((el) => {
       if (!el) return;
       el.classList.toggle('listening', mode === 'listening');
       el.classList.toggle('speaking', mode === 'speaking');
+      el.classList.toggle('jarvis-on', jarvisActive);
     });
-    if (stateLabel && statusText) stateLabel.textContent = statusText;
     if (zenStatus && statusText) zenStatus.textContent = statusText;
+    syncEdgeGlowOverlay();
   }
 
-  function speak(text, emotion = 'steady', onDone) {
+  function speak(text, emotion = 'focused', onDone) {
     try {
-      if (!('speechSynthesis' in window)) { onDone?.(); return; }
       const st = FF.Storage?.getState?.();
       if (st?.settings?.soundProfile === 'silent') { onDone?.(); return; }
+
+      // Self-Echo Guard: mute recognition while speaking
+      if (isListening && recognition) {
+        try { recognition.abort(); } catch (_) {}
+        isListening = false;
+      }
+
+      if (FF.Native?.isNativeAndroid?.()) {
+        isSpeaking = true;
+        setVoiceVisualState('speaking', 'J.A.R.V.I.S. Speaking...');
+        FF.Native.callNative?.('speakTts', {
+          text: String(text || ''),
+          lang: 'en-IN',
+          rate: (emotion === 'tired' || emotion === 'stressed') ? 0.92 : 1.03,
+          pitch: (emotion === 'hyped') ? 1.06 : 0.96
+        }).then(() => {
+          isSpeaking = false;
+          echoCooldownUntil = Date.now() + 250; // 250ms tail cooldown
+          setVoiceVisualState('idle', studyCompanionActive ? 'J.A.R.V.I.S. Watching • Tap to Talk' : 'J.A.R.V.I.S. Standing By');
+          setTimeout(() => onDone?.(), 260);
+        });
+        return;
+      }
+
+      if (!('speechSynthesis' in window)) { onDone?.(); return; }
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(String(text || ''));
-      if (emotion === 'stress' || emotion === 'fatigue') {
-        utter.rate = 0.92;
-        utter.pitch = 0.86;
-      } else if (emotion === 'procrastination' || emotion === 'excited') {
-        utter.rate = 1.10;
-        utter.pitch = 1.10;
-      } else {
-        utter.rate = 1.02;
-        utter.pitch = 0.98;
-      }
+      utter.lang = 'en-IN';
+      utter.rate = (emotion === 'tired' || emotion === 'stressed') ? 0.92 : 1.03;
+      utter.pitch = (emotion === 'hyped') ? 1.06 : 0.96;
       isSpeaking = true;
-      setVoiceVisualState('speaking', 'Guardian Speaking...');
-      utter.onend = () => {
+      setVoiceVisualState('speaking', 'J.A.R.V.I.S. Speaking...');
+      const finish = () => {
         isSpeaking = false;
-        setVoiceVisualState('idle', studyCompanionActive ? 'AI Guardian Live • Tap to Speak' : 'Tap Orb to Speak');
-        onDone?.();
+        echoCooldownUntil = Date.now() + 250; // 250ms tail cooldown
+        setVoiceVisualState('idle', studyCompanionActive ? 'J.A.R.V.I.S. Watching • Tap to Talk' : 'J.A.R.V.I.S. Standing By');
+        setTimeout(() => onDone?.(), 260);
       };
-      utter.onerror = () => {
-        isSpeaking = false;
-        setVoiceVisualState('idle', 'Tap Orb to Speak');
-        onDone?.();
-      };
+      utter.onend = finish;
+      utter.onerror = finish;
       window.speechSynthesis.speak(utter);
     } catch (_) {
       isSpeaking = false;
@@ -419,23 +566,66 @@
     }
   }
 
+  async function ensureMicAnalyser() {
+    if (micAnalyser || !navigator.mediaDevices?.getUserMedia) return;
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      micAudioCtx = new Ctx();
+      const src = micAudioCtx.createMediaStreamSource(micStream);
+      micAnalyser = micAudioCtx.createAnalyser();
+      micAnalyser.fftSize = 64;
+      src.connect(micAnalyser);
+      micDataArr = new Uint8Array(micAnalyser.frequencyBinCount);
+    } catch (_) {}
+  }
+
+  function stopMicAnalyser() {
+    if (micStream) {
+      micStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+      micStream = null;
+    }
+    if (micAudioCtx) {
+      try { micAudioCtx.close(); } catch (_) {}
+      micAudioCtx = null;
+    }
+    micAnalyser = null;
+    micDataArr = null;
+    micLevel = 0;
+  }
+
   function startListening({ onResult, onUnavailable } = {}) {
+    if (isSpeaking || Date.now() < echoCooldownUntil) return false;
+
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
+      if (FF.Native?.isNativeAndroid?.()) {
+        isListening = true;
+        setVoiceVisualState('listening', 'J.A.R.V.I.S. Listening...');
+        FF.Native.callNative?.('listenOfflineSpeech', { lang: 'en-IN' }).then((res) => {
+          isListening = false;
+          if (res?.text) onResult?.(res.text);
+          else setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
+        });
+        return true;
+      }
       onUnavailable?.();
       return false;
     }
+
     if (isListening && recognition) {
       try { recognition.stop(); } catch (_) {}
       return false;
     }
-    try { window.speechSynthesis?.cancel?.(); } catch (_) {}
+
+    ensureMicAnalyser();
     recognition = new SR();
     recognition.lang = 'en-IN';
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
     isListening = true;
-    setVoiceVisualState('listening', 'Listening (Hindi • Marathi • English)...');
+    setVoiceVisualState('listening', 'J.A.R.V.I.S. Listening...');
 
     let finalTranscript = '';
     recognition.onresult = (ev) => {
@@ -456,12 +646,12 @@
     };
     recognition.onerror = () => {
       isListening = false;
-      setVoiceVisualState('idle', studyCompanionActive ? 'AI Guardian Live • Tap to Speak' : 'Tap Orb to Speak');
+      setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
     };
     recognition.onend = () => {
       isListening = false;
       if (!isSpeaking) {
-        setVoiceVisualState('idle', studyCompanionActive ? 'AI Guardian Live • Tap to Speak' : 'Tap Orb to Speak');
+        setVoiceVisualState('idle', jarvisActive ? 'J.A.R.V.I.S. Online' : 'J.A.R.V.I.S. Off');
       }
     };
     try {
@@ -469,14 +659,71 @@
       return true;
     } catch (_) {
       isListening = false;
-      setVoiceVisualState('idle', 'Tap Orb to Speak');
+      setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
       return false;
     }
   }
 
-  let companionTimer = null;
-  let studyCompanionActive = false;
+  /* -------------------- Zero-Window Orb Toggle & Safety Kill Switch -------------------- */
+  function killAllJarvis() {
+    jarvisActive = false;
+    isListening = false;
+    isSpeaking = false;
+    pendingConfirmAction = null;
+    if (recognition) { try { recognition.abort(); } catch (_) {} }
+    try { window.speechSynthesis?.cancel?.(); } catch (_) {}
+    stopMicAnalyser();
+    FF.Native?.abortMacro?.();
+    setVoiceVisualState('idle', 'J.A.R.V.I.S. Stopped');
+    FF.Utils?.showToast?.('J.A.R.V.I.S. stopped');
+  }
 
+  function toggleOrb() {
+    if (!isEnabled()) {
+      FF.Utils?.showToast?.('Enable J.A.R.V.I.S. in Settings → 04 Spatial Audio & Haptic Studio');
+      return;
+    }
+    const now = Date.now();
+    if (now - lastOrbTapTs < 340) {
+      lastOrbTapTs = 0;
+      killAllJarvis();
+      return;
+    }
+    lastOrbTapTs = now;
+
+    jarvisActive = !jarvisActive;
+    FF.Utils?.haptic?.(jarvisActive ? 14 : 6);
+    if (!jarvisActive) {
+      killAllJarvis();
+      return;
+    }
+
+    edgeMood = 'teal';
+    syncEdgeGlowOverlay();
+    const runCycle = () => {
+      if (!jarvisActive) return;
+      startListening({
+        onResult: async (transcript) => {
+          const res = await parseIntents(transcript);
+          FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${res.reply}`, { duration: 4200 });
+          speak(res.reply, res.emotion, () => {
+            if (jarvisActive && handsFree) setTimeout(runCycle, 260);
+          });
+        },
+        onUnavailable: () => {
+          FF.Utils?.showToast?.('J.A.R.V.I.S. Edge-Glow Active (Mic permission needed for voice)');
+          setVoiceVisualState('idle', 'J.A.R.V.I.S. Edge-Glow Active');
+        }
+      });
+    };
+    runCycle();
+  }
+
+  function open() {
+    toggleOrb();
+  }
+
+  /* -------------------- Study Companion (Permanent Presence) -------------------- */
   function isEnabled() {
     const f = FF.Storage?.getState?.()?.settings?.features;
     if (!f) return true;
@@ -498,24 +745,8 @@
         autoBtn.textContent = handsFree ? 'Auto: ON' : 'Auto: OFF';
       };
     }
-    if (micBtn) {
-      micBtn.onclick = () => {
-        const triggerListen = () => startListening({
-          onResult: (transcript) => {
-            const res = parseIntents(transcript);
-            FF.Utils?.showToast?.(`Guardian: ${res.reply}`, { duration: 4000 });
-            speak(res.reply, res.emotion, () => {
-              if (handsFree && studyCompanionActive) setTimeout(triggerListen, 320);
-            });
-          },
-          onUnavailable: () => open()
-        });
-        triggerListen();
-      };
-    }
+    if (micBtn) micBtn.onclick = toggleOrb;
   }
-
-  let studyStartedAt = 0;
 
   function startStudyCompanion() {
     if (!isEnabled()) return;
@@ -526,17 +757,21 @@
     bindZenVoiceBar();
     checkInStudyStart();
 
+    if (FF.Native?.isNativeAndroid?.()) {
+      FF.Native.callNative?.('startStudyForegroundService', { title: 'J.A.R.V.I.S. Study Companion', body: 'Focus session locked in' });
+    }
+
     let lastCheckInMin = 0;
     companionTimer = setInterval(() => {
       if (!studyCompanionActive || !isEnabled()) { stopStudyCompanion(); return; }
       const st = FF.Storage?.getState?.();
       const phase = st?.study?.timer?.phase || 'study';
-      const uName = (st?.profile?.name || 'Buddy').split(' ')[0];
+      const uName = (st?.profile?.name || 'Sir').split(' ')[0];
       const elapsedMins = Math.max(1, Math.floor((Date.now() - studyStartedAt) / 60000));
 
       const zenStatus = document.getElementById('zen-ai-status');
       if (zenStatus && !isListening && !isSpeaking) {
-        zenStatus.textContent = `Buddy Watching • ${elapsedMins}m locked in • Tap to Talk`;
+        zenStatus.textContent = `J.A.R.V.I.S. Watching • ${elapsedMins}m locked in`;
       }
 
       if (phase === 'break' && elapsedMins !== lastCheckInMin) {
@@ -544,15 +779,11 @@
         checkInBreak();
       } else if (elapsedMins >= 10 && elapsedMins % 10 === 0 && elapsedMins !== lastCheckInMin) {
         lastCheckInMin = elapsedMins;
-        const msg = elapsedMins === 10
-          ? `10 mins ho gaye ${uName}, mast pace hai! Koi doubt ho toh bolna.`
-          : (elapsedMins === 20
-            ? `20 mins solid focus ${uName}! Paani ka ek sip le le, main yahin hoon.`
-            : `${elapsedMins} mins locked in ${uName}! Main yahin baitha hoon, keep crushing it!`);
-        FF.Utils?.showToast?.(`Buddy: ${msg}`, { duration: 3800 });
-        speak(msg, 'steady');
+        const msg = `${elapsedMins} minutes locked in, ${uName}. Telemetry steady—I'm right here if you need anything.`;
+        FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 3800 });
+        speak(msg, 'focused');
       }
-    }, 30 * 1000);
+    }, 30000);
   }
 
   function stopStudyCompanion() {
@@ -560,156 +791,56 @@
     if (companionTimer) { clearInterval(companionTimer); companionTimer = null; }
     document.getElementById('header-ai-btn')?.classList.remove('study-active');
     document.getElementById('zen-ai-bar')?.classList.add('hidden');
-    if (isListening && recognition) {
-      try { recognition.stop(); } catch (_) {}
+    if (FF.Native?.isNativeAndroid?.()) {
+      FF.Native.callNative?.('stopStudyForegroundService');
     }
+    syncEdgeGlowOverlay();
   }
 
   function checkInStudyStart() {
     if (!isEnabled() || !studyCompanionActive) return;
     const st = FF.Storage?.getState?.();
-    const uName = (st?.profile?.name || 'Buddy').split(' ')[0];
-    const msg = `Main yahin baitha hoon ${uName} — shuru kar, koi bhi doubt ho toh bas bol dena!`;
-    FF.Utils?.showToast?.(`Buddy: ${msg}`, { duration: 3600 });
-    speak(msg, 'steady');
+    const uName = (st?.profile?.name || 'Sir').split(' ')[0];
+    const msg = `Systems online, ${uName}. J.A.R.V.I.S. standing by for your focus block.`;
+    FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 3500 });
+    speak(msg, 'focused');
   }
 
   function checkInBreak() {
     if (!isEnabled() || !studyCompanionActive) return;
-    const msg = 'Bohat padh liya, 10 min ka stretch break lo.';
-    FF.Utils?.showToast?.(`Guardian: ${msg}`, { duration: 4000 });
-    speak(msg, 'fatigue');
+    const msg = 'Solid block complete. Take a 10-minute stretch and hydrate.';
+    FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 4000 });
+    speak(msg, 'tired');
   }
 
-  function warnDistraction() {
-    if (!isEnabled() || !studyCompanionActive) return;
-    const msg = 'Focus loose mat karo, yeh topic important hai!';
-    FF.Utils?.showToast?.(`Guardian: ${msg}`, { duration: 4000 });
-    speak(msg, 'procrastination');
+  function warnDistraction(reason = '') {
+    if (!isEnabled()) return;
+    edgeMood = 'coral';
+    syncEdgeGlowOverlay();
+    const msg = reason
+      ? `Attention drift detected (${reason}). Let's lock back into the objective.`
+      : 'Attention drift detected. Realign with the objective.';
+    FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 4000 });
+    speak(msg, 'distracted');
   }
 
-  function open() {
-    if (!isEnabled()) {
-      FF.Utils?.showToast?.('Enable AI Guardian in Settings → 04 Spatial Audio & Haptic Studio');
-      return;
+  function checkOfflineVoicePacks() {
+    if (FF.Native?.isNativeAndroid?.()) {
+      return FF.Native.callNative?.('checkOfflineTtsPacks', { langs: ['en-IN', 'hi-IN', 'mr-IN'] });
     }
-    const p = PERSONAS[getPersonaKey('steady')];
-    const st = FF.Storage?.getState?.() || {};
-    const uName = (st.profile?.name || 'Buddy').split(' ')[0];
-    const hr = new Date().getHours();
-    const tod = hr < 12 ? 'Good morning' : (hr < 17 ? 'Hey' : 'Evening');
-    const bodyHtml = `
-      <div class="nx-voice-sheet">
-        <div class="nx-voice-header-badge">
-          <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
-            <span class="badge accent">${p.name}</span>
-            <span class="badge-pill" id="nx-voice-mood-badge">Mood: Locked In</span>
-          </div>
-          <button type="button" id="nx-voice-handsfree-pill" class="chip-btn ${handsFree ? 'active' : ''}" style="font-size:0.68rem;">Hands-Free: ${handsFree ? 'ON' : 'OFF'}</button>
-        </div>
+    const voices = window.speechSynthesis?.getVoices?.() || [];
+    const hasEn = voices.some((v) => /en[-_]in/i.test(v.lang));
+    const hasHi = voices.some((v) => /hi[-_]in/i.test(v.lang));
+    const hasMr = voices.some((v) => /mr[-_]in/i.test(v.lang));
+    return Promise.resolve({ enIN: hasEn, hiIN: hasHi, mrIN: hasMr });
+  }
 
-        <div id="nx-voice-orb-stage" class="nx-voice-orb-stage">
-          <button type="button" id="nx-voice-main-orb" class="nx-voice-main-orb" aria-label="Tap to Speak">
-            <span class="nx-voice-halo"></span>
-            <span class="nx-voice-core"></span>
-            <span class="nx-voice-mic-label">MIC</span>
-          </button>
-          <div class="nx-voice-wave" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span><span></span>
-            <span></span><span></span><span></span><span></span><span></span><span></span>
-          </div>
-          <div id="nx-voice-state-label" class="tiny-note" style="font-weight:700;letter-spacing:0.04em;">Tap Orb to Speak • Hindi / Marathi / English</div>
-        </div>
-
-        <div id="nx-voice-log" class="nx-voice-log">
-          <div class="nx-voice-msg bot">${tod} ${FF.Utils?.escapeHtml?.(uName) || uName}! Main yahin hoon — bol kya plan hai aaj? Studies, habits, workout, ya bas baat karni hai?</div>
-        </div>
-
-        <div class="nx-voice-chips">
-          <button type="button" class="chip-btn" data-voice-sample="Aaj ka plan batao">Aaj ka plan?</button>
-          <button type="button" class="chip-btn" data-voice-sample="Which chapter should I study next?">Next Chapter?</button>
-          <button type="button" class="chip-btn" data-voice-sample="Explain Rotational Mechanics">Solve Doubt</button>
-          <button type="button" class="chip-btn" data-voice-sample="Exam strategy batao">Exam Mentor</button>
-          <button type="button" class="chip-btn" data-voice-sample="Aaj Physics ke 2 chapters complete karne hai aur gym bhi jana hai, schedule kar de">Plan + Gym</button>
-          <button type="button" class="chip-btn" data-voice-sample="Yaar aaj bilkul mood nahi hai padhne ka">Mood nahi hai</button>
-        </div>
-
-        <div class="nx-voice-input-row">
-          <input type="text" id="nx-voice-input" class="input input-field" placeholder="Ask a doubt, plan your day, or talk..." />
-          <button type="button" id="nx-voice-send-btn" class="btn btn-primary btn-sm">Run</button>
-        </div>
-      </div>`;
-
-    FF.Utils?.openModal?.({
-      title: 'Nexora Voice Companion',
-      bodyHtml,
-      onOpen: () => {
-        const logEl = document.getElementById('nx-voice-log');
-        const inputEl = document.getElementById('nx-voice-input');
-        const mainOrb = document.getElementById('nx-voice-main-orb');
-        const sendBtn = document.getElementById('nx-voice-send-btn');
-        const hfPill = document.getElementById('nx-voice-handsfree-pill');
-        const moodBadge = document.getElementById('nx-voice-mood-badge');
-
-        const runText = (txt, fromVoice = false) => {
-          const clean = String(txt || '').trim();
-          if (!clean) return;
-          if (logEl) {
-            logEl.insertAdjacentHTML('beforeend', `<div class="nx-voice-msg user">${FF.Utils?.escapeHtml?.(clean) || clean}</div>`);
-          }
-          const res = parseIntents(clean);
-          if (moodBadge && res.buddyMood) moodBadge.textContent = `Mood: ${res.buddyMood}`;
-          if (logEl) {
-            logEl.insertAdjacentHTML('beforeend', `<div class="nx-voice-msg bot"><strong>${res.persona} • ${res.buddyMood}:</strong> ${FF.Utils?.escapeHtml?.(res.reply) || res.reply}</div>`);
-            logEl.scrollTop = logEl.scrollHeight;
-          }
-          speak(res.reply, res.emotion, () => {
-            if (fromVoice && handsFree && document.getElementById('nx-voice-orb-stage')) {
-              setTimeout(() => triggerVoice(), 350);
-            }
-          });
-          if (inputEl) inputEl.value = '';
-        };
-
-        const triggerVoice = () => {
-          startListening({
-            onResult: (transcript) => {
-              if (inputEl) inputEl.value = transcript;
-              runText(transcript, true);
-            },
-            onUnavailable: () => {
-              setVoiceVisualState('idle', 'Mic unavailable on this WebView — type below');
-              inputEl?.focus();
-            }
-          });
-        };
-
-        hfPill?.addEventListener('click', () => {
-          handsFree = !handsFree;
-          hfPill.classList.toggle('active', handsFree);
-          hfPill.textContent = `Hands-Free: ${handsFree ? 'ON' : 'OFF'}`;
-        });
-
-        mainOrb?.addEventListener('click', triggerVoice);
-        sendBtn?.addEventListener('click', () => runText(inputEl?.value, false));
-        inputEl?.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') { e.preventDefault(); runText(inputEl.value, false); }
-        });
-        document.querySelectorAll('[data-voice-sample]').forEach((btn) => {
-          btn.addEventListener('click', () => runText(btn.getAttribute('data-voice-sample'), false));
-        });
-
-        // Auto-activate voice listening on open
-        setTimeout(() => {
-          if (document.getElementById('nx-voice-orb-stage')) triggerVoice();
-        }, 280);
-      },
-      onClose: () => {
-        if (isListening && recognition) {
-          try { recognition.stop(); } catch (_) {}
-        }
-      }
-    });
+  function installOfflineVoicePacks() {
+    if (FF.Native?.isNativeAndroid?.()) {
+      return FF.Native.callNative?.('installTtsData');
+    }
+    FF.Utils?.showToast?.('Offline TTS pack installer is available in the Android APK');
+    return Promise.resolve({ available: false });
   }
 
   function syncVisibility() {
@@ -719,24 +850,34 @@
       btn.classList.toggle('hidden', !enabled);
       btn.classList.toggle('study-active', enabled && studyCompanionActive);
     }
-    if (!enabled) stopStudyCompanion();
-    else bindZenVoiceBar();
+    if (!enabled) {
+      killAllJarvis();
+      stopStudyCompanion();
+    } else {
+      bindZenVoiceBar();
+    }
     document.getElementById('nx-voice-fab')?.remove();
   }
 
   function init() {
+    startMemoryBatcher();
     syncVisibility();
   }
 
   FF.VoiceAssistant = {
     init,
     open,
+    toggleOrb,
+    killAllJarvis,
     processCommand: parseIntents,
     syncVisibility,
     startStudyCompanion,
     stopStudyCompanion,
     checkInStudyStart,
     checkInBreak,
-    warnDistraction
+    warnDistraction,
+    checkOfflineVoicePacks,
+    installOfflineVoicePacks,
+    getTurnHistory: () => turnHistory.slice()
   };
 })();

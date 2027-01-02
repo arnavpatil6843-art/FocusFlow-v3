@@ -181,9 +181,9 @@
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">04 Audio &amp; AI Guardian</div>
+          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">04 Audio &amp; J.A.R.V.I.S.</div>
           <div class="glass-card settings-group-card">
-            ${row('ai_guardian', FF.Icons.sparkle, 'AI Study Guardian', `${aiOn ? 'Active in Header & Study' : 'Turned Off'} • ${(f.voicePersona || 'auto').toUpperCase()}`)}
+            ${row('ai_guardian', FF.Icons.sparkle, 'J.A.R.V.I.S. Edge-Glow Companion', `${aiOn ? 'Active in Header & Study' : 'Turned Off'} • Zero-Window Aura`)}
             ${row('notifications', FF.Icons.bell, 'Sound, Spatial Audio & Haptics', `${s.notificationsMaster !== false ? 'Alerts On' : 'Muted'} • ${(f.hapticTier || s.hapticTier || 'medium').toUpperCase()} Haptics`)}
           </div>
         </div>
@@ -191,7 +191,7 @@
         <div>
           <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">05 AI &amp; Biometrics</div>
           <div class="glass-card settings-group-card">
-            ${row('biometrics', FF.Icons.shield, 'Smart Search, Eye-Tracker & Style AI', `Search ${f.semanticSearch !== false ? 'On' : 'Off'} • Eye-Tracker ${f.eyeTracker ? 'On' : 'Off'}`)}
+            ${row('biometrics', FF.Icons.shield, 'Phone Control, Eye-Tracker & Search', `Phone AI ${f.wholePhoneControl !== false ? 'On' : 'Off'} • Burst Eye-Tracker ${f.eyeTracker ? 'On' : 'Off'}`)}
           </div>
         </div>
 
@@ -320,17 +320,17 @@
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
           <label class="switch-row" style="padding:0.4rem 0;border-bottom:1px solid var(--surface-border);">
-            <div><strong>AI Study Guardian &amp; Header Orb</strong><div class="tiny-note">Shows the glowing AI orb in the header and keeps Guardian active during study sessions</div></div>
+            <div><strong>J.A.R.V.I.S. Header Orb &amp; Edge-Glow</strong><div class="tiny-note">Single-tap toggles voice + screen-edge aura; double-tap aborts all actions</div></div>
             <span class="switch"><input type="checkbox" id="set-ai-master" ${aiOn ? 'checked' : ''}><span class="switch-slider"></span></span>
           </label>
           <div>
-            <strong>Guardian Voice Persona</strong>
-            <div class="tiny-note" style="margin-bottom:0.4rem;">Automatically speaks mixed Hindi, Marathi, and English with emotion mirroring.</div>
-            <div class="chip-group">
-              ${['auto', 'pitwall', 'jarvis', 'capcom', 'monarch', 'zen'].map((p) => `<button type="button" class="chip-btn ${(f.voicePersona || 'auto') === p ? 'active' : ''}" data-voice-persona="${p}">${p.toUpperCase()}</button>`).join('')}
+            <strong>Multilingual Voice &amp; Mood Engine</strong>
+            <div class="tiny-note" style="margin-bottom:0.5rem;">Understands English, Hindi, Marathi, Hinglish &amp; Manglish 100% offline.</div>
+            <div class="grid-2">
+              <button type="button" class="btn btn-primary btn-sm" id="set-open-ai-now">Toggle J.A.R.V.I.S. Aura</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="set-install-tts-btn">Install Offline Voices</button>
             </div>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="set-open-ai-now">Open AI Guardian Drawer</button>
         </div>`;
     } else if (activeSubPage === 'notifications') {
       bodyHtml = `
@@ -352,8 +352,9 @@
     } else if (activeSubPage === 'biometrics') {
       bodyHtml = `
         <div class="glass-card card-pad stack-sm">
-          ${featSwitch('semanticSearch', 'Smart Semantic Search', 'Understand related words in Smart Typer Search (100% offline)', true)}
-          ${featSwitch('eyeTracker', '1-Minute Distraction Eye-Tracker', 'Alert if you look away from study for 60 continuous seconds (camera)', false)}
+          ${featSwitch('wholePhoneControl', 'J.A.R.V.I.S. Whole-Phone Control', 'Operate apps, alarms, DND & screen reading via Intents + Accessibility', true)}
+          ${featSwitch('semanticSearch', 'Smart Semantic Search', 'Off-thread AI search in Smart Typer (100% offline)', true)}
+          ${featSwitch('eyeTracker', 'Burst Eye & Fatigue Tracker', 'Samples camera 1.5s every 25s in Zen Mode for gaze drift & yawns', false)}
           ${featSwitch('autoGarmentTag', 'Auto Clothing Tagger', 'Detect dominant color, warmth & fabric on wardrobe photo upload', true)}
         </div>`;
     } else if (activeSubPage === 'telemetry_rules') {
@@ -427,6 +428,7 @@
       };
     });
     root.querySelector('#set-open-ai-now')?.addEventListener('click', () => FF.VoiceAssistant?.open?.());
+    root.querySelector('#set-install-tts-btn')?.addEventListener('click', () => FF.VoiceAssistant?.installOfflineVoicePacks?.());
     root.querySelectorAll('[data-inline-motion]').forEach((b) => {
       b.onclick = () => {
         const m = b.dataset.inlineMotion;

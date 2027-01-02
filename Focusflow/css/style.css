@@ -1341,3 +1341,19 @@ body.theme-light .zen-ai-status { color: #0F172A; }
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Zero-Window Edge-Glow Aura & J.A.R.V.I.S. Orb */
+.nx-edge-glow {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 99980;
+  transform: translate3d(0, 0, 0);
+  will-change: opacity;
+}
+.nx-ai-orb.jarvis-on {
+  border-color: rgba(45, 212, 191, 0.72) !important;
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.52), inset 0 0 10px rgba(45, 212, 191, 0.35);
+}
+
