@@ -390,7 +390,10 @@
 
         <div class="glass-card card-pad stack-sm">
           <div class="flex-between" style="flex-wrap:wrap;gap:0.5rem;">
-            <span class="badge-pill">CONSISTENCY HEATMAP</span>
+            <span class="badge-pill">CONSISTENCY &amp; RETENTION</span>
+            <svg class="nx-ebbinghaus-svg" width="84" height="24" viewBox="0 0 84 24" aria-hidden="true">
+              <path d="M2,4 Q22,6 40,14 T82,21" fill="none" stroke="var(--accent-primary)" stroke-width="2" stroke-linecap="round"/>
+            </svg>
             <div style="display:flex;gap:0.3rem;">
               <button type="button" class="chip-btn ${heatmapRange === '28d' ? 'active' : ''}" data-hm-rng="28d">28d</button>
               <button type="button" class="chip-btn ${heatmapRange === '90d' ? 'active' : ''}" data-hm-rng="90d">90d</button>

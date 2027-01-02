@@ -801,6 +801,20 @@
     }
   }
 
+  let zenIdleTimer = null;
+  let zenWakeHandler = null;
+
+  function resetZenIdle() {
+    const zen = document.getElementById('zen-curtain');
+    if (!zen || zen.classList.contains('hidden')) return;
+    zen.classList.remove('zen-idle');
+    clearTimeout(zenIdleTimer);
+    zenIdleTimer = setTimeout(() => {
+      const z = document.getElementById('zen-curtain');
+      if (z && !z.classList.contains('hidden')) z.classList.add('zen-idle');
+    }, 4000);
+  }
+
   function enterZen() {
     const zen = document.getElementById('zen-curtain'); if (!zen) return;
     const st = S().getState(); const meta = T()?.getMeta?.() || {}; const th = T()?.getTheme?.() || {};
@@ -817,14 +831,32 @@
         if (next) U().showToast(`Soundscape: ${next.label}`);
       };
     }
-    zen.classList.remove('hidden'); renderLiveFocusPill();
+    zen.classList.remove('hidden', 'zen-idle');
+    if (!zenWakeHandler) {
+      zenWakeHandler = () => resetZenIdle();
+      zen.addEventListener('pointerdown', zenWakeHandler, { passive: true });
+      zen.addEventListener('pointermove', zenWakeHandler, { passive: true });
+    }
+    resetZenIdle();
+    renderLiveFocusPill();
     FF.Cockpit?.mount?.();
     FF.EyeTracker?.start?.();
     FF.VoiceAssistant?.startStudyCompanion?.();
   }
 
   function exitZen() {
-    document.getElementById('zen-curtain')?.classList.add('hidden');
+    clearTimeout(zenIdleTimer);
+    zenIdleTimer = null;
+    const zen = document.getElementById('zen-curtain');
+    if (zen) {
+      zen.classList.add('hidden');
+      zen.classList.remove('zen-idle');
+      if (zenWakeHandler) {
+        zen.removeEventListener('pointerdown', zenWakeHandler);
+        zen.removeEventListener('pointermove', zenWakeHandler);
+        zenWakeHandler = null;
+      }
+    }
     FF.Cockpit?.unmount?.();
     FF.EyeTracker?.stop?.();
     FF.Engines?.stopSoundscape?.();

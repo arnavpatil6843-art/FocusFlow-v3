@@ -130,6 +130,7 @@
       ? window.NexoraThemes.renderCrest(concept, 24)
       : bookSvg;
     row.innerHTML = `
+      <span class="mobile-nav-pill-indicator" aria-hidden="true"></span>
       ${sideBtn(slots.slot1)}
       ${sideBtn(slots.slot2)}
       <button type="button" class="mobile-nav-btn center-orb-btn ${currentView === 'study' ? 'active' : ''}" id="nx-center-orb-btn" data-view="study" aria-label="Study">
@@ -141,6 +142,8 @@
         ${FF.Icons.more}
         <span>More</span>
       </button>`;
+
+    requestAnimationFrame(() => FF.Motion?.animateDockIndicator?.());
 
     row.querySelectorAll('[data-view]').forEach((btn) => {
       btn.onclick = () => {
