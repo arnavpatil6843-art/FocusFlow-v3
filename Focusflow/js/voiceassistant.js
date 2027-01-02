@@ -366,6 +366,32 @@
       actions.push('Do Not Disturb disabled');
     }
 
+    if (/\b(go back|navigate back|piche jao)\b/.test(lower)) {
+      FF.Native?.executePhoneAction?.({ type: 'back' });
+      actions.push('Navigated back');
+    } else if (/\b(go home|home screen)\b/.test(lower)) {
+      FF.Native?.executePhoneAction?.({ type: 'home' });
+      actions.push('Returned home');
+    } else if (/\b(scroll down|niche scroll)\b/.test(lower)) {
+      FF.Native?.executePhoneAction?.({ type: 'scroll', direction: 'down' });
+      actions.push('Scrolled down');
+    } else if (/\b(scroll up|upar scroll)\b/.test(lower)) {
+      FF.Native?.executePhoneAction?.({ type: 'scroll', direction: 'up' });
+      actions.push('Scrolled up');
+    } else if (/^tap\s+(.+)/i.test(lower)) {
+      const m = text.match(/^tap\s+(.+)/i);
+      if (m?.[1]) {
+        FF.Native?.executePhoneAction?.({ type: 'click_node', target: m[1].trim() });
+        actions.push(`Tapped "${m[1].trim()}"`);
+      }
+    } else if (/^type\s+(.+)/i.test(lower)) {
+      const m = text.match(/^type\s+(.+)/i);
+      if (m?.[1]) {
+        FF.Native?.executePhoneAction?.({ type: 'type_text', text: m[1].trim() });
+        actions.push(`Typed "${m[1].trim()}"`);
+      }
+    }
+
     if (/\b(read screen|screen pe kya hai|what is on screen)\b/.test(lower)) {
       const scr = await FF.Native?.readScreenText?.();
       const snippet = scr?.text ? scr.text.slice(0, 180) : 'Screen reader requires Accessibility permission in Settings.';
@@ -596,70 +622,89 @@
   }
 
   function startListening({ onResult, onUnavailable } = {}) {
-    if (isSpeaking || Date.now() < echoCooldownUntil) return false;
+    try {
+      if (isSpeaking || Date.now() < echoCooldownUntil) return false;
 
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
       if (FF.Native?.isNativeAndroid?.()) {
+        if (isListening) return false;
         isListening = true;
         setVoiceVisualState('listening', 'J.A.R.V.I.S. Listening...');
         FF.Native.callNative?.('listenOfflineSpeech', { lang: 'en-IN' }).then((res) => {
           isListening = false;
-          if (res?.text) onResult?.(res.text);
-          else setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
+          if (!jarvisActive && !studyCompanionActive) return;
+          if (res?.permissionMissing) {
+            setVoiceVisualState('idle', 'Mic permission needed');
+            onUnavailable?.();
+            return;
+          }
+          if (res?.text) {
+            onResult?.(res.text);
+          } else if (jarvisActive && handsFree) {
+            setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
+            setTimeout(() => {
+              if (jarvisActive && !isSpeaking && !isListening) startListening({ onResult, onUnavailable });
+            }, 350);
+          } else {
+            setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
+          }
+        }).catch(() => {
+          isListening = false;
+          setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
         });
         return true;
       }
-      onUnavailable?.();
-      return false;
-    }
 
-    if (isListening && recognition) {
-      try { recognition.stop(); } catch (_) {}
-      return false;
-    }
-
-    ensureMicAnalyser();
-    recognition = new SR();
-    recognition.lang = 'en-IN';
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
-    isListening = true;
-    setVoiceVisualState('listening', 'J.A.R.V.I.S. Listening...');
-
-    let finalTranscript = '';
-    recognition.onresult = (ev) => {
-      let interim = '';
-      for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        const tr = ev.results[i][0]?.transcript || '';
-        if (ev.results[i].isFinal) finalTranscript += tr + ' ';
-        else interim += tr;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        onUnavailable?.();
+        return false;
       }
-      const preview = (finalTranscript + interim).trim();
-      if (preview) setVoiceVisualState('listening', `"${preview}"`);
-      if (finalTranscript.trim()) {
-        const doneTxt = finalTranscript.trim();
-        finalTranscript = '';
+      if (isListening && recognition) {
         try { recognition.stop(); } catch (_) {}
-        onResult?.(doneTxt);
+        return false;
       }
-    };
-    recognition.onerror = () => {
-      isListening = false;
-      setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
-    };
-    recognition.onend = () => {
-      isListening = false;
-      if (!isSpeaking) {
-        setVoiceVisualState('idle', jarvisActive ? 'J.A.R.V.I.S. Online' : 'J.A.R.V.I.S. Off');
-      }
-    };
-    try {
+
+      ensureMicAnalyser();
+      recognition = new SR();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      isListening = true;
+      setVoiceVisualState('listening', 'J.A.R.V.I.S. Listening...');
+
+      let finalTranscript = '';
+      recognition.onresult = (ev) => {
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const tr = ev.results[i][0]?.transcript || '';
+          if (ev.results[i].isFinal) finalTranscript += tr + ' ';
+          else interim += tr;
+        }
+        const preview = (finalTranscript + interim).trim();
+        if (preview) setVoiceVisualState('listening', `"${preview}"`);
+        if (finalTranscript.trim()) {
+          const doneTxt = finalTranscript.trim();
+          finalTranscript = '';
+          try { recognition.stop(); } catch (_) {}
+          onResult?.(doneTxt);
+        }
+      };
+      recognition.onerror = () => {
+        isListening = false;
+        setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
+      };
+      recognition.onend = () => {
+        isListening = false;
+        if (!isSpeaking) {
+          setVoiceVisualState('idle', jarvisActive ? 'J.A.R.V.I.S. Online' : 'J.A.R.V.I.S. Off');
+        }
+      };
       recognition.start();
       return true;
     } catch (_) {
       isListening = false;
       setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
+      onUnavailable?.();
       return false;
     }
   }
@@ -762,27 +807,41 @@
     }
 
     let lastCheckInMin = 0;
-    companionTimer = setInterval(() => {
-      if (!studyCompanionActive || !isEnabled()) { stopStudyCompanion(); return; }
-      const st = FF.Storage?.getState?.();
-      const phase = st?.study?.timer?.phase || 'study';
-      const uName = (st?.profile?.name || 'Sir').split(' ')[0];
-      const elapsedMins = Math.max(1, Math.floor((Date.now() - studyStartedAt) / 60000));
+    let envNudged = false;
+    companionTimer = setInterval(async () => {
+      try {
+        if (!studyCompanionActive || !isEnabled()) { stopStudyCompanion(); return; }
+        const st = FF.Storage?.getState?.();
+        const phase = st?.study?.timer?.phase || 'study';
+        const uName = (st?.profile?.name || 'Sir').split(' ')[0];
+        const elapsedMins = Math.max(1, Math.floor((Date.now() - studyStartedAt) / 60000));
 
-      const zenStatus = document.getElementById('zen-ai-status');
-      if (zenStatus && !isListening && !isSpeaking) {
-        zenStatus.textContent = `J.A.R.V.I.S. Watching • ${elapsedMins}m locked in`;
-      }
+        const zenStatus = document.getElementById('zen-ai-status');
+        if (zenStatus && !isListening && !isSpeaking) {
+          zenStatus.textContent = `J.A.R.V.I.S. Watching • ${elapsedMins}m locked in`;
+        }
 
-      if (phase === 'break' && elapsedMins !== lastCheckInMin) {
-        lastCheckInMin = elapsedMins;
-        checkInBreak();
-      } else if (elapsedMins >= 10 && elapsedMins % 10 === 0 && elapsedMins !== lastCheckInMin) {
-        lastCheckInMin = elapsedMins;
-        const msg = `${elapsedMins} minutes locked in, ${uName}. Telemetry steady—I'm right here if you need anything.`;
-        FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 3800 });
-        speak(msg, 'focused');
-      }
+        if (!envNudged && FF.Native?.isNativeAndroid?.()) {
+          const env = await FF.Native.callNative?.('getEnvironmentContext');
+          if (env && Number(env.lux) >= 0 && Number(env.lux) < 10) {
+            envNudged = true;
+            speak(`Room lighting looks quite dim, ${uName}. Consider turning on a desk lamp to avoid eye strain.`, 'tired');
+          } else if (env && !env.charging && Number(env.batteryPct) <= 18) {
+            envNudged = true;
+            speak(`Battery is at ${env.batteryPct} percent, ${uName}. Plug in when convenient so telemetry stays uninterrupted.`, 'focused');
+          }
+        }
+
+        if (phase === 'break' && elapsedMins !== lastCheckInMin) {
+          lastCheckInMin = elapsedMins;
+          checkInBreak();
+        } else if (elapsedMins >= 10 && elapsedMins % 10 === 0 && elapsedMins !== lastCheckInMin) {
+          lastCheckInMin = elapsedMins;
+          const msg = `${elapsedMins} minutes locked in, ${uName}. Telemetry steady—I'm right here if you need anything.`;
+          FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 3800 });
+          speak(msg, 'focused');
+        }
+      } catch (_) {}
     }, 30000);
   }
 

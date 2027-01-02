@@ -343,6 +343,68 @@ public class NexoraAccessibilityService extends AccessibilityService {
         mainHandler.postDelayed(() -> attemptTap(targetText, attempt + 1), 250);
     }
 
+    public void typeTextWithRetry(String textToType) {
+        if (textToType == null) return;
+        macroAborted = false;
+        attemptType(textToType, 0);
+    }
+
+    private void attemptType(String textToType, int attempt) {
+        if (macroAborted || attempt >= 5) return;
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root != null) {
+            AccessibilityNodeInfo editable = findEditableNode(root, 0);
+            if (editable != null) {
+                android.os.Bundle args = new android.os.Bundle();
+                args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, textToType);
+                editable.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+                return;
+            }
+        }
+        mainHandler.postDelayed(() -> attemptType(textToType, attempt + 1), 250);
+    }
+
+    private AccessibilityNodeInfo findEditableNode(AccessibilityNodeInfo node, int depth) {
+        if (node == null || depth > 14) return null;
+        if (node.isVisibleToUser() && node.isEditable()) return node;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo ch = node.getChild(i);
+            if (ch != null) {
+                AccessibilityNodeInfo res = findEditableNode(ch, depth + 1);
+                if (res != null) return res;
+                ch.recycle();
+            }
+        }
+        return null;
+    }
+
+    public boolean performScrollAction(boolean forward) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        AccessibilityNodeInfo sc = findScrollableNode(root, 0);
+        if (sc != null) {
+            return sc.performAction(forward ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+        }
+        return false;
+    }
+
+    private AccessibilityNodeInfo findScrollableNode(AccessibilityNodeInfo node, int depth) {
+        if (node == null || depth > 12) return null;
+        if (node.isVisibleToUser() && node.isScrollable()) return node;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo ch = node.getChild(i);
+            if (ch != null) {
+                AccessibilityNodeInfo res = findScrollableNode(ch, depth + 1);
+                if (res != null) return res;
+                ch.recycle();
+            }
+        }
+        return null;
+    }
+
+    public boolean performBackAction() { return performGlobalAction(GLOBAL_ACTION_BACK); }
+    public boolean performHomeAction() { return performGlobalAction(GLOBAL_ACTION_HOME); }
+
     @Override
     public void onInterrupt() {
         removeOverlay();

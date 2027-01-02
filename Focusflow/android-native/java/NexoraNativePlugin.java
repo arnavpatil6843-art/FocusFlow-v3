@@ -643,9 +643,255 @@ public class NexoraNativePlugin extends Plugin {
                 call.resolve(new JSObject().put("ok", true));
                 return;
             }
+            NexoraAccessibilityService acc = NexoraAccessibilityService.getInstance();
+            if (acc != null) {
+                if ("click_node".equals(type)) {
+                    acc.tapByTextWithRetry(call.getString("target", ""));
+                    call.resolve(new JSObject().put("ok", true));
+                    return;
+                }
+                if ("type_text".equals(type)) {
+                    acc.typeTextWithRetry(call.getString("text", ""));
+                    call.resolve(new JSObject().put("ok", true));
+                    return;
+                }
+                if ("scroll".equals(type)) {
+                    boolean ok = acc.performScrollAction(!"up".equals(call.getString("direction", "down")));
+                    call.resolve(new JSObject().put("ok", ok));
+                    return;
+                }
+                if ("back".equals(type)) {
+                    call.resolve(new JSObject().put("ok", acc.performBackAction()));
+                    return;
+                }
+                if ("home".equals(type)) {
+                    call.resolve(new JSObject().put("ok", acc.performHomeAction()));
+                    return;
+                }
+            }
             call.resolve(new JSObject().put("ok", false));
         } catch (Throwable e) {
             call.resolve(new JSObject().put("ok", false).put("error", e.getMessage()));
         }
+    }
+
+    private android.speech.tts.TextToSpeech pluginTts;
+    private boolean pluginTtsReady = false;
+
+    @PluginMethod
+    public void speakTts(PluginCall call) {
+        final String text = call.getString("text", "");
+        if (text == null || text.trim().isEmpty()) {
+            call.resolve(new JSObject().put("spoken", false));
+            return;
+        }
+        final String langTag = call.getString("lang", "en-IN");
+        final float rate = call.getFloat("rate", 1.0f);
+        final float pitch = call.getFloat("pitch", 0.98f);
+        final Context ctx = getContext();
+
+        final android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        if (am != null) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    android.media.AudioFocusRequest req = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                        .setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANT).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                        .build();
+                    am.requestAudioFocus(req);
+                } else {
+                    am.requestAudioFocus(null, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        Runnable doSpeak = () -> {
+            try {
+                Locale loc = "hi-IN".equals(langTag) ? new Locale("hi", "IN") : ("mr-IN".equals(langTag) ? new Locale("mr", "IN") : new Locale("en", "IN"));
+                pluginTts.setLanguage(loc);
+                pluginTts.setSpeechRate(rate);
+                pluginTts.setPitch(pitch);
+                String uttId = "nx_" + System.currentTimeMillis();
+                pluginTts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                    @Override public void onStart(String id) {}
+                    @Override public void onDone(String id) {
+                        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> call.resolve(new JSObject().put("spoken", true)), 250);
+                    }
+                    @Override public void onError(String id) { call.resolve(new JSObject().put("spoken", false)); }
+                });
+                pluginTts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, uttId);
+            } catch (Throwable e) {
+                call.resolve(new JSObject().put("spoken", false));
+            }
+        };
+
+        if (pluginTts != null && pluginTtsReady) {
+            doSpeak.run();
+        } else {
+            pluginTts = new android.speech.tts.TextToSpeech(ctx, status -> {
+                if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                    pluginTtsReady = true;
+                    doSpeak.run();
+                } else {
+                    call.resolve(new JSObject().put("spoken", false));
+                }
+            });
+        }
+    }
+
+    @PluginMethod
+    public void checkOfflineTtsPacks(PluginCall call) {
+        Context ctx = getContext();
+        if (pluginTts != null && pluginTtsReady) {
+            resolveTtsPackStatus(call);
+            return;
+        }
+        pluginTts = new android.speech.tts.TextToSpeech(ctx, status -> {
+            pluginTtsReady = (status == android.speech.tts.TextToSpeech.SUCCESS);
+            resolveTtsPackStatus(call);
+        });
+    }
+
+    private void resolveTtsPackStatus(PluginCall call) {
+        if (!pluginTtsReady || pluginTts == null) {
+            call.resolve(new JSObject().put("enIN", false).put("hiIN", false).put("mrIN", false));
+            return;
+        }
+        int en = pluginTts.isLanguageAvailable(new Locale("en", "IN"));
+        int hi = pluginTts.isLanguageAvailable(new Locale("hi", "IN"));
+        int mr = pluginTts.isLanguageAvailable(new Locale("mr", "IN"));
+        call.resolve(new JSObject()
+            .put("enIN", en >= android.speech.tts.TextToSpeech.LANG_AVAILABLE)
+            .put("hiIN", hi >= android.speech.tts.TextToSpeech.LANG_AVAILABLE)
+            .put("mrIN", mr >= android.speech.tts.TextToSpeech.LANG_AVAILABLE));
+    }
+
+    @PluginMethod
+    public void listenOfflineSpeech(PluginCall call) {
+        final Context ctx = getContext();
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            call.resolve(new JSObject().put("text", "").put("permissionMissing", true));
+            return;
+        }
+        final String lang = call.getString("lang", "en-IN");
+        // Lightweight VAD energy gate in background before invoking SpeechRecognizer (avoids repeated Samsung mic beeps)
+        new Thread(() -> {
+            boolean speechDetected = waitForVadEnergy(2200);
+            if (!speechDetected) {
+                call.resolve(new JSObject().put("text", "").put("vadTimeout", true));
+                return;
+            }
+            if (getActivity() == null) {
+                call.resolve(new JSObject().put("text", ""));
+                return;
+            }
+            getActivity().runOnUiThread(() -> {
+                try {
+                    android.speech.SpeechRecognizer sr = android.speech.SpeechRecognizer.createSpeechRecognizer(ctx);
+                    Intent it = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                    it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang);
+                    it.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+                    it.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                    sr.setRecognitionListener(new android.speech.RecognitionListener() {
+                        @Override public void onReadyForSpeech(android.os.Bundle p) {}
+                        @Override public void onBeginningOfSpeech() {}
+                        @Override public void onRmsChanged(float r) {}
+                        @Override public void onBufferReceived(byte[] b) {}
+                        @Override public void onEndOfSpeech() {}
+                        @Override public void onPartialResults(android.os.Bundle p) {}
+                        @Override public void onEvent(int t, android.os.Bundle p) {}
+                        @Override public void onError(int err) {
+                            try { sr.destroy(); } catch (Throwable ignored) {}
+                            call.resolve(new JSObject().put("text", "").put("errorCode", err));
+                        }
+                        @Override public void onResults(android.os.Bundle res) {
+                            java.util.ArrayList<String> list = res != null ? res.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                            String out = (list != null && !list.isEmpty()) ? list.get(0) : "";
+                            try { sr.destroy(); } catch (Throwable ignored) {}
+                            call.resolve(new JSObject().put("text", out));
+                        }
+                    });
+                    sr.startListening(it);
+                } catch (Throwable e) {
+                    call.resolve(new JSObject().put("text", ""));
+                }
+            });
+        }).start();
+    }
+
+    private boolean waitForVadEnergy(long maxWaitMs) {
+        android.media.AudioRecord rec = null;
+        try {
+            int rate = 16000;
+            int minBuf = android.media.AudioRecord.getMinBufferSize(rate, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT);
+            if (minBuf <= 0) return true;
+            rec = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, minBuf);
+            if (rec.getState() != android.media.AudioRecord.STATE_INITIALIZED) return true;
+            short[] buf = new short[minBuf / 2];
+            rec.startRecording();
+            long end = System.currentTimeMillis() + maxWaitMs;
+            while (System.currentTimeMillis() < end) {
+                int n = rec.read(buf, 0, buf.length);
+                if (n > 0) {
+                    long sum = 0;
+                    for (int i = 0; i < n; i++) sum += Math.abs(buf[i]);
+                    if ((sum / n) > 380) return true;
+                }
+                Thread.sleep(40);
+            }
+            return false;
+        } catch (Throwable ignored) {
+            return true;
+        } finally {
+            if (rec != null) {
+                try { rec.stop(); rec.release(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    @PluginMethod
+    public void getEnvironmentContext(PluginCall call) {
+        Context ctx = getContext();
+        int batteryPct = 100;
+        boolean charging = false;
+        try {
+            android.content.IntentFilter ifilter = new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+            Intent bat = ctx.registerReceiver(null, ifilter);
+            if (bat != null) {
+                int lvl = bat.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+                int scale = bat.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+                if (lvl >= 0 && scale > 0) batteryPct = Math.round((lvl * 100f) / scale);
+                int st = bat.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+                charging = st == android.os.BatteryManager.BATTERY_STATUS_CHARGING || st == android.os.BatteryManager.BATTERY_STATUS_FULL;
+            }
+        } catch (Throwable ignored) {}
+
+        android.hardware.SensorManager sm = (android.hardware.SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
+        android.hardware.Sensor light = sm != null ? sm.getDefaultSensor(android.hardware.Sensor.TYPE_LIGHT) : null;
+        if (sm == null || light == null) {
+            call.resolve(new JSObject().put("lux", -1).put("batteryPct", batteryPct).put("charging", charging));
+            return;
+        }
+        final int fBat = batteryPct;
+        final boolean fChg = charging;
+        final boolean[] done = { false };
+        android.hardware.SensorEventListener sel = new android.hardware.SensorEventListener() {
+            @Override public void onSensorChanged(android.hardware.SensorEvent ev) {
+                if (done[0]) return;
+                done[0] = true;
+                try { sm.unregisterListener(this); } catch (Throwable ignored) {}
+                float lux = (ev != null && ev.values != null && ev.values.length > 0) ? ev.values[0] : -1f;
+                call.resolve(new JSObject().put("lux", lux).put("batteryPct", fBat).put("charging", fChg));
+            }
+            @Override public void onAccuracyChanged(android.hardware.Sensor s, int a) {}
+        };
+        sm.registerListener(sel, light, android.hardware.SensorManager.SENSOR_DELAY_NORMAL);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (!done[0]) {
+                done[0] = true;
+                try { sm.unregisterListener(sel); } catch (Throwable ignored) {}
+                call.resolve(new JSObject().put("lux", -1).put("batteryPct", fBat).put("charging", fChg));
+            }
+        }, 400);
     }
 }
