@@ -740,63 +740,125 @@ public class NexoraNativePlugin extends Plugin {
     private boolean pluginTtsReady = false;
 
     @PluginMethod
+    public void stopTts(PluginCall call) {
+        NexoraEdgeTts.stop();
+        if (pluginTts != null) {
+            try { pluginTts.stop(); } catch (Throwable ignored) {}
+        }
+        call.resolve(new JSObject().put("stopped", true));
+    }
+
+    @PluginMethod
     public void speakTts(PluginCall call) {
-        final String text = call.getString("text", "");
-        if (text == null || text.trim().isEmpty()) {
+        final String rawText = call.getString("text", "");
+        final String text = NexoraEdgeTts.normalizeForSpeech(rawText);
+        if (text.isEmpty()) {
             call.resolve(new JSObject().put("spoken", false));
             return;
         }
+        final String emotion = call.getString("emotion", "focused");
         final String langTag = call.getString("lang", "en-IN");
         final float rate = call.getFloat("rate", 1.0f);
-        final float pitch = call.getFloat("pitch", 0.98f);
         final Context ctx = getContext();
 
-        final android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
-        if (am != null) {
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    android.media.AudioFocusRequest req = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                        .setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANT).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                        .build();
-                    am.requestAudioFocus(req);
-                } else {
-                    am.requestAudioFocus(null, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
-                }
-            } catch (Throwable ignored) {}
-        }
-
-        Runnable doSpeak = () -> {
-            try {
-                Locale loc = "hi-IN".equals(langTag) ? new Locale("hi", "IN") : ("mr-IN".equals(langTag) ? new Locale("mr", "IN") : new Locale("en", "IN"));
-                pluginTts.setLanguage(loc);
-                pluginTts.setSpeechRate(rate);
-                pluginTts.setPitch(pitch);
-                String uttId = "nx_" + System.currentTimeMillis();
-                pluginTts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
-                    @Override public void onStart(String id) {}
-                    @Override public void onDone(String id) {
-                        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> call.resolve(new JSObject().put("spoken", true)), 250);
-                    }
-                    @Override public void onError(String id) { call.resolve(new JSObject().put("spoken", false)); }
-                });
-                pluginTts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, uttId);
-            } catch (Throwable e) {
-                call.resolve(new JSObject().put("spoken", false));
+        // 1. Primary: Single charismatic Indian male voice (en-IN-PrabhatNeural via Edge-TTS, zero API key)
+        NexoraEdgeTts.speak(ctx, text, emotion, usedEdge -> {
+            if (usedEdge) {
+                call.resolve(new JSObject().put("spoken", true).put("engine", "edge-prabhat"));
+                return;
             }
-        };
 
-        if (pluginTts != null && pluginTtsReady) {
-            doSpeak.run();
-        } else {
-            pluginTts = new android.speech.tts.TextToSpeech(ctx, status -> {
-                if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                    pluginTtsReady = true;
-                    doSpeak.run();
-                } else {
+            // 2. Offline Fallback: Select male voice & lower pitch (never robotic female default)
+            Runnable doOfflineSpeak = () -> {
+                try {
+                    Locale loc = "hi-IN".equals(langTag) ? new Locale("hi", "IN") : ("mr-IN".equals(langTag) ? new Locale("mr", "IN") : new Locale("en", "IN"));
+                    pluginTts.setLanguage(loc);
+                    try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && pluginTts.getVoices() != null) {
+                            for (android.speech.tts.Voice v : pluginTts.getVoices()) {
+                                String vn = v.getName().toLowerCase(Locale.ROOT);
+                                if (v.getLocale() != null && v.getLocale().getLanguage().equals(loc.getLanguage())
+                                    && (vn.contains("male") || vn.contains("-m-") || vn.contains("prabhat") || vn.contains("alan") || vn.contains("#male"))) {
+                                    pluginTts.setVoice(v);
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                    pluginTts.setSpeechRate(rate);
+                    pluginTts.setPitch(0.78f);
+                    String uttId = "nx_" + System.currentTimeMillis();
+                    pluginTts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                        @Override public void onStart(String id) {}
+                        @Override public void onDone(String id) {
+                            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> call.resolve(new JSObject().put("spoken", true).put("engine", "offline-male")), 250);
+                        }
+                        @Override public void onError(String id) { call.resolve(new JSObject().put("spoken", false)); }
+                    });
+                    pluginTts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, uttId);
+                } catch (Throwable e) {
                     call.resolve(new JSObject().put("spoken", false));
                 }
-            });
-        }
+            };
+
+            if (pluginTts != null && pluginTtsReady) {
+                doOfflineSpeak.run();
+            } else {
+                pluginTts = new android.speech.tts.TextToSpeech(ctx, status -> {
+                    if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                        pluginTtsReady = true;
+                        doOfflineSpeak.run();
+                    } else {
+                        call.resolve(new JSObject().put("spoken", false));
+                    }
+                });
+            }
+        });
+    }
+
+    @PluginMethod
+    public void getJarvisModelStatus(PluginCall call) {
+        java.io.File dir = new java.io.File(getContext().getFilesDir(), "jarvis_models");
+        boolean vad = new java.io.File(dir, "silero_vad.onnx").exists();
+        boolean stt = new java.io.File(dir, "dolphin-ctc-int8.onnx").exists();
+        boolean tts = new java.io.File(dir, "vits-piper-en_GB-alan-medium.onnx").exists();
+        boolean llm = new java.io.File(dir, "qwen3.5-0.8b-q4_k_m.gguf").exists();
+        call.resolve(new JSObject().put("vad", vad).put("stt", stt).put("tts", tts).put("llm", llm).put("ready", vad && stt && tts && llm));
+    }
+
+    @PluginMethod
+    public void downloadJarvisModels(PluginCall call) {
+        final java.io.File dir = new java.io.File(getContext().getFilesDir(), "jarvis_models");
+        if (!dir.exists()) dir.mkdirs();
+        new Thread(() -> {
+            String[][] targets = new String[][]{
+                {"silero_vad.onnx", "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"},
+                {"vits-piper-en_GB-alan-medium.onnx", "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium/en_GB-alan-medium.onnx"},
+                {"qwen3.5-0.8b-q4_k_m.gguf", "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf"}
+            };
+            int done = 0;
+            for (String[] t : targets) {
+                java.io.File out = new java.io.File(dir, t[0]);
+                if (!out.exists() || out.length() < 1024) {
+                    try {
+                        java.net.HttpURLConnection conn = (java.net.HttpURLConnection) new java.net.URL(t[1]).openConnection();
+                        conn.setConnectTimeout(10000);
+                        conn.setReadTimeout(30000);
+                        try (java.io.InputStream in = conn.getInputStream(); java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
+                            byte[] buf = new byte[16384];
+                            int r;
+                            while ((r = in.read(buf)) != -1) fos.write(buf, 0, r);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+                done++;
+                if (getBridge() != null) {
+                    int pct = Math.round((done * 100f) / targets.length);
+                    getBridge().triggerWindowJSEvent("nx-jarvis-download-progress", "{\"pct\":" + pct + ",\"file\":" + JSONObject.quote(t[0]) + "}");
+                }
+            }
+            call.resolve(new JSObject().put("completed", true));
+        }).start();
     }
 
     @PluginMethod

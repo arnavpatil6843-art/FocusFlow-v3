@@ -297,6 +297,7 @@ public class NexoraAccessibilityService extends AccessibilityService {
         backdrop.addView(card, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         overlayView = backdrop;
         try { wm.addView(overlayView, params); } catch (Exception ignored) { overlayView = null; }
+        NexoraEdgeTts.speak(this, "Oye, focus timer chal raha hai. " + blockedAppName + " baad mein kholna.", "sarcastic", used -> {});
     }
 
     private void removeOverlay() {

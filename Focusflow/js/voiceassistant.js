@@ -489,31 +489,31 @@
 
     let buddyMood = 'Chill Partner';
     if (emotion === 'tired' || emotion === 'stressed' || hr >= 22) buddyMood = 'Late-Night Empathy';
-    else if (emotion === 'distracted') buddyMood = 'Playful Strict Coach';
+    else if (emotion === 'distracted') buddyMood = 'Sarcastic Coach';
 
     let reply = '';
     if (doubtAns) {
-      reply = `${userName}, ${doubtAns}`;
+      reply = `${userName}, sun—${doubtAns}`;
     } else if (actions.length) {
       reply = lang === 'hinglish'
-        ? `Done ${userName}! ${actions.join(' aur ')}. Aur kuch chahiye toh bolo.`
+        ? `Ho gaya ${userName}—${actions.join(' aur ')}. Ab phone ghoorna band kar aur kaam pe lag.`
         : (lang === 'manglish'
-          ? `Ho ${userName}, ${actions.join(' ani ')}. Ajun kahitari hava ka?`
-          : `Right away, ${userName}. ${actions.join(', ')}.`);
+          ? `Zala ${userName}—${actions.join(' ani ')}. Chala ata abhyasala lag.`
+          : `Done, ${userName}. ${actions.join(', ')}. Now don't waste the momentum.`);
     } else if (/\b(plan|status|kya baki|kya baaki|how is my day|aaj ka plan)\b/.test(lower)) {
       reply = lang === 'hinglish'
-        ? `${userName}, aaj ${(studyToday / 60).toFixed(1)}h padhai ho chuki hai, ${tasksLeft} tasks baaki hain aur ${doneChapters}/${chapters.length} chapters mastered hain. Next block lock karein?`
-        : `${userName}, you're at ${(studyToday / 60).toFixed(1)} hours of focus today with ${tasksLeft} tasks remaining and ${doneChapters} of ${chapters.length} chapters mastered.`;
+        ? `${userName}, abhi tak ${(studyToday / 60).toFixed(1)} ghante padhai hui hai aur ${tasksLeft} tasks baaki hain. Thoda speed badha, warna raat ko rona padega.`
+        : `${userName}, ${(studyToday / 60).toFixed(1)} hours logged and ${tasksLeft} tasks still staring at you. Let's clear one now.`;
     } else if (emotion === 'distracted') {
-      reply = `${userName}, focus drift detected. Give me just one 15-minute sprint right now—I'll guard the timer.`;
+      reply = `${userName}, phir bhatak gaya? Sirf 15 minute ka sprint maar le, uske baad jo karna hai kar lena.`;
     } else if (emotion === 'tired' || emotion === 'stressed') {
       reply = lang === 'hinglish'
-        ? `Relax ${userName}, main yahin hoon. Paani piyo, 5 minute saans lo, phir ek light block karte hain.`
-        : `Easy, ${userName}. Take five minutes to hydrate and breathe—we'll tackle one small step at a time.`;
+        ? `Chill maar ${userName}, sab ek saath nahi khatam karna. Paani pee, 5 minute saans le, phir ek chhota block nipta dete hain.`
+        : `Breathe, ${userName}. Grab some water, take five, and we'll knock out just one small block.`;
     } else {
       reply = lang === 'hinglish'
-        ? `Haan ${userName}, J.A.R.V.I.S. online hai. Padhai, schedule, doubt ya phone control—bas bolo.`
-        : `J.A.R.V.I.S. online, ${userName}. Ready for study doubts, scheduling, or device control.`;
+        ? `Haan bol ${userName}, kya scene hai? Padhai, schedule, ya phone pe kuch kholna hai?`
+        : `Yeah ${userName}, I'm listening. Study doubt, schedule, or need me to open something?`;
     }
 
     if (actions.length) {
@@ -522,10 +522,17 @@
     }
 
     recordMemory(text, reply, emotion, buddyMood);
-    return { reply, actions, lang, emotion, buddyMood, persona: 'J.A.R.V.I.S.' };
+    return { reply, actions, lang, emotion, buddyMood, persona: 'Jarvis' };
   }
 
   /* -------------------- Bulletproof Audio Pipeline + Self-Echo Guard -------------------- */
+  function normalizeForSpeech(raw) {
+    return String(raw || '')
+      .replace(/\bJ\.A\.R\.V\.I\.S\.?\b/gi, 'Jarvis')
+      .replace(/\bJARVIS\b/g, 'Jarvis')
+      .trim();
+  }
+
   function setVoiceVisualState(mode, statusText) {
     const zenBar = document.getElementById('zen-ai-bar');
     const zenStatus = document.getElementById('zen-ai-status');
@@ -543,6 +550,8 @@
 
   function speak(text, emotion = 'focused', onDone) {
     try {
+      const cleanText = normalizeForSpeech(text);
+      if (!cleanText) { onDone?.(); return; }
       const st = FF.Storage?.getState?.();
       if (st?.settings?.soundProfile === 'silent') { onDone?.(); return; }
 
@@ -554,33 +563,36 @@
 
       if (FF.Native?.isNativeAndroid?.()) {
         isSpeaking = true;
-        setVoiceVisualState('speaking', 'J.A.R.V.I.S. Speaking...');
+        setVoiceVisualState('speaking', 'Jarvis Speaking...');
         FF.Native.callNative?.('speakTts', {
-          text: String(text || ''),
+          text: cleanText,
+          emotion,
           lang: 'en-IN',
-          rate: (emotion === 'tired' || emotion === 'stressed') ? 0.92 : 1.03,
-          pitch: (emotion === 'hyped') ? 1.06 : 0.96
+          rate: (emotion === 'tired' || emotion === 'stressed') ? 0.93 : 1.04
         }).then(() => {
           isSpeaking = false;
           echoCooldownUntil = Date.now() + 250; // 250ms tail cooldown
-          setVoiceVisualState('idle', studyCompanionActive ? 'J.A.R.V.I.S. Watching • Tap to Talk' : 'J.A.R.V.I.S. Standing By');
+          setVoiceVisualState('idle', studyCompanionActive ? 'Jarvis Watching • Tap to Talk' : 'Jarvis Standing By');
           setTimeout(() => onDone?.(), 260);
+        }).catch(() => {
+          isSpeaking = false;
+          onDone?.();
         });
         return;
       }
 
       if (!('speechSynthesis' in window)) { onDone?.(); return; }
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(String(text || ''));
+      const utter = new SpeechSynthesisUtterance(cleanText);
       utter.lang = 'en-IN';
-      utter.rate = (emotion === 'tired' || emotion === 'stressed') ? 0.92 : 1.03;
-      utter.pitch = (emotion === 'hyped') ? 1.06 : 0.96;
+      utter.rate = (emotion === 'tired' || emotion === 'stressed') ? 0.93 : 1.04;
+      utter.pitch = 0.82;
       isSpeaking = true;
-      setVoiceVisualState('speaking', 'J.A.R.V.I.S. Speaking...');
+      setVoiceVisualState('speaking', 'Jarvis Speaking...');
       const finish = () => {
         isSpeaking = false;
         echoCooldownUntil = Date.now() + 250; // 250ms tail cooldown
-        setVoiceVisualState('idle', studyCompanionActive ? 'J.A.R.V.I.S. Watching • Tap to Talk' : 'J.A.R.V.I.S. Standing By');
+        setVoiceVisualState('idle', studyCompanionActive ? 'Jarvis Watching • Tap to Talk' : 'Jarvis Standing By');
         setTimeout(() => onDone?.(), 260);
       };
       utter.onend = finish;
@@ -717,10 +729,11 @@
     pendingConfirmAction = null;
     if (recognition) { try { recognition.abort(); } catch (_) {} }
     try { window.speechSynthesis?.cancel?.(); } catch (_) {}
+    if (FF.Native?.isNativeAndroid?.()) FF.Native.callNative?.('stopTts');
     stopMicAnalyser();
     FF.Native?.abortMacro?.();
-    setVoiceVisualState('idle', 'J.A.R.V.I.S. Stopped');
-    FF.Utils?.showToast?.('J.A.R.V.I.S. stopped');
+    setVoiceVisualState('idle', 'Jarvis Stopped');
+    FF.Utils?.showToast?.('Jarvis stopped');
   }
 
   function toggleOrb() {
@@ -859,17 +872,17 @@
   function checkInStudyStart() {
     if (!isEnabled() || !studyCompanionActive) return;
     const st = FF.Storage?.getState?.();
-    const uName = (st?.profile?.name || 'Sir').split(' ')[0];
-    const msg = `Systems online, ${uName}. J.A.R.V.I.S. standing by for your focus block.`;
-    FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 3500 });
+    const uName = (st?.profile?.name || 'Buddy').split(' ')[0];
+    const msg = `Alright ${uName}, phone side mein rakh aur shuru kar. Main yahin dekh raha hoon.`;
+    FF.Utils?.showToast?.(`Jarvis: ${msg}`, { duration: 3500 });
     speak(msg, 'focused');
   }
 
   function checkInBreak() {
     if (!isEnabled() || !studyCompanionActive) return;
-    const msg = 'Solid block complete. Take a 10-minute stretch and hydrate.';
-    FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 4000 });
-    speak(msg, 'tired');
+    const msg = 'Badhiya block tha. Chal 10 minute paani pee aur stretch kar le.';
+    FF.Utils?.showToast?.(`Jarvis: ${msg}`, { duration: 4000 });
+    speak(msg, 'caring');
   }
 
   function warnDistraction(reason = '') {
@@ -877,10 +890,10 @@
     edgeMood = 'coral';
     syncEdgeGlowOverlay();
     const msg = reason
-      ? `Attention drift detected (${reason}). Let's lock back into the objective.`
-      : 'Attention drift detected. Realign with the objective.';
-    FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 4000 });
-    speak(msg, 'distracted');
+      ? `Oye, dhyaan kidhar hai (${reason})? Focus wapas laa, phir break milega.`
+      : 'Oye, focus bhatak raha hai. Wapas aao objective pe.';
+    FF.Utils?.showToast?.(`Jarvis: ${msg}`, { duration: 4000 });
+    speak(msg, 'sarcastic');
   }
 
   function checkOfflineVoicePacks() {

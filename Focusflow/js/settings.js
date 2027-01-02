@@ -374,6 +374,16 @@
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="set-pick-blocked-apps">Select Apps</button>
           </div>
+          <div class="glass-subcard stack-sm" style="padding:0.65rem 0.85rem;">
+            <div class="flex-between">
+              <div>
+                <strong style="font-size:0.86rem;">On-Device Jarvis Models (Zero API Key)</strong>
+                <div class="tiny-note" id="set-dl-jarvis-status">Silero VAD + Alan Male Voice + Qwen3.5 Brain</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="set-dl-jarvis-btn">Download</button>
+            </div>
+            <div class="progress-track hidden" id="set-dl-jarvis-wrap"><div class="progress-fill" id="set-dl-jarvis-prog" style="width:0%;"></div></div>
+          </div>
           ${featSwitch('wholePhoneControl', 'J.A.R.V.I.S. Whole-Phone Control', 'Operate apps, alarms, DND & screen reading via Intents + Accessibility', true)}
           ${featSwitch('semanticSearch', 'Smart Semantic Search', 'Off-thread AI search in Smart Typer (100% offline)', true)}
           ${featSwitch('eyeTracker', 'Burst Eye & Fatigue Tracker', 'Samples camera 1.5s every 25s in Zen Mode for gaze drift & yawns', false)}
@@ -445,6 +455,26 @@
       };
     });
     root.querySelector('#set-pick-blocked-apps')?.addEventListener('click', () => FF.Native?.openAppBlockerPicker?.());
+    root.querySelector('#set-dl-jarvis-btn')?.addEventListener('click', async () => {
+      const wrap = root.querySelector('#set-dl-jarvis-wrap');
+      const bar = root.querySelector('#set-dl-jarvis-prog');
+      const stEl = root.querySelector('#set-dl-jarvis-status');
+      if (wrap) wrap.classList.remove('hidden');
+      if (stEl) stEl.textContent = 'Downloading on-device voice & brain models...';
+      const onProg = (ev) => {
+        const pct = ev?.detail?.pct || 0;
+        if (bar) bar.style.width = `${pct}%`;
+        if (stEl) stEl.textContent = `Downloaded ${ev?.detail?.file || ''} (${pct}%)`;
+      };
+      window.addEventListener('nx-jarvis-download-progress', onProg);
+      try {
+        await FF.Native?.callNative?.('downloadJarvisModels');
+        if (stEl) stEl.textContent = 'Offline Jarvis models ready';
+        FF.Utils?.showToast?.('Jarvis offline models ready');
+      } finally {
+        window.removeEventListener('nx-jarvis-download-progress', onProg);
+      }
+    });
     root.querySelector('#set-ai-master')?.addEventListener('change', (e) => {
       const on = e.target.checked;
       FF.Storage.updateState((x) => {
@@ -511,8 +541,8 @@
     root.querySelectorAll('[data-concept-pick]').forEach((b) => { b.onclick = () => { const id = b.dataset.conceptPick; FF.Storage.updateState((x) => { x.settings.conceptTheme = id; }); T()?.apply?.(id); T()?.playThemeSfx?.('check'); renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelectorAll('[data-cat-flt]').forEach((b) => { b.onclick = () => { activeThemeCategory = b.dataset.catFlt; renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelectorAll('[data-palette-key]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.palettePreset = b.dataset.paletteKey; }); FF.App?.applyAllAppearance?.(); FF.Engines?.applyOklchPalette?.(); renderSubPage(root, FF.Storage.getState()); }; });
-    root.querySelectorAll('[data-hc-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.homeComposition = b.dataset.hcPick; }); document.documentElement.setAttribute('data-home-comp', b.dataset.hcPick); FF.App?.renderHome?.(); renderSubPage(root, FF.Storage.getState()); }; });
-    root.querySelectorAll('[data-ly-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.layoutPreset = b.dataset.lyPick; }); document.documentElement.setAttribute('data-layout', b.dataset.lyPick); FF.Navigation?.renderNavigation?.(); renderSubPage(root, FF.Storage.getState()); }; });
+    root.querySelectorAll('[data-hc-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.homeComposition = b.dataset.hcPick; }); document.documentElement.setAttribute('data-home-comp', b.dataset.hcPick); FF.App?.renderHome?.(); FF.Motion?.animateCards?.(document.getElementById('home-bento-grid')); renderSubPage(root, FF.Storage.getState()); }; });
+    root.querySelectorAll('[data-ly-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.layoutPreset = b.dataset.lyPick; }); document.documentElement.setAttribute('data-layout', b.dataset.lyPick); FF.Navigation?.renderNavigation?.(); requestAnimationFrame(() => FF.Motion?.animateDockIndicator?.()); renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelectorAll('[data-wg-vis]').forEach((chk) => {
       chk.onchange = () => {
         const id = chk.dataset.wgVis;

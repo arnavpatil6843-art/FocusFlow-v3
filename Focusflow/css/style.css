@@ -1383,24 +1383,32 @@ body.theme-light .zen-ai-status { color: #0F172A; }
 
 /* Home Grid Styles (data-home-comp) */
 [data-home-comp="cockpit-split"] .home-bento-grid { gap: 10px; }
-[data-home-comp="cockpit-split"] .bento-card { border-radius: 14px; border-left: 3px solid var(--accent-primary); }
-[data-home-comp="minimal-focus"] .home-bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-home-comp="cockpit-split"] .bento-card { border-radius: 12px; border-left: 3px solid var(--accent-primary); }
+[data-home-comp="minimal-focus"] .home-bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 [data-home-comp="minimal-focus"] .bento-4x1,
 [data-home-comp="minimal-focus"] .bento-4x2 { grid-column: span 2; }
 [data-home-comp="minimal-focus"] .bento-2x1,
 [data-home-comp="minimal-focus"] .bento-2x2 { grid-column: span 1; }
-[data-home-comp="hero-dial"] .bento-card:first-child { grid-column: span 4; border-color: rgba(var(--primary-rgb), 0.42); }
-[data-home-comp="diagonal-action"] .bento-card { border-radius: 18px 4px 18px 4px; }
+[data-home-comp="hero-dial"] .home-bento-grid .bento-card:first-child { grid-column: span 4 !important; border-color: rgba(var(--primary-rgb), 0.48); box-shadow: 0 12px 32px rgba(var(--primary-rgb), 0.16); }
+[data-home-comp="diagonal-action"] .bento-card { border-radius: 22px 6px 22px 6px; border-top-color: rgba(var(--primary-rgb), 0.45); }
 
-/* Navigation Bar Styles (data-layout) */
-[data-layout="pill-nano"] .mobile-nav { left: 28px; right: 28px; padding: 0.24rem 0.35rem; }
+/* Navigation Bar Styles (data-layout) — 10 Distinct Styles, Dark & Light Safe */
+[data-layout="pill-nano"] .mobile-nav { left: 36px; right: 36px; padding: 0.22rem 0.35rem; }
+[data-layout="pill-nano"] .mobile-nav-buttons { min-height: 44px; }
 [data-layout="pill-nano"] .mobile-nav-btn span:not(.center-orb-ring) { display: none; }
+[data-layout="pill-nano"] .center-orb-ring { width: 44px; height: 44px; }
+[data-layout="dock-minimal"] .mobile-nav { border-radius: 20px; padding: 0.26rem 0.42rem; }
+[data-layout="dock-minimal"] .mobile-nav-buttons { min-height: 46px; }
 [data-layout="dock-minimal"] .mobile-nav-btn span:not(.center-orb-ring) { display: none; }
-[data-layout="zen-edge"] .mobile-nav { left: 0; right: 0; bottom: 0; border-radius: 20px 20px 0 0; padding-bottom: max(10px, var(--safe-bottom)); }
-[data-layout="monolith-stack"] .mobile-nav { border-radius: 12px; }
-[data-layout="orbit-float"] .mobile-nav { left: 20px; right: 20px; bottom: max(16px, var(--safe-bottom)); }
-[data-layout="studio-grid"] .mobile-nav { border-radius: 16px; border-color: rgba(var(--primary-rgb), 0.34); }
-[data-layout="obsidian-rail"] .mobile-nav { background: rgba(8, 9, 12, 0.94); border-color: rgba(255, 255, 255, 0.14); }
-[data-layout="horizon-deck"] .mobile-nav { left: 8px; right: 8px; border-radius: 22px; }
+[data-layout="zen-edge"] .mobile-nav { left: 0; right: 0; bottom: 0; border-radius: 22px 22px 0 0; padding-bottom: max(10px, var(--safe-bottom)); }
+[data-layout="monolith-stack"] .mobile-nav { left: 10px; right: 10px; border-radius: 10px; }
+[data-layout="orbit-float"] .mobile-nav { left: 22px; right: 22px; bottom: max(18px, var(--safe-bottom)); box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48), 0 0 18px rgba(var(--primary-rgb), 0.18); }
+body.theme-light[data-layout="orbit-float"] .mobile-nav { box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 0 16px rgba(var(--primary-rgb), 0.14); }
+[data-layout="studio-grid"] .mobile-nav { border-radius: 14px; border: 1.5px solid rgba(var(--primary-rgb), 0.44); }
+[data-layout="obsidian-rail"] .mobile-nav { background: rgba(6, 7, 10, 0.94); border-color: rgba(255, 255, 255, 0.16); border-radius: 18px; }
+body.theme-light[data-layout="obsidian-rail"] .mobile-nav { background: rgba(255, 255, 255, 0.96); border-color: rgba(15, 23, 42, 0.16); }
+[data-layout="horizon-deck"] .mobile-nav { left: 8px; right: 8px; border-radius: 18px; padding: 0.24rem 0.36rem; }
 [data-layout="top-bar"] .app-header { border-radius: 999px; }
+[data-layout="top-bar"] .header-inline-nav { display: flex !important; overflow-x: auto; max-width: 44vw; scrollbar-width: none; }
+[data-layout="top-bar"] .mobile-nav { left: 42px; right: 42px; padding: 0.22rem 0.36rem; }
 
