@@ -172,29 +172,69 @@
     });
   }
 
+  function triggerBlobDownload(blob, filename) {
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (_) {}
+      }, 2000);
+      return;
+    } catch (_) {}
+
+    // Fallback: Data URI download for WebViews that restrict blob: <a download>
+    try {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (!reader.result) return;
+        const a = document.createElement('a');
+        a.href = String(reader.result);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { try { document.body.removeChild(a); } catch (_) {} }, 1500);
+      };
+      reader.readAsDataURL(blob);
+    } catch (_) {}
+  }
+
   function open() {
     const m = getRecapMetrics();
     const html = `
       <div class="nx-recap-modal">
-        <div class="nx-recap-preview">
+        <div class="nx-recap-preview" id="nx-recap-preview-box" style="display:flex;justify-content:center;">
           <canvas id="nx-recap-preview-cvs" width="360" height="640" style="width:180px;height:320px;border-radius:16px;border:1px solid var(--glass-border);background:${m.bg};"></canvas>
+          <video id="nx-recap-video" class="hidden" controls autoplay playsinline loop style="width:190px;height:338px;border-radius:16px;border:1px solid var(--glass-border);background:#000;object-fit:cover;"></video>
         </div>
         <div class="nx-recap-stats">
-          <div class="badge accent">9:16 VERTICAL REEL • 720×1280</div>
+          <div class="badge accent">9:16 VERTICAL REEL • IN-APP PREVIEW</div>
           <p class="tiny-note" style="margin-top:0.45rem;"><strong>${m.totalHours} Hours Studied</strong> — Equivalent to <strong>${m.equivDays} Full Days</strong> of Absolute Uninterrupted Focus.</p>
           <p class="tiny-note">Daily Score: <strong>${m.dailyScore}%</strong> • Gym PRs: <strong>${m.prCount}</strong></p>
         </div>
-        <div style="display:flex;gap:0.6rem;justify-content:center;margin-top:0.8rem;">
-          <button type="button" id="nx-recap-compile-btn" class="btn btn-primary">Compile 15s Reel</button>
+        <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;margin-top:0.85rem;">
+          <button type="button" id="nx-recap-compile-btn" class="btn btn-primary">Preview 15s Reel</button>
+          <button type="button" id="nx-recap-download-btn" class="btn btn-ghost hidden">Download Video</button>
         </div>
-        <div id="nx-recap-status" class="tiny-note" style="text-align:center;margin-top:0.5rem;"></div>
+        <div id="nx-recap-status" class="tiny-note" style="text-align:center;margin-top:0.55rem;">Tap Preview to watch your 15s reel in-app. Downloading is optional.</div>
       </div>`;
 
+    let compiledResult = null;
+
     FF.Utils?.openModal?.({
-      title: 'Blockbuster 15s Daily Recap',
+      title: '15s Daily Recap Preview',
       bodyHtml: html,
       onOpen: () => {
         const pCvs = document.getElementById('nx-recap-preview-cvs');
+        const vidEl = document.getElementById('nx-recap-video');
+        const btn = document.getElementById('nx-recap-compile-btn');
+        const dlBtn = document.getElementById('nx-recap-download-btn');
+        const statusEl = document.getElementById('nx-recap-status');
+
         if (pCvs) {
           const pCtx = pCvs.getContext('2d');
           pCtx.save();
@@ -203,25 +243,52 @@
           pCtx.restore();
         }
 
-        const btn = document.getElementById('nx-recap-compile-btn');
-        const statusEl = document.getElementById('nx-recap-status');
         btn?.addEventListener('click', async () => {
           btn.disabled = true;
-          btn.textContent = 'Compiling...';
+          btn.textContent = 'Generating Preview...';
+          dlBtn?.classList.add('hidden');
           const res = await compile((pct) => {
-            if (statusEl) statusEl.textContent = `Rendering 9:16 Reel: ${pct}%`;
+            if (statusEl) statusEl.textContent = `Rendering 9:16 In-App Preview: ${pct}%`;
           });
-          if (res?.url) {
-            if (statusEl) {
-              statusEl.innerHTML = `<a href="${res.url}" download="nexora-recap.${res.ext}" class="btn btn-primary btn-sm">Download .${res.ext.toUpperCase()}</a>`;
-            }
-            FF.Utils?.showToast?.('15s Daily Recap Compiled');
+          compiledResult = res;
+          if (res?.url && res.ext !== 'png' && vidEl) {
+            pCvs?.classList.add('hidden');
+            vidEl.classList.remove('hidden');
+            vidEl.src = res.url;
+            vidEl.play?.().catch(() => {});
+            dlBtn?.classList.remove('hidden');
+            dlBtn.textContent = `Download .${res.ext.toUpperCase()} (Optional)`;
+            if (statusEl) statusEl.textContent = 'Playing in-app preview. Tap Download Video if you want to save a copy.';
+            FF.Utils?.showToast?.('15s Daily Recap Ready to Watch');
+          } else if (res?.url) {
+            dlBtn?.classList.remove('hidden');
+            dlBtn.textContent = 'Download Snapshot';
+            if (statusEl) statusEl.textContent = 'Preview ready.';
           } else if (statusEl) {
-            statusEl.textContent = 'Compilation unavailable on this device.';
+            statusEl.textContent = 'Video preview unavailable on this device.';
           }
           btn.disabled = false;
-          btn.textContent = 'Re-Compile Reel';
+          btn.textContent = 'Replay / Re-Compile';
         });
+
+        dlBtn?.addEventListener('click', async () => {
+          if (!compiledResult?.blob && !compiledResult?.url) return;
+          const filename = `nexora-recap-${FF.Utils?.todayStr?.() || 'today'}.${compiledResult.ext || 'webm'}`;
+          if (compiledResult.blob) {
+            triggerBlobDownload(compiledResult.blob, filename);
+            FF.Utils?.showToast?.(`Downloading ${filename}`);
+          } else {
+            const a = document.createElement('a');
+            a.href = compiledResult.url;
+            a.download = filename;
+            a.click();
+          }
+        });
+      },
+      onClose: () => {
+        if (compiledResult?.url && compiledResult.url.startsWith('blob:')) {
+          try { URL.revokeObjectURL(compiledResult.url); } catch (_) {}
+        }
       }
     });
   }

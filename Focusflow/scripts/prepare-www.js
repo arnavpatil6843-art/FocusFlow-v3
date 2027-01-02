@@ -6,6 +6,8 @@ const www = path.join(root, 'www');
 
 function copyRecursive(src, dest) {
   if (!fs.existsSync(src)) return;
+  const rel = path.relative(root, src).replace(/\\/g, '/').toLowerCase();
+  if (rel === 'assets/themes' || rel.startsWith('assets/themes/')) return;
   const stat = fs.statSync(src);
   if (stat.isDirectory()) {
     fs.mkdirSync(dest, { recursive: true });
@@ -30,106 +32,14 @@ function walkFiles(dir, out = []) {
 }
 
 function buildThemeManifest() {
-  const THEME_MATCHERS = [
-    { id: 'none', keys: ['palette-pure', 'palette_pure', 'palettepure', 'obsidian-monolith', 'obsidian_monolith', 'obsidianmonolith', 'none', 'default'] },
-    { id: 'f1-pitwall', keys: ['f1-pitwall', 'f1_pitwall', 'f1pitwall', 'apex-pit-wall', 'apexpitwall', 'pitwall', 'f1'] },
-    { id: 'porsche-gt', keys: ['porsche-gt', 'porsche_gt', 'porschegt', 'porsche'] },
-    { id: 'f22-stealth', keys: ['f22-stealth', 'f22_stealth', 'f22stealth', 'f-22', 'f22', 'raptor'] },
-    { id: 'mission-control', keys: ['mission-control', 'mission_control', 'missioncontrol', 'orbital', 'mission'] },
-    { id: 'spider-man', keys: ['spider-man', 'spider_man', 'spiderman', 'spider'] },
-    { id: 'crimson-alloy', keys: ['crimson-alloy', 'crimson_alloy', 'crimsonalloy', 'stark-alloy', 'starkalloy', 'stark', 'mark85', 'ironman'] },
-    { id: 'crimson-tactical', keys: ['crimson-tactical', 'crimson_tactical', 'crimsontactical', 'deadpool', 'tactical'] },
-    { id: 'noir-kevlar', keys: ['noir-kevlar', 'noir_kevlar', 'noirkevlar', 'waynetech', 'batman', 'kevlar', 'noir'] },
-    { id: 'velvet-coin', keys: ['velvet-coin', 'velvet_coin', 'velvetcoin', 'continental', 'johnwick', 'velvet', 'coin'] },
-    { id: 'liquid-obsidian', keys: ['liquid-obsidian', 'liquid_obsidian', 'liquidobsidian', 'symbiote', 'venom', 'liquid'] },
-    { id: 'swiss-horology', keys: ['swiss-horology', 'swiss_horology', 'swisshorology', 'horology', 'swiss', 'tourbillon'] },
-    { id: 'rangefinder-brass', keys: ['rangefinder-brass', 'rangefinder_brass', 'rangefinderbrass', 'rangefinder', 'leica', 'brass'] },
-    { id: 'nixie-lab', keys: ['nixie-lab', 'nixie_lab', 'nixielab', 'nixie'] },
-    { id: 'titanium-studio', keys: ['titanium-studio', 'titanium_studio', 'titaniumstudio', 'titanium', 'dieter'] },
-    { id: 'event-horizon', keys: ['event-horizon', 'event_horizon', 'eventhorizon', 'gargantua', 'interstellar', 'horizon'] },
-    { id: 'damascus-forge', keys: ['damascus-forge', 'damascus_forge', 'damascusforge', 'damascus', 'beskar', 'forge'] },
-    { id: 'obsidian-iron', keys: ['obsidian-iron', 'obsidian_iron', 'obsidianiron', 'ironworks'] },
-    { id: 'amber-dune', keys: ['amber-dune', 'amber_dune', 'amberdune', 'arrakis', 'dune', 'amber'] },
-    { id: 'kyoto-bamboo', keys: ['kyoto-bamboo', 'kyoto_bamboo', 'kyotobamboo', 'kyoto', 'bamboo'] },
-    { id: 'abyssal-monarch', keys: ['abyssal-monarch', 'abyssal_monarch', 'abyssalmonarch', 'monarch', 'abyssal', 'solo'] }
-  ];
-
-  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const assetsDir = path.join(root, 'assets');
-  const allFiles = walkFiles(assetsDir);
-  const manifest = {};
-  THEME_MATCHERS.forEach((m) => {
-    manifest[m.id] = { briefings: [], wallpapers: [], zen: [], textures: [], videos: [], launchVideos: [] };
-  });
-
-  const imgRe = /\.(png|jpe?g|webp)$/i;
-  const vidRe = /\.(mp4|webm|m4v)$/i;
-
-  for (const abs of allFiles) {
-    const relFromRoot = path.relative(root, abs).replace(/\\/g, '/');
-    const relLower = relFromRoot.toLowerCase();
-    if (!relLower.startsWith('assets/themes/') && !/briefing/i.test(relLower)) continue;
-
-    let matchedId = null;
-    const parts = relLower.split('/');
-    if (parts[0] === 'assets' && parts[1] === 'themes' && parts[2]) {
-      const exact = THEME_MATCHERS.find((m) => m.id === parts[2]);
-      if (exact) matchedId = exact.id;
-    }
-
-    if (!matchedId) {
-      const cleanPath = norm(relLower);
-      let bestLen = 0;
-      for (const m of THEME_MATCHERS) {
-        for (const k of m.keys) {
-          const nk = norm(k);
-          if (nk.length > bestLen && cleanPath.includes(nk)) {
-            bestLen = nk.length;
-            matchedId = m.id;
-          }
-        }
-      }
-    }
-
-    if (!matchedId) continue;
-    const webUrl = `./${relFromRoot}`;
-    const baseName = path.basename(relLower);
-
-    if (imgRe.test(baseName)) {
-      if (baseName.includes('briefing')) {
-        manifest[matchedId].briefings.push(webUrl);
-      } else if (baseName.includes('wallpaper') || baseName.includes('bg')) {
-        manifest[matchedId].wallpapers.push(webUrl);
-      } else if (baseName.includes('zen')) {
-        manifest[matchedId].zen.push(webUrl);
-      } else if (baseName.includes('texture')) {
-        manifest[matchedId].textures.push(webUrl);
-      }
-    } else if (vidRe.test(baseName)) {
-      if (baseName.includes('launch')) {
-        manifest[matchedId].launchVideos.push(webUrl);
-      } else {
-        manifest[matchedId].videos.push(webUrl);
-      }
-    }
-  }
-
-  Object.values(manifest).forEach((entry) => {
-    entry.briefings.sort((a, b) => (a.toLowerCase().endsWith('.png') ? -1 : 1) - (b.toLowerCase().endsWith('.png') ? -1 : 1));
-    entry.wallpapers.sort((a, b) => (a.toLowerCase().includes('wallpaper') ? -1 : 1) - (b.toLowerCase().includes('wallpaper') ? -1 : 1));
-    entry.videos.sort((a, b) => (a.toLowerCase().includes('loop') ? -1 : 1) - (b.toLowerCase().includes('loop') ? -1 : 1));
-    entry.launchVideos.sort((a, b) => (a.toLowerCase().includes('launch.mp4') ? -1 : 1) - (b.toLowerCase().includes('launch.mp4') ? -1 : 1));
-  });
-
-  const mappedCount = Object.values(manifest).filter((e) => e.briefings.length || e.wallpapers.length || e.zen.length || e.videos.length).length;
   const outPath = path.join(www, 'js', 'theme-manifest.js');
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(
     outPath,
-    `/* Auto-generated by prepare-www.js */\nwindow.NX_THEME_ASSETS = ${JSON.stringify(manifest, null, 2)};\n`,
+    `/* Auto-generated by prepare-www.js */\nwindow.NX_THEME_ASSETS = {};\n`,
     'utf8'
   );
-  console.log(`[Nexora Prepare] Generated www/js/theme-manifest.js (${mappedCount}/${THEME_MATCHERS.length} themes mapped)`);
+  console.log('[Nexora Prepare] Generated www/js/theme-manifest.js (Nexora Original)');
 }
 
 console.log('[Nexora Prepare] Rebuilding www/ directory...');

@@ -515,25 +515,44 @@
     }
   }
 
+  let studyStartedAt = 0;
+
   function startStudyCompanion() {
     if (!isEnabled()) return;
     stopStudyCompanion();
     studyCompanionActive = true;
+    studyStartedAt = Date.now();
     document.getElementById('header-ai-btn')?.classList.add('study-active');
     bindZenVoiceBar();
     checkInStudyStart();
+
+    let lastCheckInMin = 0;
     companionTimer = setInterval(() => {
       if (!studyCompanionActive || !isEnabled()) { stopStudyCompanion(); return; }
       const st = FF.Storage?.getState?.();
       const phase = st?.study?.timer?.phase || 'study';
-      if (phase === 'break') {
+      const uName = (st?.profile?.name || 'Buddy').split(' ')[0];
+      const elapsedMins = Math.max(1, Math.floor((Date.now() - studyStartedAt) / 60000));
+
+      const zenStatus = document.getElementById('zen-ai-status');
+      if (zenStatus && !isListening && !isSpeaking) {
+        zenStatus.textContent = `Buddy Watching • ${elapsedMins}m locked in • Tap to Talk`;
+      }
+
+      if (phase === 'break' && elapsedMins !== lastCheckInMin) {
+        lastCheckInMin = elapsedMins;
         checkInBreak();
-      } else {
-        const msg = 'Focus solid hai — keep going! Main yahin hoon.';
-        FF.Utils?.showToast?.(`Guardian: ${msg}`, { duration: 3500 });
+      } else if (elapsedMins >= 10 && elapsedMins % 10 === 0 && elapsedMins !== lastCheckInMin) {
+        lastCheckInMin = elapsedMins;
+        const msg = elapsedMins === 10
+          ? `10 mins ho gaye ${uName}, mast pace hai! Koi doubt ho toh bolna.`
+          : (elapsedMins === 20
+            ? `20 mins solid focus ${uName}! Paani ka ek sip le le, main yahin hoon.`
+            : `${elapsedMins} mins locked in ${uName}! Main yahin baitha hoon, keep crushing it!`);
+        FF.Utils?.showToast?.(`Buddy: ${msg}`, { duration: 3800 });
         speak(msg, 'steady');
       }
-    }, 25 * 60 * 1000);
+    }, 30 * 1000);
   }
 
   function stopStudyCompanion() {
@@ -548,8 +567,10 @@
 
   function checkInStudyStart() {
     if (!isEnabled() || !studyCompanionActive) return;
-    const msg = 'Kaise ho? Aaj ka plan kya hai?';
-    FF.Utils?.showToast?.(`Guardian: ${msg}`, { duration: 3600 });
+    const st = FF.Storage?.getState?.();
+    const uName = (st?.profile?.name || 'Buddy').split(' ')[0];
+    const msg = `Main yahin baitha hoon ${uName} — shuru kar, koi bhi doubt ho toh bas bol dena!`;
+    FF.Utils?.showToast?.(`Buddy: ${msg}`, { duration: 3600 });
     speak(msg, 'steady');
   }
 

@@ -140,10 +140,23 @@
   async function openPermissionsOnboarding() {
     const statuses = await getPermissionStatuses();
     const browserNotif = ('Notification' in window) ? Notification.permission === 'granted' : false;
+    let micGranted = false;
+    let camGranted = false;
+    try {
+      if (navigator.permissions?.query) {
+        const [m, c] = await Promise.all([
+          navigator.permissions.query({ name: 'microphone' }).catch(() => null),
+          navigator.permissions.query({ name: 'camera' }).catch(() => null)
+        ]);
+        micGranted = m?.state === 'granted';
+        camGranted = c?.state === 'granted';
+      }
+    } catch (_) {}
+
     const rows = [
       { id: 'notif', title: 'Notifications & Study Alerts', sub: 'Timetable reminders, break alerts & live timer status', granted: statuses.notifications || browserNotif, kind: 'notif' },
-      { id: 'mic', title: 'Microphone (Voice Companion)', sub: 'Talk hands-free with your AI Buddy & Personal Teacher', granted: false, kind: 'mic' },
-      { id: 'cam', title: 'Camera (1-Min Eye-Tracker)', sub: 'Optional on-device distraction detection in Zen Mode', granted: false, kind: 'cam' },
+      { id: 'mic', title: 'Microphone (Voice Companion)', sub: 'Talk hands-free with your AI Buddy & Personal Teacher', granted: micGranted, kind: 'mic' },
+      { id: 'cam', title: 'Camera (1-Min Eye-Tracker)', sub: 'Optional on-device distraction detection in Zen Mode', granted: camGranted, kind: 'cam' },
       { id: 'steps', title: 'Physical Activity / Steps', sub: 'Galaxy F23 hardware step counter for Readiness Score', granted: false, kind: 'steps' },
       { id: 'overlay', title: 'Display Over Other Apps', sub: 'Focus Shield overlay when distracting apps open', granted: statuses.overlay, kind: 'overlay' },
       { id: 'usage', title: 'Usage Access', sub: 'Screen-time telemetry & app-blocker detection', granted: statuses.usageStats, kind: 'usage' },

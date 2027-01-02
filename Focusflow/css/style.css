@@ -963,182 +963,30 @@ body.home-edit-active .nx-widget-body { opacity: 0.72; pointer-events: none; use
   box-shadow: 0 0 8px rgba(var(--primary-rgb), 0.7);
 }
 
-/* 01 Apex Pit Wall — Clean Smoked Glass, Crimson Telemetry Rail & FIA Kerb Header */
-[data-concept="f1-pitwall"] .glass-card,
-[data-concept="f1-pitwall"] .bento-card {
-  background: rgba(11, 13, 18, 0.78);
-  background-image: radial-gradient(circle at 0% 0%, rgba(217, 56, 56, 0.14), transparent 52%);
-  border-color: rgba(217, 56, 56, 0.34);
-  border-left: 3px solid #D93838;
-  border-radius: 14px;
+/* Nexora Original Flagship Glass & Surface Polish */
+.glass-card, .bento-card {
+  background-image: linear-gradient(180deg, rgba(var(--primary-rgb), 0.06), transparent 62%);
+  border-color: rgba(var(--primary-rgb), 0.22);
 }
-[data-concept="f1-pitwall"] .section-theme-stripe,
-[data-concept="f1-pitwall"] .app-header::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
-  background: linear-gradient(90deg, #DC2626 0%, #F8FAFC 50%, #D4B44C 100%);
-  opacity: 0.72;
+.app-header {
+  border-bottom: 1px solid rgba(var(--primary-rgb), 0.16);
 }
-[data-concept="f1-pitwall"] .btn,
-[data-concept="f22-stealth"] .btn,
-[data-concept="crimson-tactical"] .btn,
-[data-concept="abyssal-monarch"] .btn {
-  border-radius: 8px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 0.76rem;
+.mobile-nav {
+  border-top: 1px solid rgba(var(--primary-rgb), 0.18);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.36);
 }
-
-/* 02 Porsche GT — Clean Weissach Obsidian, Acid-Green Rail & Chrono Trim */
-[data-concept="porsche-gt"] .glass-card,
-[data-concept="porsche-gt"] .bento-card {
-  background-image: radial-gradient(circle at 100% 0%, rgba(147, 196, 66, 0.13), transparent 55%);
-  border-color: rgba(147, 196, 66, 0.32);
-  border-top: 2px solid rgba(147, 196, 66, 0.65);
-}
-[data-concept="porsche-gt"] .app-header::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, #93C442 30%, #C84040 70%, transparent);
-}
-
-/* 03 F-22 Stealth — Clean Smoked Avionics Glass & Emerald Edge */
-[data-concept="f22-stealth"] .glass-card,
-[data-concept="f22-stealth"] .bento-card {
-  background-image: linear-gradient(155deg, rgba(57, 173, 133, 0.11) 0%, transparent 50%);
-  border-color: rgba(57, 173, 133, 0.34);
-  border-radius: 10px;
-}
-
-/* 04 Mission Control — Orbital Deep-Blue Horizon Glass */
-[data-concept="mission-control"] .glass-card,
-[data-concept="mission-control"] .bento-card {
-  background-image: radial-gradient(circle at 50% 0%, rgba(91, 169, 230, 0.14), transparent 58%);
-  border-color: rgba(91, 169, 230, 0.32);
-  border-top: 2px solid rgba(91, 169, 230, 0.6);
-}
-
-/* 05 Spider-Man — Dusk Crimson & Cobalt Dual-Aura Glass */
-[data-concept="spider-man"] .glass-card,
-[data-concept="spider-man"] .bento-card {
-  background-image: radial-gradient(circle at 100% 0%, rgba(196, 59, 59, 0.16), transparent 52%), radial-gradient(circle at 0% 100%, rgba(91, 141, 184, 0.12), transparent 52%);
-  border-color: rgba(196, 59, 59, 0.36);
-}
-
-/* 06 Stark Alloy — Machined Gold-Titanium & Arc Cyan Glow */
-[data-concept="crimson-alloy"] .glass-card,
-[data-concept="crimson-alloy"] .bento-card {
-  background-image: radial-gradient(circle at 88% 12%, rgba(91, 169, 230, 0.15), transparent 50%), linear-gradient(145deg, rgba(212, 166, 74, 0.08), transparent 55%);
-  border-color: rgba(212, 166, 74, 0.38);
-}
-
-/* 07 Crimson Tactical — Razor Slate & Crimson Diagonal Specular */
-[data-concept="crimson-tactical"] .glass-card,
-[data-concept="crimson-tactical"] .bento-card {
-  background-image: linear-gradient(135deg, transparent 42%, rgba(255, 255, 255, 0.04) 48%, rgba(184, 50, 50, 0.11) 54%, transparent 60%);
-  border-color: rgba(184, 50, 50, 0.40);
-  border-radius: 10px;
-}
-
-/* 08 Noir Kevlar — Gotham Steel & Warm Amber Spotlight */
-[data-concept="noir-kevlar"] .glass-card,
-[data-concept="noir-kevlar"] .bento-card {
-  background-image: radial-gradient(circle at 90% 10%, rgba(196, 130, 49, 0.14), transparent 54%);
-  border-color: rgba(184, 192, 202, 0.28);
-}
-
-/* 09 Velvet Coin — Continental Burgundy Velvet & 24K Gold */
-[data-concept="velvet-coin"] .glass-card,
-[data-concept="velvet-coin"] .bento-card {
-  background-image: radial-gradient(circle at 15% 15%, rgba(143, 34, 59, 0.18), transparent 55%), linear-gradient(145deg, rgba(200, 180, 142, 0.09), transparent 60%);
-  border-color: rgba(200, 180, 142, 0.38);
-}
-[data-concept="velvet-coin"] .btn { border-radius: 999px; }
-
-/* 10 Liquid Obsidian — Mirror Mercury & Silver Specular */
-[data-concept="liquid-obsidian"] .glass-card,
-[data-concept="liquid-obsidian"] .bento-card {
-  background-image: linear-gradient(125deg, rgba(228, 228, 231, 0.10) 0%, transparent 42%, rgba(138, 148, 163, 0.07) 75%, transparent 100%);
-  border-color: rgba(228, 228, 231, 0.30);
-}
-[data-concept="liquid-obsidian"] .btn { border-radius: 999px; }
-
-/* 11 Swiss Horology — Sapphire Crystal & Champagne Gold */
-[data-concept="swiss-horology"] .glass-card,
-[data-concept="swiss-horology"] .bento-card {
-  background-image: radial-gradient(circle at 85% 20%, rgba(212, 180, 140, 0.13), transparent 55%);
-  border-color: rgba(212, 180, 140, 0.36);
-}
-[data-concept="swiss-horology"] .btn { border-radius: 999px; }
-
-/* 12 Rangefinder Brass — Leica Optical Glass & Crimson Dot */
-[data-concept="rangefinder-brass"] .glass-card,
-[data-concept="rangefinder-brass"] .bento-card {
-  background-image: radial-gradient(circle at 92% 14%, rgba(196, 50, 50, 0.14), transparent 45%), linear-gradient(160deg, rgba(220, 220, 224, 0.05), transparent 60%);
-  border-color: rgba(196, 50, 50, 0.32);
-}
-
-/* 13 Nixie Lab — Vacuum Glass & Warm Cathode Bloom */
-[data-concept="nixie-lab"] .glass-card,
-[data-concept="nixie-lab"] .bento-card {
-  background-image: radial-gradient(circle at 80% 30%, rgba(204, 114, 38, 0.16), transparent 58%);
-  border-color: rgba(204, 114, 38, 0.38);
-}
-
-/* 14 Titanium Studio — Bead-Blasted Braun Anodized Alloy */
-[data-concept="titanium-studio"] .glass-card,
-[data-concept="titanium-studio"] .bento-card {
-  background-image: linear-gradient(180deg, rgba(232, 232, 236, 0.07) 0%, transparent 45%);
-  border-color: rgba(76, 132, 212, 0.32);
-  border-top: 2px solid rgba(76, 132, 212, 0.6);
-}
-
-/* 15 Event Horizon — Deep-Space Void & Accretion Halo */
-[data-concept="event-horizon"] .glass-card,
-[data-concept="event-horizon"] .bento-card {
-  background-image: radial-gradient(circle at 85% 50%, rgba(212, 149, 71, 0.16), transparent 58%);
-  border-color: rgba(212, 149, 71, 0.34);
-}
-
-/* 16 Damascus Forge — Molten Ember & Forged Steel */
-[data-concept="damascus-forge"] .glass-card,
-[data-concept="damascus-forge"] .bento-card {
-  background-image: radial-gradient(circle at 12% 88%, rgba(200, 91, 38, 0.16), transparent 56%);
-  border-color: rgba(200, 91, 38, 0.38);
-}
-
-/* 17 Obsidian Iron — Matte Iron & Crimson-Ice Dual Inlay */
-[data-concept="obsidian-iron"] .glass-card,
-[data-concept="obsidian-iron"] .bento-card {
-  background-image: linear-gradient(135deg, rgba(184, 50, 50, 0.09) 0%, transparent 45%, rgba(127, 170, 212, 0.08) 100%);
-  border-color: rgba(127, 170, 212, 0.32);
-}
-
-/* 18 Amber Dune — Desert Basalt & Spice Horizon */
-[data-concept="amber-dune"] .glass-card,
-[data-concept="amber-dune"] .bento-card {
-  background-image: linear-gradient(170deg, rgba(212, 148, 40, 0.12) 0%, transparent 56%);
-  border-color: rgba(212, 148, 40, 0.36);
-}
-[data-concept="amber-dune"] .btn { border-radius: 14px; }
-
-/* 19 Kyoto Bamboo — Sumi-Ink Glass & Jade Cedar */
-[data-concept="kyoto-bamboo"] .glass-card,
-[data-concept="kyoto-bamboo"] .bento-card {
-  background-image: linear-gradient(180deg, rgba(124, 184, 150, 0.10), transparent 62%);
-  border-color: rgba(124, 184, 150, 0.32);
-}
-[data-concept="kyoto-bamboo"] .btn { border-radius: 16px; }
-
-/* 20 Abyssal Monarch — System HUD Violet & Monarch Cyan */
-[data-concept="abyssal-monarch"] .glass-card,
-[data-concept="abyssal-monarch"] .bento-card {
-  background-image: radial-gradient(circle at 100% 0%, rgba(59, 170, 194, 0.16), transparent 55%), radial-gradient(circle at 0% 100%, rgba(147, 104, 217, 0.12), transparent 55%);
-  border-color: rgba(147, 104, 217, 0.42);
-  border-radius: 10px;
-}
-
-/* 21 Palette Pure — Obsidian Glass & Champagne Prism */
-[data-concept="none"] .glass-card {
-  background-image: linear-gradient(180deg, rgba(200, 180, 142, 0.06), transparent 62%);
+.mobile-nav-btn.active { position: relative; }
+.mobile-nav-btn.active::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 18px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--accent-primary);
+  box-shadow: 0 0 8px rgba(var(--primary-rgb), 0.65);
 }
 
 /* Voice-First AI Guardian HUD & Live Equalizer Waveform */
@@ -1316,47 +1164,137 @@ body.home-edit-active .bento-card.nx-drop-target {
   border-radius: 4px;
 }
 
-/* Per-Part Micro-Engineered Specifications Across All 21 Worlds */
-[data-concept]:not([data-concept="none"]) .glass-subcard {
+/* Nexora Original: Dark & Light Palette Full Surface + Texture Synchronization */
+.glass-subcard {
   border: 1px solid rgba(var(--primary-rgb), 0.16);
   background: rgba(8, 10, 14, 0.56);
 }
-[data-concept="f1-pitwall"] .glass-subcard,
-[data-concept="porsche-gt"] .glass-subcard {
-  border-left: 2.5px solid var(--accent-primary);
-  border-radius: 8px;
-}
-[data-concept="f22-stealth"] .glass-subcard,
-[data-concept="mission-control"] .glass-subcard,
-[data-concept="abyssal-monarch"] .glass-subcard,
-[data-concept="crimson-tactical"] .glass-subcard {
-  border-radius: 6px;
-  border-color: rgba(var(--primary-rgb), 0.24);
-}
-[data-concept]:not([data-concept="none"]) .input-field:focus {
+.input-field:focus {
   border-color: var(--accent-primary);
   box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.22), 0 0 16px rgba(var(--primary-rgb), 0.16);
 }
-[data-concept]:not([data-concept="none"]) .modal-card,
-[data-concept]:not([data-concept="none"]) .ff-glass-picker-dialog {
-  border: 1px solid rgba(var(--primary-rgb), 0.32);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68);
+.modal-card, .ff-glass-picker-dialog {
+  border: 1px solid rgba(var(--primary-rgb), 0.30);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
-[data-concept]:not([data-concept="none"]) #floating-mini-timer {
-  border: 1px solid rgba(var(--primary-rgb), 0.38);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 18px rgba(var(--primary-rgb), 0.18);
+#floating-mini-timer {
+  border: 1px solid rgba(var(--primary-rgb), 0.34);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 16px rgba(var(--primary-rgb), 0.14);
 }
-[data-concept]:not([data-concept="none"]) .toast {
+.toast {
   border-left: 3px solid var(--accent-primary);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 14px rgba(var(--primary-rgb), 0.15);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
-[data-concept]:not([data-concept="none"]) .desktop-nav-btn.active {
+.desktop-nav-btn.active {
   border-color: rgba(var(--primary-rgb), 0.45);
   background: rgba(var(--primary-rgb), 0.16);
   color: var(--accent-primary);
 }
-[data-concept]:not([data-concept="none"]) ::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-thumb {
   background: rgba(var(--primary-rgb), 0.42);
   border-radius: 999px;
+}
+
+/* Light Mode: Complete Porcelain/Alabaster Texture, BG, Cards, Header, Nav, Zen & Voice HUD */
+body.theme-light {
+  background-color: #F4F5F8;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(var(--primary-rgb), 0.14), transparent 46%),
+    radial-gradient(circle at 88% 85%, rgba(var(--secondary-rgb), 0.14), transparent 48%);
+  color: #0F172A;
+}
+body.theme-light #ambient-bg {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(var(--primary-rgb), 0.15), transparent 48%),
+    radial-gradient(circle at 82% 78%, rgba(var(--secondary-rgb), 0.14), transparent 52%),
+    linear-gradient(180deg, #F7F8FB 0%, #ECEFF5 100%);
+}
+body.theme-light .ambient-orb {
+  opacity: 0.32;
+  filter: blur(56px);
+}
+body.theme-light .glass-card,
+body.theme-light .bento-card,
+body.theme-light .modal-card,
+body.theme-light .ff-glass-picker-dialog {
+  background: rgba(255, 255, 255, 0.84);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(var(--primary-rgb), 0.05));
+  border-color: rgba(15, 23, 42, 0.10);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: #0F172A;
+  text-shadow: none !important;
+}
+body.theme-light .glass-card h1, body.theme-light .glass-card h2, body.theme-light .glass-card h3,
+body.theme-light .glass-card strong, body.theme-light .bento-card strong {
+  color: #0F172A;
+  text-shadow: none !important;
+}
+body.theme-light .glass-subcard {
+  background: rgba(241, 245, 249, 0.88);
+  border-color: rgba(15, 23, 42, 0.08);
+  color: #0F172A;
+}
+body.theme-light .tiny-note,
+body.theme-light .muted-text {
+  color: #475569;
+  text-shadow: none !important;
+}
+body.theme-light .app-header,
+body.theme-light .mobile-nav {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.10);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+}
+body.theme-light .btn-ghost,
+body.theme-light .icon-btn,
+body.theme-light .chip-btn,
+body.theme-light .pill-tab {
+  background: rgba(241, 245, 249, 0.92);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #1E293B;
+}
+body.theme-light .btn-primary,
+body.theme-light .center-orb-ring {
+  color: #FFFFFF;
+}
+body.theme-light .center-orb-ring svg { stroke: #FFFFFF; }
+body.theme-light #floating-mini-timer,
+body.theme-light .toast {
+  background: rgba(255, 255, 255, 0.92);
+  color: #0F172A;
+  border-color: rgba(var(--primary-rgb), 0.32);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+}
+body.theme-light .zen-curtain {
+  background: linear-gradient(180deg, #F8FAFC 0%, #EEF2F7 100%);
+  color: #0F172A;
+}
+body.theme-light .zen-ai-bar {
+  background: rgba(255, 255, 255, 0.90);
+  border-color: rgba(var(--primary-rgb), 0.35);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+}
+body.theme-light .zen-ai-status { color: #0F172A; }
+body.theme-light .nx-voice-orb-stage {
+  background: radial-gradient(circle at 50% 42%, rgba(var(--primary-rgb), 0.14), rgba(241, 245, 249, 0.9));
+}
+body.theme-light .nx-voice-msg.bot {
+  background: rgba(241, 245, 249, 0.95);
+  color: #0F172A;
+}
+
+/* Crisp Visible UI Animations */
+.view-section.active {
+  animation: nxViewFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bento-card, .glass-card {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.btn {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background 0.2s ease;
+}
+@keyframes nxViewFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
