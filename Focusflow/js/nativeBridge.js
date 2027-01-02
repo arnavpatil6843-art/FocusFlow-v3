@@ -102,6 +102,104 @@
 
   const stopFocusBlocker = () => callNative('stopFocusBlocker');
 
+  function startAppBlocker(blockedPackages = [], sessionEndTimestamp = 0) {
+    const st = FF.Storage?.getState?.();
+    const isDark = !document.body.classList.contains('theme-light');
+    const missionTitle = st?.profile?.primaryFocus || st?.study?.timer?.subject || 'Deep Focus';
+    const pkgs = (blockedPackages || []).map((a) => (typeof a === 'string' ? a : (a.packageName || a.package || a.name))).filter(Boolean);
+    return callNative('startAppBlocker', {
+      blockedPackages: pkgs,
+      sessionEndTimestamp: Number(sessionEndTimestamp) || 0,
+      isDark,
+      missionTitle
+    });
+  }
+
+  const stopAppBlocker = () => callNative('stopAppBlocker');
+
+  async function openAppBlockerPicker() {
+    const st = FF.Storage?.getState?.() || {};
+    const existing = (st.study?.distraction?.blockedApps || []).map((a) => (typeof a === 'string' ? a : (a.packageName || a.package || '')));
+    const selected = new Set(existing.filter(Boolean));
+    let apps = [];
+    if (isNativeAndroid()) {
+      const res = await getInstalledApps();
+      apps = Array.isArray(res?.apps) ? res.apps : [];
+    } else {
+      apps = [
+        { name: 'Instagram', package: 'com.instagram.android', icon: '' },
+        { name: 'YouTube', package: 'com.google.android.youtube', icon: '' },
+        { name: 'WhatsApp', package: 'com.whatsapp', icon: '' },
+        { name: 'Chrome', package: 'com.android.chrome', icon: '' },
+        { name: 'X / Twitter', package: 'com.twitter.android', icon: '' }
+      ];
+    }
+
+    const esc = (v) => FF.Utils?.escapeHtml?.(v) || String(v ?? '');
+    const bodyHtml = `
+      <div class="stack-md">
+        <input type="text" id="nx-app-search" class="input-field" placeholder="Search installed apps..." autocomplete="off">
+        <div id="nx-app-list" class="stack-sm" style="max-height:50vh;overflow-y:auto;"></div>
+        <div class="flex-between">
+          <span id="nx-app-count" class="tiny-note tabular-nums">${selected.size} apps selected</span>
+          <button type="button" id="nx-app-save" class="btn btn-primary btn-sm">Save Blocklist</button>
+        </div>
+      </div>`;
+
+    FF.Utils?.openModal?.({
+      title: 'Select Blocked Apps',
+      bodyHtml,
+      onOpen: (body) => {
+        const listEl = body.querySelector('#nx-app-list');
+        const searchEl = body.querySelector('#nx-app-search');
+        const countEl = body.querySelector('#nx-app-count');
+        const renderList = (q = '') => {
+          const low = q.trim().toLowerCase();
+          const filtered = low ? apps.filter((a) => a.name.toLowerCase().includes(low) || a.package.toLowerCase().includes(low)) : apps;
+          listEl.innerHTML = filtered.length ? filtered.map((a) => `
+            <label class="glass-subcard flex-between" style="padding:0.55rem 0.75rem;cursor:pointer;gap:0.65rem;">
+              <div class="flex-center" style="min-width:0;flex:1;gap:0.6rem;">
+                ${a.icon ? `<img src="${a.icon}" alt="" width="28" height="28" style="border-radius:7px;flex-shrink:0;">` : `<span class="badge-pill" style="width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;">${esc(a.name.charAt(0))}</span>`}
+                <div style="min-width:0;">
+                  <strong style="font-size:0.84rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(a.name)}</strong>
+                  <div class="tiny-note" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(a.package)}</div>
+                </div>
+              </div>
+              <input type="checkbox" data-blk-pkg="${esc(a.package)}" data-blk-name="${esc(a.name)}" ${selected.has(a.package) ? 'checked' : ''}>
+            </label>`).join('') : '<p class="tiny-note">No matching apps found.</p>';
+
+          listEl.querySelectorAll('[data-blk-pkg]').forEach((chk) => {
+            chk.onchange = () => {
+              const p = chk.dataset.blkPkg;
+              if (chk.checked) selected.add(p);
+              else selected.delete(p);
+              if (countEl) countEl.textContent = `${selected.size} apps selected`;
+            };
+          });
+        };
+        renderList();
+        searchEl?.addEventListener('input', () => renderList(searchEl.value));
+        body.querySelector('#nx-app-save')?.addEventListener('click', () => {
+          const picked = apps.filter((a) => selected.has(a.package)).map((a) => ({ name: a.name, packageName: a.package }));
+          selected.forEach((p) => { if (!picked.some((x) => x.packageName === p)) picked.push({ name: p, packageName: p }); });
+          FF.Storage?.updateState?.((s) => {
+            s.study = s.study || {};
+            s.study.distraction = s.study.distraction || {};
+            s.study.distraction.blockedApps = picked;
+            s.study.distraction.appBlockingEnabled = s.settings?.features?.autoAppBlocker !== false && picked.length > 0;
+          });
+          const curTimer = FF.Storage?.getState?.()?.study?.timer;
+          if (curTimer?.status === 'running' && curTimer?.phase === 'study' && picked.length > 0) {
+            startAppBlocker(picked, curTimer.endTimestamp || 0);
+          }
+          FF.Utils?.closeModal?.();
+          FF.Utils?.showToast?.(`Saved ${picked.length} blocked app(s)`);
+          FF.Navigation?.refreshActiveView?.();
+        });
+      }
+    });
+  }
+
   function updateWidgetStats(payload = {}) {
     return callNative('updateWidgetStats', payload);
   }
@@ -310,6 +408,9 @@
     consumePendingLaunchAction,
     startFocusBlocker,
     stopFocusBlocker,
+    startAppBlocker,
+    stopAppBlocker,
+    openAppBlockerPicker,
     updateWidgetStats,
     scheduleReminder,
     cancelReminder,

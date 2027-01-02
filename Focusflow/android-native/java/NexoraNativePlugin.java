@@ -297,9 +297,26 @@ public class NexoraNativePlugin extends Plugin {
                 for (ResolveInfo ri : pkgAppsList) {
                     if (ri.activityInfo == null) continue;
                     String pkg = ri.activityInfo.packageName;
+                    String low = pkg.toLowerCase(Locale.ROOT);
                     if (pkg.equals(myPkg) || seen.contains(pkg)) continue;
+                    if (low.equals("com.android.settings") || low.equals("com.android.systemui")
+                        || low.contains("dialer") || low.equals("com.android.phone") || low.contains("emergency")) continue;
                     seen.add(pkg);
-                    apps.put(new JSObject().put("name", ri.loadLabel(pm).toString()).put("package", pkg));
+                    String iconB64 = "";
+                    try {
+                        android.graphics.drawable.Drawable d = ri.loadIcon(pm);
+                        if (d != null) {
+                            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888);
+                            android.graphics.Canvas c = new android.graphics.Canvas(bmp);
+                            d.setBounds(0, 0, 48, 48);
+                            d.draw(c);
+                            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 85, baos);
+                            iconB64 = "data:image/png;base64," + android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP);
+                            bmp.recycle();
+                        }
+                    } catch (Throwable ignored) {}
+                    apps.put(new JSObject().put("name", ri.loadLabel(pm).toString()).put("package", pkg).put("icon", iconB64));
                 }
                 call.resolve(new JSObject().put("apps", apps));
             } catch (Exception e) {
@@ -461,6 +478,11 @@ public class NexoraNativePlugin extends Plugin {
                 try { ContextCompat.startForegroundService(ctx, new Intent(ctx, NexoraVpnService.class)); } catch (Throwable ignored) {}
             }
 
+            long endTs = 0L;
+            try { endTs = Long.parseLong(String.valueOf(call.getData().optLong("sessionEndTimestamp", 0L))); } catch (Throwable ignored) {}
+            editor.putLong("sessionEndTimestamp", endTs);
+            editor.putBoolean("isDark", Boolean.TRUE.equals(call.getBoolean("isDark", true)));
+            editor.putString("missionTitle", call.getString("missionTitle", "Deep Focus"));
             editor.apply();
             call.resolve(new JSObject().put("started", true));
         } catch (Throwable e) {
@@ -469,10 +491,49 @@ public class NexoraNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void startAppBlocker(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            SharedPreferences sp = ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE);
+            SharedPreferences.Editor editor = sp.edit();
+            Set<String> blockedSet = new HashSet<>();
+            JSArray pkgArr = call.getArray("blockedPackages");
+            if (pkgArr != null) {
+                for (int i = 0; i < pkgArr.length(); i++) {
+                    try { blockedSet.add(pkgArr.getString(i)); } catch (Exception ignored) {}
+                }
+            }
+            long endTs = 0L;
+            try { endTs = Long.parseLong(String.valueOf(call.getData().optLong("sessionEndTimestamp", 0L))); } catch (Throwable ignored) {}
+            editor.putBoolean("active", !blockedSet.isEmpty());
+            editor.putBoolean("appBlock", !blockedSet.isEmpty());
+            editor.putStringSet("blockedPackages", blockedSet);
+            editor.putLong("sessionEndTimestamp", endTs);
+            editor.putBoolean("isDark", Boolean.TRUE.equals(call.getBoolean("isDark", true)));
+            editor.putString("missionTitle", call.getString("missionTitle", "Deep Focus"));
+            editor.apply();
+            if (!blockedSet.isEmpty()) {
+                try { ContextCompat.startForegroundService(ctx, new Intent(ctx, NexoraBlockerService.class)); } catch (Throwable ignored) {}
+            }
+            call.resolve(new JSObject().put("started", !blockedSet.isEmpty()));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("started", false));
+        }
+    }
+
+    @PluginMethod
+    public void stopAppBlocker(PluginCall call) {
+        stopFocusBlocker(call);
+    }
+
+    @PluginMethod
     public void stopFocusBlocker(PluginCall call) {
         try {
             Context ctx = getContext();
-            ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE).edit().putBoolean("active", false).apply();
+            ctx.getSharedPreferences(SHIELD_PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean("active", false)
+                .putLong("sessionEndTimestamp", 0L)
+                .apply();
             try { ctx.stopService(new Intent(ctx, NexoraBlockerService.class)); } catch (Throwable ignored) {}
             try { ctx.stopService(new Intent(ctx, NexoraVpnService.class)); } catch (Throwable ignored) {}
             call.resolve(new JSObject().put("stopped", true));

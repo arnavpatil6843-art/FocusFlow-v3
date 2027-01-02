@@ -363,8 +363,17 @@
           <button type="button" class="btn btn-primary btn-sm" id="set-notif-save">Save Sound &amp; Alert Settings</button>
         </div>`;
     } else if (activeSubPage === 'biometrics') {
+      const blockedCount = (st.study?.distraction?.blockedApps || []).length;
       bodyHtml = `
         <div class="glass-card card-pad stack-sm">
+          ${featSwitch('autoAppBlocker', 'Auto App Blocker (Study Timer)', 'Automatically block selected distracting apps while Focus Timer runs', true)}
+          <div class="glass-subcard flex-between" style="padding:0.65rem 0.85rem;">
+            <div>
+              <strong style="font-size:0.86rem;">Blocked Apps List</strong>
+              <div class="tiny-note">${blockedCount} app(s) selected • System &amp; Dialer always whitelisted</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="set-pick-blocked-apps">Select Apps</button>
+          </div>
           ${featSwitch('wholePhoneControl', 'J.A.R.V.I.S. Whole-Phone Control', 'Operate apps, alarms, DND & screen reading via Intents + Accessibility', true)}
           ${featSwitch('semanticSearch', 'Smart Semantic Search', 'Off-thread AI search in Smart Typer (100% offline)', true)}
           ${featSwitch('eyeTracker', 'Burst Eye & Fatigue Tracker', 'Samples camera 1.5s every 25s in Zen Mode for gaze drift & yawns', false)}
@@ -425,8 +434,17 @@
         if (k === 'spatialAudio' || k === 'focusSoundscapes') FF.Engines?.syncHowlerVolume?.();
         if (k === 'eyeTracker' && !chk.checked) FF.EyeTracker?.stop?.();
         if (k === 'wholePhoneControl' || k === 'aiAssistant' || k === 'voiceAssistant') FF.VoiceAssistant?.syncSettings?.();
+        if (k === 'autoAppBlocker') {
+          FF.Storage.updateState((x) => {
+            x.study = x.study || {};
+            x.study.distraction = x.study.distraction || {};
+            x.study.distraction.appBlockingEnabled = chk.checked;
+          });
+          if (!chk.checked) FF.Native?.stopAppBlocker?.();
+        }
       };
     });
+    root.querySelector('#set-pick-blocked-apps')?.addEventListener('click', () => FF.Native?.openAppBlockerPicker?.());
     root.querySelector('#set-ai-master')?.addEventListener('change', (e) => {
       const on = e.target.checked;
       FF.Storage.updateState((x) => {
