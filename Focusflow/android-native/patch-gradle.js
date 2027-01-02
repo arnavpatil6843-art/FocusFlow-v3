@@ -3,6 +3,7 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const rootBuildGradle = path.join(root, 'android', 'build.gradle');
+const variablesGradle = path.join(root, 'android', 'variables.gradle');
 const appBuildGradle = path.join(root, 'android', 'app', 'build.gradle');
 const NO_COMPRESS_LIST = '["mp4", "webm", "onnx", "wasm", "task", "gz", "woff2", "mjs", "json", "lottie", "bin", "gguf", "tokens", "txt"]';
 
@@ -23,7 +24,21 @@ if (fs.existsSync(rootBuildGradle)) {
   }
 }
 
+// 0b. Bump minSdkVersion to 24 (required by llama-android:0.1.1; Galaxy F23 5G is API 31+)
+if (fs.existsSync(variablesGradle)) {
+  let varsContent = fs.readFileSync(variablesGradle, 'utf8');
+  varsContent = varsContent.replace(/minSdkVersion\s*=\s*\d+/g, (m) => {
+    const val = parseInt(m.split('=')[1].trim(), 10);
+    return val < 24 ? 'minSdkVersion = 24' : m;
+  });
+  fs.writeFileSync(variablesGradle, varsContent, 'utf8');
+}
+
 let content = fs.readFileSync(appBuildGradle, 'utf8');
+content = content.replace(/minSdkVersion\s+\d+/g, (m) => {
+  const val = parseInt(m.replace(/[^\d]/g, ''), 10);
+  return val < 24 ? 'minSdkVersion 24' : m;
+});
 
 // 1. Ensure core AndroidX, Sherpa-ONNX, and llama-android dependencies
 if (!content.includes('androidx.appcompat:appcompat:')) {
