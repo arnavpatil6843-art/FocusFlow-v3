@@ -1412,3 +1412,29 @@ body.theme-light[data-layout="obsidian-rail"] .mobile-nav { background: rgba(255
 [data-layout="top-bar"] .header-inline-nav { display: flex !important; overflow-x: auto; max-width: 44vw; scrollbar-width: none; }
 [data-layout="top-bar"] .mobile-nav { left: 42px; right: 42px; padding: 0.22rem 0.36rem; }
 
+/* Live Jarvis Mood Indicator Pill inside Edge-Glow HUD */
+.nx-edge-mood-pill {
+  position: fixed;
+  top: calc(max(12px, var(--safe-top)) + 54px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9998;
+  padding: 0.32rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f4f7fb;
+  background: rgba(11, 14, 22, 0.86);
+  border: 1px solid rgba(var(--primary-rgb), 0.42);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  white-space: nowrap;
+}
+body.theme-light .nx-edge-mood-pill {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(var(--primary-rgb), 0.38);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+

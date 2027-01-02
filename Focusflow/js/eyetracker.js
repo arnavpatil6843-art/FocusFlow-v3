@@ -43,6 +43,7 @@
           modelAssetPath: './assets/mediapipe/face_landmarker.task',
           delegate: 'GPU'
         },
+        outputFaceBlendshapes: true,
         runningMode: 'VIDEO',
         numFaces: 1
       });
@@ -54,7 +55,7 @@
 
   function analyzeLandmarks(result) {
     const lm = result?.faceLandmarks?.[0];
-    if (!lm || !lm.length) return { away: true, drowsy: false, yawn: false };
+    if (!lm || !lm.length) return { away: true, drowsy: false, yawn: false, emotion: 'distracted' };
     const nose = lm[1];
     const leftEye = lm[33];
     const rightEye = lm[263];
@@ -68,11 +69,24 @@
     const mouthOpen = (upperLip && lowerLip) ? Math.abs(lowerLip.y - upperLip.y) : 0;
     const eyeOpen = (topEye && botEye) ? Math.abs(botEye.y - topEye.y) : 0.02;
 
-    return {
-      away: yawOffset > 0.088,
-      drowsy: eyeOpen < 0.007,
-      yawn: mouthOpen > 0.055
-    };
+    const cats = result?.faceBlendshapes?.[0]?.categories || [];
+    const score = (name) => cats.find((c) => c.categoryName === name)?.score || 0;
+    const browDown = (score('browDownLeft') + score('browDownRight')) * 0.5;
+    const blink = (score('eyeBlinkLeft') + score('eyeBlinkRight')) * 0.5;
+    const smile = (score('mouthSmileLeft') + score('mouthSmileRight')) * 0.5;
+    const jawOpen = score('jawOpen');
+
+    const away = yawOffset > 0.088;
+    const drowsy = eyeOpen < 0.007 || blink > 0.52;
+    const yawn = mouthOpen > 0.055 || jawOpen > 0.52;
+
+    let emotion = 'focused';
+    if (away) emotion = 'distracted';
+    else if (drowsy || yawn) emotion = 'tired';
+    else if (browDown > 0.36) emotion = 'stressed';
+    else if (smile > 0.36) emotion = 'hyped';
+
+    return { away, drowsy, yawn, emotion };
   }
 
   async function runSingleBurst() {
@@ -104,6 +118,13 @@
       if (!samples.length) return;
       const awayCount = samples.filter((s) => s.away).length;
       const drowsyOrYawn = samples.some((s) => s.drowsy || s.yawn);
+      const lastEmotion = drowsyOrYawn ? 'tired' : (samples[samples.length - 1]?.emotion || 'focused');
+
+      try {
+        window.dispatchEvent(new CustomEvent('nx-eye-telemetry', {
+          detail: { emotion: lastEmotion, away: awayCount >= Math.ceil(samples.length * 0.75), drowsyOrYawn }
+        }));
+      } catch (_) {}
 
       if (drowsyOrYawn) {
         showHudAlert(true, 'FATIGUE DETECTED — HYDRATE OR TAKE A 5M BREATHER');

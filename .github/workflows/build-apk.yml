@@ -189,6 +189,28 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Copy native Java files, resources, and Jarvis voice/VAD models
+        run: |
+          rm -rf android/app/src/main/java/com/focusflow
+          mkdir -p android/app/src/main/java/com/nexora/app
+          mkdir -p android/app/src/main/res/values
+          mkdir -p android/app/src/main/assets/models
+          cp -r android-native/java/. android/app/src/main/java/com/nexora/app/
+          if [ -d android-native/res ]; then
+            cp -r android-native/res/. android/app/src/main/res/
+          fi
+          cp android-native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          if [ -f android-native/strings.xml ]; then
+            cp android-native/strings.xml android/app/src/main/res/values/strings.xml
+          fi
+          curl -fsSL -o android/app/src/main/assets/models/silero_vad.onnx \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+          curl -fsSL -o /tmp/piper-alan.tar.bz2 \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alan-medium.tar.bz2
+          tar -xjf /tmp/piper-alan.tar.bz2 -C android/app/src/main/assets/models/
+          rm -f /tmp/piper-alan.tar.bz2
+          ls -lh android/app/src/main/assets/models/
+
       - name: Apply Nexora native files & Gradle patches
         run: |
           node scripts/prepare-www.js

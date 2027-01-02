@@ -205,6 +205,14 @@ jobs:
             cp android-native/strings.xml android/app/src/main/res/values/strings.xml
           fi
           find android/app/src/main/res -name "ic_launcher_foreground.xml" -delete
+          mkdir -p android/app/src/main/assets/models
+          curl -fsSL -o android/app/src/main/assets/models/silero_vad.onnx \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+          curl -fsSL -o /tmp/piper-alan.tar.bz2 \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-alan-medium.tar.bz2
+          tar -xjf /tmp/piper-alan.tar.bz2 -C android/app/src/main/assets/models/
+          rm -f /tmp/piper-alan.tar.bz2
+          ls -lh android/app/src/main/assets/models/
 
       - name: Patch Gradle dependencies
         run: node android-native/patch-gradle.js

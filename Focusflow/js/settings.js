@@ -377,11 +377,12 @@
           <div class="glass-subcard stack-sm" style="padding:0.65rem 0.85rem;">
             <div class="flex-between">
               <div>
-                <strong style="font-size:0.86rem;">On-Device Jarvis Models (Zero API Key)</strong>
-                <div class="tiny-note" id="set-dl-jarvis-status">Silero VAD + Alan Male Voice + Qwen3.5 Brain</div>
+                <strong style="font-size:0.86rem;">Download Multilingual Ears + Brain</strong>
+                <div class="tiny-note" id="set-dl-jarvis-status">Piper Alan Male Voice + Silero VAD + Dolphin (EN/HI/MR) + Qwen GGUF</div>
               </div>
               <button type="button" class="btn btn-primary btn-sm" id="set-dl-jarvis-btn">Download</button>
             </div>
+            <div class="tiny-note" id="set-dl-jarvis-diag" style="opacity:0.85;">Checking native Sherpa-ONNX &amp; Llama engines...</div>
             <div class="progress-track hidden" id="set-dl-jarvis-wrap"><div class="progress-fill" id="set-dl-jarvis-prog" style="width:0%;"></div></div>
           </div>
           ${featSwitch('wholePhoneControl', 'J.A.R.V.I.S. Whole-Phone Control', 'Operate apps, alarms, DND & screen reading via Intents + Accessibility', true)}
@@ -455,22 +456,46 @@
       };
     });
     root.querySelector('#set-pick-blocked-apps')?.addEventListener('click', () => FF.Native?.openAppBlockerPicker?.());
+    const refreshJarvisDiag = async () => {
+      const diagEl = root.querySelector('#set-dl-jarvis-diag');
+      if (!diagEl) return;
+      if (!FF.Native?.isNativeAndroid?.()) {
+        diagEl.textContent = 'Native Sherpa-ONNX & Llama-Android engines require the Android APK.';
+        return;
+      }
+      const d = await FF.Native.callNative?.('getJarvisModelStatus');
+      if (!d) {
+        diagEl.textContent = 'Error: NexoraNativePlugin getJarvisModelStatus unavailable.';
+        return;
+      }
+      const errs = [d.ttsError, d.vadError, d.asrError, d.llmError].filter(Boolean);
+      diagEl.textContent = `Voice: ${d.tts ? 'Piper Alan Ready' : 'Missing'} • VAD: ${d.vad ? 'Silero Ready' : 'Missing'} • Ears: ${d.stt ? 'Dolphin Ready' : 'Not Downloaded'} • Brain: ${d.llm ? 'Qwen GGUF Ready' : 'Not Downloaded'}${errs.length ? ' — Error: ' + errs.join(' | ') : ''}`;
+    };
+    if (activeSubPage === 'biometrics') refreshJarvisDiag();
+
     root.querySelector('#set-dl-jarvis-btn')?.addEventListener('click', async () => {
       const wrap = root.querySelector('#set-dl-jarvis-wrap');
       const bar = root.querySelector('#set-dl-jarvis-prog');
       const stEl = root.querySelector('#set-dl-jarvis-status');
+      const diagEl = root.querySelector('#set-dl-jarvis-diag');
       if (wrap) wrap.classList.remove('hidden');
-      if (stEl) stEl.textContent = 'Downloading on-device voice & brain models...';
+      if (stEl) stEl.textContent = 'Downloading Dolphin EN/HI/MR Ears & Qwen GGUF Brain...';
       const onProg = (ev) => {
         const pct = ev?.detail?.pct || 0;
         if (bar) bar.style.width = `${pct}%`;
-        if (stEl) stEl.textContent = `Downloaded ${ev?.detail?.file || ''} (${pct}%)`;
+        if (stEl) stEl.textContent = `Downloading ${ev?.detail?.file || ''} (${pct}%)`;
       };
       window.addEventListener('nx-jarvis-download-progress', onProg);
       try {
-        await FF.Native?.callNative?.('downloadJarvisModels');
-        if (stEl) stEl.textContent = 'Offline Jarvis models ready';
-        FF.Utils?.showToast?.('Jarvis offline models ready');
+        const res = await FF.Native?.callNative?.('downloadJarvisModels');
+        if (res?.error) {
+          if (stEl) stEl.textContent = `Download error: ${res.error}`;
+          if (diagEl) diagEl.textContent = res.error;
+        } else {
+          if (stEl) stEl.textContent = 'Multilingual Ears + Qwen Brain Ready';
+          FF.Utils?.showToast?.('Jarvis Multilingual Ears & Qwen Brain ready');
+          await refreshJarvisDiag();
+        }
       } finally {
         window.removeEventListener('nx-jarvis-download-progress', onProg);
       }
