@@ -95,7 +95,7 @@ public class NexoraAccessibilityService extends AccessibilityService {
         if (appBlock && blockedPkgs != null && !blockedPkgs.isEmpty()) {
             for (String term : blockedPkgs) {
                 String t = term.trim().toLowerCase(Locale.ROOT);
-                if (!t.isEmpty() && (pkg.equalsIgnoreCase(t) || appLabel.trim().equalsIgnoreCase(t))) {
+                if (!t.isEmpty() && (pkg.equalsIgnoreCase(t) || lowPkg.contains(t) || appLabel.trim().equalsIgnoreCase(t))) {
                     triggerBlock(appLabel, warning, sp);
                     return;
                 }
