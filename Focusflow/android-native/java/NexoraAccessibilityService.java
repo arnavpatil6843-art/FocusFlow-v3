@@ -249,6 +249,7 @@ public class NexoraAccessibilityService extends AccessibilityService {
         backBtn.setGravity(Gravity.CENTER);
         backBtn.setPadding(dp(20), dp(15), dp(20), dp(15));
 
+        int sec = isDark ? Color.parseColor("#4D9E81") : Color.parseColor("#0EA5E9");
         GradientDrawable primaryBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{ accent, sec });
         primaryBg.setCornerRadius(dp(99));
         backBtn.setBackground(primaryBg);
