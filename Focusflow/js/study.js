@@ -180,6 +180,7 @@
   function applyPreset(studyMins, breakMins) {
     clearInterval(tickIv);
     tickIv = null;
+    syncStudyAppBlocker(false);
     S().updateState((s) => {
       s.study.studyDurationMinutes = studyMins;
       s.study.breakDurationMinutes = breakMins;
@@ -226,11 +227,15 @@
 
   function syncTimerOnLoad() {
     const t = S()?.getState?.()?.study?.timer;
-    if (!t || t.status !== 'running') return;
+    if (!t || t.status !== 'running') {
+      syncStudyAppBlocker(false);
+      return;
+    }
     if (t.endTimestamp && t.endTimestamp <= Date.now()) {
       completeCurrentPhase();
     } else {
       ensureTimerLoop();
+      if (t.phase === 'study') syncStudyAppBlocker(true, t.endTimestamp || 0);
     }
   }
 
@@ -323,6 +328,26 @@
         </div>
       </div>
 
+      ${(() => {
+        const blkOn = st.settings?.features?.autoAppBlocker !== false && st.study?.distraction?.appBlockingEnabled !== false;
+        const blkApps = st.study?.distraction?.blockedApps || [];
+        const activeNow = blkOn && isRunning && t.phase === 'study' && blkApps.length > 0;
+        return `
+      <div class="glass-card card-pad stack-sm" style="margin-bottom:0.78rem;">
+        <div class="flex-between">
+          <div>
+            <strong style="font-size:1.05rem;">App Blocker Shield</strong>
+            <div class="tiny-note">${blkApps.length} app(s) selected • ${activeNow ? 'Blocking active right now' : (blkOn ? 'Arms automatically on Study Start' : 'Currently turned off')}</div>
+          </div>
+          <span class="badge-pill ${activeNow ? 'badge-sage' : ''}">${activeNow ? 'ARMED' : (blkOn ? 'READY' : 'OFF')}</span>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn ${blkOn ? 'btn-danger' : 'btn-sage'} btn-sm" id="st-blocker-tog-btn">${blkOn ? 'Turn Off Blocker' : 'Turn On Blocker'}</button>
+          <button type="button" class="btn btn-primary btn-sm" id="st-blocker-pick-btn">Select Apps (${blkApps.length})</button>
+        </div>
+      </div>`;
+      })()}
+
       <div class="glass-card card-pad stack-sm" style="margin-bottom:0.78rem;">
         <div class="flex-between">
           <div>
@@ -350,6 +375,37 @@
           <button type="submit" class="btn btn-sage btn-sm">Save Settings</button>
         </form>
       </div>`;
+
+    root.querySelector('#st-blocker-tog-btn')?.addEventListener('click', async () => {
+      const curSt = S().getState();
+      const nextOn = !(curSt.settings?.features?.autoAppBlocker !== false && curSt.study?.distraction?.appBlockingEnabled !== false);
+      S().updateState((s) => {
+        s.settings = s.settings || {};
+        s.settings.features = s.settings.features || {};
+        s.settings.features.autoAppBlocker = nextOn;
+        s.study = s.study || {};
+        s.study.distraction = s.study.distraction || {};
+        s.study.distraction.appBlockingEnabled = nextOn;
+      });
+      const latest = S().getState();
+      const runningStudy = latest.study?.timer?.status === 'running' && latest.study?.timer?.phase === 'study';
+      syncStudyAppBlocker(nextOn && runningStudy, latest.study?.timer?.endTimestamp || 0);
+      if (nextOn && FF.Native?.isNativeAndroid?.()) {
+        const p = await FF.Native.getPermissionStatuses?.();
+        if (p && !p.accessibility && !(p.overlay && p.usageStats)) {
+          U().showToast('Grant Accessibility or Overlay + Usage Access to enforce App Blocker');
+          FF.Native.openPermissionsOnboarding?.();
+        } else {
+          U().showToast('App Blocker turned ON');
+        }
+      } else {
+        U().showToast(nextOn ? 'App Blocker turned ON' : 'App Blocker turned OFF');
+      }
+      render();
+    });
+    root.querySelector('#st-blocker-pick-btn')?.addEventListener('click', () => {
+      FF.Native?.openAppBlockerPicker?.();
+    });
 
     root.querySelector('#st-log-btn').onclick = openLogBlockModal;
     root.querySelector('#st-toggle-btn').onclick = () => {

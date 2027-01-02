@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexora-crystal-v13.2.0';
+const CACHE_NAME = 'nexora-crystal-v13.3.0';
 
 const APP_ASSETS = [
   './',

@@ -242,11 +242,36 @@
     ctx.fillRect(W - sideW, 0, sideW, H);
   }
 
+  let currentUserEmotion = 'focused';
+  let currentJarvisMood = 'calm_tactical';
+
+  function ensureMoodPill() {
+    let pill = document.getElementById('nx-edge-mood-pill');
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.id = 'nx-edge-mood-pill';
+      pill.className = 'nx-edge-mood-pill hidden';
+      document.body.appendChild(pill);
+    }
+    return pill;
+  }
+
+  function formatMoodLabel(s) {
+    return String(s || 'focused')
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
   function syncEdgeGlowOverlay() {
     const enabled = isEnabled();
     const show = enabled && (jarvisActive || isListening || isSpeaking);
     const canvas = ensureEdgeCanvas();
     canvas.classList.toggle('hidden', !show);
+    const pill = ensureMoodPill();
+    pill.classList.toggle('hidden', !show);
+    if (show) {
+      pill.textContent = `You: ${formatMoodLabel(currentUserEmotion)} • Jarvis: ${formatMoodLabel(currentJarvisMood)}`;
+    }
     if (show && !edgeRaf) {
       resizeEdgeCanvas();
       edgeRaf = requestAnimationFrame(drawEdgeAura);
@@ -487,33 +512,69 @@
     const chapters = stNow.studyTracker?.chapters || [];
     const doneChapters = chapters.filter((c) => c.status === 'completed').length;
 
-    let buddyMood = 'Chill Partner';
-    if (emotion === 'tired' || emotion === 'stressed' || hr >= 22) buddyMood = 'Late-Night Empathy';
-    else if (emotion === 'distracted') buddyMood = 'Playful Strict Coach';
-
-    let reply = '';
-    if (doubtAns) {
-      reply = `${userName}, ${doubtAns}`;
-    } else if (actions.length) {
-      reply = lang === 'hinglish'
-        ? `Done ${userName}! ${actions.join(' aur ')}. Aur kuch chahiye toh bolo.`
-        : (lang === 'manglish'
-          ? `Ho ${userName}, ${actions.join(' ani ')}. Ajun kahitari hava ka?`
-          : `Right away, ${userName}. ${actions.join(', ')}.`);
-    } else if (/\b(plan|status|kya baki|kya baaki|how is my day|aaj ka plan)\b/.test(lower)) {
-      reply = lang === 'hinglish'
-        ? `${userName}, aaj ${(studyToday / 60).toFixed(1)}h padhai ho chuki hai, ${tasksLeft} tasks baaki hain aur ${doneChapters}/${chapters.length} chapters mastered hain. Next block lock karein?`
-        : `${userName}, you're at ${(studyToday / 60).toFixed(1)} hours of focus today with ${tasksLeft} tasks remaining and ${doneChapters} of ${chapters.length} chapters mastered.`;
-    } else if (emotion === 'distracted') {
-      reply = `${userName}, focus drift detected. Give me just one 15-minute sprint right now—I'll guard the timer.`;
-    } else if (emotion === 'tired' || emotion === 'stressed') {
-      reply = lang === 'hinglish'
-        ? `Relax ${userName}, main yahin hoon. Paani piyo, 5 minute saans lo, phir ek light block karte hain.`
-        : `Easy, ${userName}. Take five minutes to hydrate and breathe—we'll tackle one small step at a time.`;
+    // Update Multi-Signal Emotion & Jarvis Mood State
+    currentUserEmotion = emotion;
+    if (emotion === 'distracted') {
+      edgeMood = 'coral';
+      currentJarvisMood = 'strict_coach';
+    } else if (emotion === 'hyped') {
+      edgeMood = 'amber';
+      currentJarvisMood = 'hyped_proud';
+    } else if (emotion === 'tired' || emotion === 'stressed' || hr >= 22 || hr < 5) {
+      edgeMood = 'violet';
+      currentJarvisMood = 'empathetic_warm';
     } else {
-      reply = lang === 'hinglish'
-        ? `Haan ${userName}, J.A.R.V.I.S. online hai. Padhai, schedule, doubt ya phone control—bas bolo.`
-        : `J.A.R.V.I.S. online, ${userName}. Ready for study doubts, scheduling, or device control.`;
+      edgeMood = 'teal';
+      currentJarvisMood = actions.length ? 'witty_sarcastic' : 'calm_tactical';
+    }
+    syncEdgeGlowOverlay();
+
+    let buddyMood = formatMoodLabel(currentJarvisMood);
+    let reply = '';
+
+    // Try on-device llama-android Qwen GGUF when no deterministic doubt/action already answered
+    if (!doubtAns && FF.Native?.isNativeAndroid?.()) {
+      try {
+        const llmPrompt = `You are Jarvis, user's dry, witty, loyal Indian best-friend & Iron-Man style study partner. Reply in 1-2 punchy sentences (English/Hinglish/Marathi mix). Return ONLY JSON: {"reply":"...","jarvis_mood":"witty_sarcastic|calm_tactical|hyped_proud|empathetic_warm|strict_coach"}. User(${userName}) mood:${currentUserEmotion}, studyToday:${studyToday}m, tasksLeft:${tasksLeft}, actionsExecuted:${actions.join(',') || 'none'}. User said: ${text}`;
+        const llmRes = await FF.Native.callNative?.('inferJarvisLlm', { prompt: llmPrompt });
+        if (llmRes?.ok && llmRes.raw) {
+          const m = String(llmRes.raw).match(/\{[\s\S]*\}/);
+          if (m) {
+            const parsed = JSON.parse(m[0]);
+            if (parsed.reply) reply = String(parsed.reply).trim();
+            if (parsed.jarvis_mood) {
+              currentJarvisMood = String(parsed.jarvis_mood).trim();
+              buddyMood = formatMoodLabel(currentJarvisMood);
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!reply) {
+      if (doubtAns) {
+        reply = `${userName}, sun—${doubtAns}`;
+      } else if (actions.length) {
+        reply = lang === 'hinglish'
+          ? `Ho gaya ${userName}—${actions.join(' aur ')}. Ab phone ghoorna band kar aur kaam pe lag.`
+          : (lang === 'manglish'
+            ? `Zala ${userName}—${actions.join(' ani ')}. Chala ata abhyasala lag.`
+            : `Done, ${userName}. ${actions.join(', ')}. Now don't waste the momentum.`);
+      } else if (/\b(plan|status|kya baki|kya baaki|how is my day|aaj ka plan)\b/.test(lower)) {
+        reply = lang === 'hinglish'
+          ? `${userName}, abhi tak ${(studyToday / 60).toFixed(1)} ghante padhai hui hai aur ${tasksLeft} tasks baaki hain. Thoda speed badha, warna raat ko rona padega.`
+          : `${userName}, ${(studyToday / 60).toFixed(1)} hours logged and ${tasksLeft} tasks still staring at you. Let's clear one now.`;
+      } else if (emotion === 'distracted') {
+        reply = `${userName}, phir bhatak gaya? Sirf 15 minute ka sprint maar le, uske baad jo karna hai kar lena.`;
+      } else if (emotion === 'tired' || emotion === 'stressed') {
+        reply = lang === 'hinglish'
+          ? `Chill maar ${userName}, sab ek saath nahi khatam karna. Paani pee, 5 minute saans le, phir ek chhota block nipta dete hain.`
+          : `Breathe, ${userName}. Grab some water, take five, and we'll knock out just one small block.`;
+      } else {
+        reply = lang === 'hinglish'
+          ? `Haan bol ${userName}, kya scene hai? Padhai, schedule, ya phone pe kuch kholna hai?`
+          : `Yeah ${userName}, I'm listening. Study doubt, schedule, or need me to open something?`;
+      }
     }
 
     if (actions.length) {
@@ -522,10 +583,17 @@
     }
 
     recordMemory(text, reply, emotion, buddyMood);
-    return { reply, actions, lang, emotion, buddyMood, persona: 'J.A.R.V.I.S.' };
+    return { reply, actions, lang, emotion, buddyMood, persona: 'Jarvis' };
   }
 
   /* -------------------- Bulletproof Audio Pipeline + Self-Echo Guard -------------------- */
+  function normalizeForSpeech(raw) {
+    return String(raw || '')
+      .replace(/\bJ\.A\.R\.V\.I\.S\.?\b/gi, 'Jarvis')
+      .replace(/\bJARVIS\b/g, 'Jarvis')
+      .trim();
+  }
+
   function setVoiceVisualState(mode, statusText) {
     const zenBar = document.getElementById('zen-ai-bar');
     const zenStatus = document.getElementById('zen-ai-status');
@@ -541,51 +609,41 @@
     syncEdgeGlowOverlay();
   }
 
-  function speak(text, emotion = 'focused', onDone) {
+  function speak(text, emotion = 'calm_tactical', onDone) {
     try {
+      const cleanText = normalizeForSpeech(text);
+      if (!cleanText) { onDone?.(); return; }
       const st = FF.Storage?.getState?.();
       if (st?.settings?.soundProfile === 'silent') { onDone?.(); return; }
 
-      // Self-Echo Guard: mute recognition while speaking
-      if (isListening && recognition) {
-        try { recognition.abort(); } catch (_) {}
-        isListening = false;
-      }
-
-      if (FF.Native?.isNativeAndroid?.()) {
-        isSpeaking = true;
-        setVoiceVisualState('speaking', 'J.A.R.V.I.S. Speaking...');
-        FF.Native.callNative?.('speakTts', {
-          text: String(text || ''),
-          lang: 'en-IN',
-          rate: (emotion === 'tired' || emotion === 'stressed') ? 0.92 : 1.03,
-          pitch: (emotion === 'hyped') ? 1.06 : 0.96
-        }).then(() => {
-          isSpeaking = false;
-          echoCooldownUntil = Date.now() + 250; // 250ms tail cooldown
-          setVoiceVisualState('idle', studyCompanionActive ? 'J.A.R.V.I.S. Watching • Tap to Talk' : 'J.A.R.V.I.S. Standing By');
-          setTimeout(() => onDone?.(), 260);
-        });
+      if (!FF.Native?.isNativeAndroid?.()) {
+        setVoiceVisualState('idle', 'Sherpa-ONNX Alan Voice active in Android APK');
+        onDone?.();
         return;
       }
 
-      if (!('speechSynthesis' in window)) { onDone?.(); return; }
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(String(text || ''));
-      utter.lang = 'en-IN';
-      utter.rate = (emotion === 'tired' || emotion === 'stressed') ? 0.92 : 1.03;
-      utter.pitch = (emotion === 'hyped') ? 1.06 : 0.96;
       isSpeaking = true;
-      setVoiceVisualState('speaking', 'J.A.R.V.I.S. Speaking...');
-      const finish = () => {
+      setVoiceVisualState('speaking', 'Jarvis Speaking...');
+      FF.Native.callNative?.('speakTts', {
+        text: cleanText,
+        emotion: currentJarvisMood || emotion,
+        lang: 'en-IN',
+        rate: (currentJarvisMood === 'empathetic_warm' || emotion === 'tired' || emotion === 'stressed') ? 0.93 : 1.04
+      }).then((res) => {
         isSpeaking = false;
         echoCooldownUntil = Date.now() + 250; // 250ms tail cooldown
-        setVoiceVisualState('idle', studyCompanionActive ? 'J.A.R.V.I.S. Watching • Tap to Talk' : 'J.A.R.V.I.S. Standing By');
+        if (res && res.spoken === false && res.error) {
+          setVoiceVisualState('idle', `TTS Error: ${res.error}`);
+          FF.Utils?.showToast?.(`Jarvis Voice Error: ${res.error}`);
+        } else {
+          setVoiceVisualState('idle', studyCompanionActive ? 'Jarvis Watching • Tap to Talk' : 'Jarvis Standing By');
+        }
         setTimeout(() => onDone?.(), 260);
-      };
-      utter.onend = finish;
-      utter.onerror = finish;
-      window.speechSynthesis.speak(utter);
+      }).catch((err) => {
+        isSpeaking = false;
+        setVoiceVisualState('idle', `TTS Error: ${err?.message || 'Native call failed'}`);
+        onDone?.();
+      });
     } catch (_) {
       isSpeaking = false;
       onDone?.();
@@ -623,87 +681,50 @@
 
   function startListening({ onResult, onUnavailable } = {}) {
     try {
-      if (isSpeaking || Date.now() < echoCooldownUntil) return false;
+      if (Date.now() < echoCooldownUntil) return false;
 
-      if (FF.Native?.isNativeAndroid?.()) {
-        if (isListening) return false;
-        isListening = true;
-        setVoiceVisualState('listening', 'J.A.R.V.I.S. Listening...');
-        FF.Native.callNative?.('listenOfflineSpeech', { lang: 'en-IN' }).then((res) => {
-          isListening = false;
-          if (!jarvisActive && !studyCompanionActive) return;
-          if (res?.permissionMissing) {
-            setVoiceVisualState('idle', 'Mic permission needed');
-            onUnavailable?.();
-            return;
-          }
-          if (res?.text) {
-            onResult?.(res.text);
-          } else if (jarvisActive && handsFree) {
-            setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
-            setTimeout(() => {
-              if (jarvisActive && !isSpeaking && !isListening) startListening({ onResult, onUnavailable });
-            }, 350);
-          } else {
-            setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
-          }
-        }).catch(() => {
-          isListening = false;
-          setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
-        });
-        return true;
-      }
-
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
+      if (!FF.Native?.isNativeAndroid?.()) {
+        setVoiceVisualState('idle', 'Sherpa-ONNX Silero VAD Mic active in Android APK');
         onUnavailable?.();
         return false;
       }
-      if (isListening && recognition) {
-        try { recognition.stop(); } catch (_) {}
-        return false;
-      }
 
-      ensureMicAnalyser();
-      recognition = new SR();
-      recognition.lang = 'en-IN';
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
+      if (isListening) return false;
       isListening = true;
-      setVoiceVisualState('listening', 'J.A.R.V.I.S. Listening...');
-
-      let finalTranscript = '';
-      recognition.onresult = (ev) => {
-        let interim = '';
-        for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          const tr = ev.results[i][0]?.transcript || '';
-          if (ev.results[i].isFinal) finalTranscript += tr + ' ';
-          else interim += tr;
-        }
-        const preview = (finalTranscript + interim).trim();
-        if (preview) setVoiceVisualState('listening', `"${preview}"`);
-        if (finalTranscript.trim()) {
-          const doneTxt = finalTranscript.trim();
-          finalTranscript = '';
-          try { recognition.stop(); } catch (_) {}
-          onResult?.(doneTxt);
-        }
-      };
-      recognition.onerror = () => {
+      setVoiceVisualState('listening', 'Jarvis Listening (Zero-Beep VAD)...');
+      FF.Native.callNative?.('listenOfflineSpeech', { maxWaitMs: 6500 }).then((res) => {
         isListening = false;
-        setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
-      };
-      recognition.onend = () => {
-        isListening = false;
-        if (!isSpeaking) {
-          setVoiceVisualState('idle', jarvisActive ? 'J.A.R.V.I.S. Online' : 'J.A.R.V.I.S. Off');
+        if (!jarvisActive && !studyCompanionActive) return;
+        if (res?.permissionMissing) {
+          setVoiceVisualState('idle', 'Mic permission needed');
+          FF.Utils?.showToast?.('Grant Microphone permission for Jarvis VAD');
+          onUnavailable?.();
+          return;
         }
-      };
-      recognition.start();
+        const txt = String(res?.text || '').trim();
+        if (res?.error && !txt) {
+          setVoiceVisualState('idle', res.error);
+          FF.Utils?.showToast?.(res.error);
+          return;
+        }
+        if (txt) {
+          onResult?.(txt);
+        } else if (jarvisActive && handsFree) {
+          setVoiceVisualState('idle', 'Jarvis Standing By');
+          setTimeout(() => {
+            if (jarvisActive && !isSpeaking && !isListening) startListening({ onResult, onUnavailable });
+          }, 350);
+        } else {
+          setVoiceVisualState('idle', 'Jarvis Standing By');
+        }
+      }).catch((err) => {
+        isListening = false;
+        setVoiceVisualState('idle', `Mic Error: ${err?.message || 'Failed'}`);
+      });
       return true;
     } catch (_) {
       isListening = false;
-      setVoiceVisualState('idle', 'J.A.R.V.I.S. Standing By');
+      setVoiceVisualState('idle', 'Jarvis Standing By');
       onUnavailable?.();
       return false;
     }
@@ -715,12 +736,11 @@
     isListening = false;
     isSpeaking = false;
     pendingConfirmAction = null;
-    if (recognition) { try { recognition.abort(); } catch (_) {} }
-    try { window.speechSynthesis?.cancel?.(); } catch (_) {}
+    if (FF.Native?.isNativeAndroid?.()) FF.Native.callNative?.('stopTts');
     stopMicAnalyser();
     FF.Native?.abortMacro?.();
-    setVoiceVisualState('idle', 'J.A.R.V.I.S. Stopped');
-    FF.Utils?.showToast?.('J.A.R.V.I.S. stopped');
+    setVoiceVisualState('idle', 'Jarvis Stopped');
+    FF.Utils?.showToast?.('Jarvis stopped');
   }
 
   function toggleOrb() {
@@ -859,17 +879,17 @@
   function checkInStudyStart() {
     if (!isEnabled() || !studyCompanionActive) return;
     const st = FF.Storage?.getState?.();
-    const uName = (st?.profile?.name || 'Sir').split(' ')[0];
-    const msg = `Systems online, ${uName}. J.A.R.V.I.S. standing by for your focus block.`;
-    FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 3500 });
+    const uName = (st?.profile?.name || 'Buddy').split(' ')[0];
+    const msg = `Alright ${uName}, phone side mein rakh aur shuru kar. Main yahin dekh raha hoon.`;
+    FF.Utils?.showToast?.(`Jarvis: ${msg}`, { duration: 3500 });
     speak(msg, 'focused');
   }
 
   function checkInBreak() {
     if (!isEnabled() || !studyCompanionActive) return;
-    const msg = 'Solid block complete. Take a 10-minute stretch and hydrate.';
-    FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 4000 });
-    speak(msg, 'tired');
+    const msg = 'Badhiya block tha. Chal 10 minute paani pee aur stretch kar le.';
+    FF.Utils?.showToast?.(`Jarvis: ${msg}`, { duration: 4000 });
+    speak(msg, 'caring');
   }
 
   function warnDistraction(reason = '') {
@@ -877,21 +897,17 @@
     edgeMood = 'coral';
     syncEdgeGlowOverlay();
     const msg = reason
-      ? `Attention drift detected (${reason}). Let's lock back into the objective.`
-      : 'Attention drift detected. Realign with the objective.';
-    FF.Utils?.showToast?.(`J.A.R.V.I.S.: ${msg}`, { duration: 4000 });
-    speak(msg, 'distracted');
+      ? `Oye, dhyaan kidhar hai (${reason})? Focus wapas laa, phir break milega.`
+      : 'Oye, focus bhatak raha hai. Wapas aao objective pe.';
+    FF.Utils?.showToast?.(`Jarvis: ${msg}`, { duration: 4000 });
+    speak(msg, 'sarcastic');
   }
 
   function checkOfflineVoicePacks() {
     if (FF.Native?.isNativeAndroid?.()) {
       return FF.Native.callNative?.('checkOfflineTtsPacks', { langs: ['en-IN', 'hi-IN', 'mr-IN'] });
     }
-    const voices = window.speechSynthesis?.getVoices?.() || [];
-    const hasEn = voices.some((v) => /en[-_]in/i.test(v.lang));
-    const hasHi = voices.some((v) => /hi[-_]in/i.test(v.lang));
-    const hasMr = voices.some((v) => /mr[-_]in/i.test(v.lang));
-    return Promise.resolve({ enIN: hasEn, hiIN: hasHi, mrIN: hasMr });
+    return Promise.resolve({ enIN: false, hiIN: false, mrIN: false, error: 'Sherpa-ONNX runs in Android APK' });
   }
 
   function installOfflineVoicePacks() {
@@ -922,6 +938,17 @@
     startMemoryBatcher();
     syncVisibility();
   }
+
+  window.addEventListener('nx-eye-telemetry', (ev) => {
+    const em = ev?.detail?.emotion;
+    if (!em) return;
+    currentUserEmotion = em;
+    if (em === 'distracted') { edgeMood = 'coral'; currentJarvisMood = 'strict_coach'; }
+    else if (em === 'tired' || em === 'stressed') { edgeMood = 'violet'; currentJarvisMood = 'empathetic_warm'; }
+    else if (em === 'hyped') { edgeMood = 'amber'; currentJarvisMood = 'hyped_proud'; }
+    else { edgeMood = 'teal'; currentJarvisMood = 'calm_tactical'; }
+    syncEdgeGlowOverlay();
+  });
 
   FF.VoiceAssistant = {
     init,

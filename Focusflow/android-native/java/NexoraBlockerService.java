@@ -107,7 +107,7 @@ public class NexoraBlockerService extends Service {
         if (usm == null) return;
 
         long now = System.currentTimeMillis();
-        UsageEvents events = usm.queryEvents(now - 6000, now);
+        UsageEvents events = usm.queryEvents(now - 30000, now);
         String topPkg = null;
         UsageEvents.Event ev = new UsageEvents.Event();
         while (events.hasNextEvent()) {
@@ -135,16 +135,14 @@ public class NexoraBlockerService extends Service {
     }
 
     private void triggerShield(String pkgName) {
-        Intent homeIntent = new Intent(Intent.ACTION_MAIN);
-        homeIntent.addCategory(Intent.CATEGORY_HOME);
-        homeIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try { startActivity(homeIntent); } catch (Exception ignored) {}
-
         Intent launch = new Intent(this, MainActivity.class);
+        launch.putExtra("nxAction", "go_study");
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        try { startActivity(launch); } catch (Exception ignored) {}
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            try { startActivity(launch); } catch (Exception ignored) {}
+            return;
+        }
         if (overlayView != null) return;
 
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);

@@ -95,7 +95,7 @@ public class NexoraAccessibilityService extends AccessibilityService {
         if (appBlock && blockedPkgs != null && !blockedPkgs.isEmpty()) {
             for (String term : blockedPkgs) {
                 String t = term.trim().toLowerCase(Locale.ROOT);
-                if (!t.isEmpty() && (pkg.equalsIgnoreCase(t) || appLabel.trim().equalsIgnoreCase(t))) {
+                if (!t.isEmpty() && (pkg.equalsIgnoreCase(t) || lowPkg.contains(t) || appLabel.trim().equalsIgnoreCase(t))) {
                     triggerBlock(appLabel, warning, sp);
                     return;
                 }
@@ -249,6 +249,7 @@ public class NexoraAccessibilityService extends AccessibilityService {
         backBtn.setGravity(Gravity.CENTER);
         backBtn.setPadding(dp(20), dp(15), dp(20), dp(15));
 
+        int sec = isDark ? Color.parseColor("#4D9E81") : Color.parseColor("#0EA5E9");
         GradientDrawable primaryBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{ accent, sec });
         primaryBg.setCornerRadius(dp(99));
         backBtn.setBackground(primaryBg);
@@ -296,6 +297,7 @@ public class NexoraAccessibilityService extends AccessibilityService {
         backdrop.addView(card, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         overlayView = backdrop;
         try { wm.addView(overlayView, params); } catch (Exception ignored) { overlayView = null; }
+        NexoraEdgeTts.speak(this, "Oye, focus timer chal raha hai. " + blockedAppName + " baad mein kholna.", "sarcastic", used -> {});
     }
 
     private void removeOverlay() {
