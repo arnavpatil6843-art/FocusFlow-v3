@@ -38,12 +38,28 @@
 
   async function getPermissionStatuses() {
     if (!isNativeAndroid()) {
+      let mic = false;
+      let camera = false;
+      try {
+        if (navigator.permissions?.query) {
+          const [m, c] = await Promise.all([
+            navigator.permissions.query({ name: 'microphone' }).catch(() => null),
+            navigator.permissions.query({ name: 'camera' }).catch(() => null)
+          ]);
+          mic = m?.state === 'granted';
+          camera = c?.state === 'granted';
+        }
+      } catch (_) {}
       return {
         native: false,
         usageStats: false,
         overlay: false,
         accessibility: false,
-        notifications: false
+        notifications: ('Notification' in window) ? Notification.permission === 'granted' : false,
+        steps: false,
+        mic,
+        camera,
+        battery: false
       };
     }
     const res = await callNative('checkPermissions');
@@ -52,7 +68,11 @@
       usageStats: Boolean(res?.usage),
       overlay: Boolean(res?.overlay),
       accessibility: Boolean(res?.accessibility),
-      notifications: Boolean(res?.notifications)
+      notifications: Boolean(res?.notifications),
+      steps: Boolean(res?.steps),
+      mic: Boolean(res?.mic),
+      camera: Boolean(res?.camera),
+      battery: Boolean(res?.battery)
     };
   }
 
@@ -61,6 +81,8 @@
   const openAccessibilitySettings = () => callNative('openAccessibilitySettings');
   const requestNotificationPermission = () => callNative('requestNotificationPermission');
   const requestStepPermission = () => callNative('requestStepPermission');
+  const requestMicPermission = () => callNative('requestMicPermission');
+  const requestCameraPermission = () => callNative('requestCameraPermission');
   const getInstalledApps = () => callNative('getInstalledApps');
   const getAppUsageToday = () => callNative('getAppUsageToday');
   const getDailySteps = () => callNative('getDailySteps');
@@ -138,39 +160,25 @@
   });
 
   async function openPermissionsOnboarding() {
-    const statuses = await getPermissionStatuses();
-    const browserNotif = ('Notification' in window) ? Notification.permission === 'granted' : false;
-    let micGranted = false;
-    let camGranted = false;
-    try {
-      if (navigator.permissions?.query) {
-        const [m, c] = await Promise.all([
-          navigator.permissions.query({ name: 'microphone' }).catch(() => null),
-          navigator.permissions.query({ name: 'camera' }).catch(() => null)
-        ]);
-        micGranted = m?.state === 'granted';
-        camGranted = c?.state === 'granted';
-      }
-    } catch (_) {}
+    const buildRows = async () => {
+      const s = await getPermissionStatuses();
+      return [
+        { id: 'notif', title: 'Notifications & Study Alerts', sub: 'Timetable reminders, break alerts & live timer status', granted: s.notifications, kind: 'notif' },
+        { id: 'mic', title: 'Microphone (J.A.R.V.I.S. Voice)', sub: 'Talk hands-free with J.A.R.V.I.S. & Personal Teacher', granted: s.mic, kind: 'mic' },
+        { id: 'cam', title: 'Camera (Burst Eye-Tracker)', sub: 'Battery-safe 1.5s burst distraction detection in Zen Mode', granted: s.camera, kind: 'cam' },
+        { id: 'steps', title: 'Physical Activity / Steps', sub: 'Galaxy F23 hardware step counter for Readiness Score', granted: s.steps, kind: 'steps' },
+        { id: 'overlay', title: 'Display Over Other Apps', sub: 'Edge-Glow Aura & Focus Shield overlay across all apps', granted: s.overlay, kind: 'overlay' },
+        { id: 'usage', title: 'Usage Access', sub: 'Screen-time telemetry & app-blocker detection', granted: s.usageStats, kind: 'usage' },
+        { id: 'acc', title: 'Accessibility Service', sub: 'Whole-Phone Control & strict Focus Shield', granted: s.accessibility, kind: 'acc' },
+        { id: 'battery', title: 'Unrestricted Battery (One UI)', sub: 'Keeps J.A.R.V.I.S. Study Service alive during long blocks', granted: s.battery, kind: 'battery' }
+      ];
+    };
 
-    const batRes = await callNative('checkBatteryOptimization');
-    const batIgnored = Boolean(batRes?.ignoring);
-
-    const rows = [
-      { id: 'notif', title: 'Notifications & Study Alerts', sub: 'Timetable reminders, break alerts & live timer status', granted: statuses.notifications || browserNotif, kind: 'notif' },
-      { id: 'mic', title: 'Microphone (J.A.R.V.I.S. Voice)', sub: 'Talk hands-free with J.A.R.V.I.S. & Personal Teacher', granted: micGranted, kind: 'mic' },
-      { id: 'cam', title: 'Camera (Burst Eye-Tracker)', sub: 'Battery-safe 1.5s burst distraction detection in Zen Mode', granted: camGranted, kind: 'cam' },
-      { id: 'steps', title: 'Physical Activity / Steps', sub: 'Galaxy F23 hardware step counter for Readiness Score', granted: false, kind: 'steps' },
-      { id: 'overlay', title: 'Display Over Other Apps', sub: 'Edge-Glow Aura & Focus Shield overlay across all apps', granted: statuses.overlay, kind: 'overlay' },
-      { id: 'usage', title: 'Usage Access', sub: 'Screen-time telemetry & app-blocker detection', granted: statuses.usageStats, kind: 'usage' },
-      { id: 'acc', title: 'Accessibility Service', sub: 'Whole-Phone Control & strict Focus Shield', granted: statuses.accessibility, kind: 'acc' },
-      { id: 'battery', title: 'Unrestricted Battery (One UI)', sub: 'Keeps J.A.R.V.I.S. Study Service alive during long blocks', granted: batIgnored, kind: 'battery' }
-    ];
-
+    const rows = await buildRows();
     const bodyHtml = `
       <div class="stack-md" style="padding:0.25rem 0;">
-        <p class="muted-text" style="margin:0;">Allow essential permissions so your Voice Companion, Focus Shield, and Reminders work seamlessly.</p>
-        <button type="button" id="nx-perm-all-btn" class="btn btn-primary btn-block">Allow Notifications, Mic & Camera</button>
+        <p class="muted-text" style="margin:0;">Allow essential permissions so J.A.R.V.I.S., Focus Shield, and Reminders work seamlessly.</p>
+        <button type="button" id="nx-perm-all-btn" class="btn btn-primary btn-block">Allow Notifications, Mic, Camera &amp; Steps</button>
         <div class="stack-sm" style="gap:0.65rem;">
           ${rows.map((r) => `
             <div class="glass-subcard flex-between" style="padding:0.78rem 0.9rem;gap:0.75rem;">
@@ -185,34 +193,49 @@
         <button type="button" id="nx-perm-done-btn" class="btn btn-primary btn-block" style="margin-top:0.35rem;">Continue to Nexora</button>
       </div>`;
 
+    let capListener = null;
+    let focusHandler = null;
+    let visHandler = null;
+
     FF.Utils?.openModal?.({
       title: 'Essential App Permissions',
       bodyHtml,
       onOpen: (body) => {
-        const markGranted = (kind) => {
-          const b = body.querySelector(`[data-perm-req="${kind}"]`);
-          if (b) { b.textContent = 'Granted'; b.classList.remove('btn-ghost'); b.classList.add('btn-sage'); }
+        const refreshBadges = async () => {
+          const latest = await buildRows();
+          latest.forEach((r) => {
+            const b = body.querySelector(`[data-perm-req="${r.kind}"]`);
+            if (!b) return;
+            b.textContent = r.granted ? 'Granted' : 'Allow';
+            b.classList.toggle('btn-sage', r.granted);
+            b.classList.toggle('btn-ghost', !r.granted);
+          });
         };
 
         const reqOne = async (kind) => {
           if (kind === 'notif') {
             await requestNotificationPermission();
-            if ('Notification' in window) { try { const p = await Notification.requestPermission(); if (p === 'granted') markGranted('notif'); } catch (_) {} }
+            if ('Notification' in window) { try { await Notification.requestPermission(); } catch (_) {} }
           } else if (kind === 'mic') {
-            try {
-              const s = await navigator.mediaDevices?.getUserMedia?.({ audio: true });
-              s?.getTracks?.().forEach((t) => t.stop());
-              markGranted('mic');
-            } catch (_) { FF.Utils?.showToast?.('Allow Microphone in Android App Settings if prompted'); }
+            if (isNativeAndroid()) {
+              await requestMicPermission();
+            } else {
+              try {
+                const s = await navigator.mediaDevices?.getUserMedia?.({ audio: true });
+                s?.getTracks?.().forEach((t) => t.stop());
+              } catch (_) { FF.Utils?.showToast?.('Allow Microphone in Browser/App Settings'); }
+            }
           } else if (kind === 'cam') {
-            try {
-              const s = await navigator.mediaDevices?.getUserMedia?.({ video: true });
-              s?.getTracks?.().forEach((t) => t.stop());
-              markGranted('cam');
-            } catch (_) { FF.Utils?.showToast?.('Allow Camera in Android App Settings if prompted'); }
+            if (isNativeAndroid()) {
+              await requestCameraPermission();
+            } else {
+              try {
+                const s = await navigator.mediaDevices?.getUserMedia?.({ video: true });
+                s?.getTracks?.().forEach((t) => t.stop());
+              } catch (_) { FF.Utils?.showToast?.('Allow Camera in Browser/App Settings'); }
+            }
           } else if (kind === 'steps') {
             await requestStepPermission();
-            markGranted('steps');
           } else if (kind === 'overlay') {
             await openOverlaySettings();
           } else if (kind === 'usage') {
@@ -222,6 +245,7 @@
           } else if (kind === 'battery') {
             await callNative('requestIgnoreBatteryOptimizations');
           }
+          await refreshBadges();
         };
 
         body.querySelectorAll('[data-perm-req]').forEach((btn) => {
@@ -232,12 +256,31 @@
           await reqOne('mic');
           await reqOne('cam');
           await reqOne('steps');
+          await refreshBadges();
           FF.Utils?.showToast?.('Core permissions requested');
         });
         body.querySelector('#nx-perm-done-btn')?.addEventListener('click', () => {
           FF.Utils?.closeModal?.();
           FF.Utils?.showToast?.('Nexora Armed & Ready');
         });
+
+        focusHandler = () => refreshBadges();
+        visHandler = () => { if (!document.hidden) refreshBadges(); };
+        window.addEventListener('focus', focusHandler);
+        document.addEventListener('visibilitychange', visHandler);
+        try {
+          const appPlugin = window.Capacitor?.Plugins?.App;
+          if (appPlugin?.addListener) {
+            capListener = appPlugin.addListener('appStateChange', (st) => {
+              if (st?.isActive) refreshBadges();
+            });
+          }
+        } catch (_) {}
+      },
+      onClose: () => {
+        if (focusHandler) window.removeEventListener('focus', focusHandler);
+        if (visHandler) document.removeEventListener('visibilitychange', visHandler);
+        try { capListener?.remove?.(); } catch (_) {}
       }
     });
   }
@@ -257,6 +300,8 @@
     openAccessibilitySettings,
     requestNotificationPermission,
     requestStepPermission,
+    requestMicPermission,
+    requestCameraPermission,
     openPermissionsOnboarding,
     getInstalledApps,
     getAppUsageToday,

@@ -43,7 +43,8 @@ import java.util.Set;
     permissions = {
         @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "notifications"),
         @Permission(strings = { Manifest.permission.ACTIVITY_RECOGNITION }, alias = "steps"),
-        @Permission(strings = { Manifest.permission.CAMERA }, alias = "camera")
+        @Permission(strings = { Manifest.permission.CAMERA }, alias = "camera"),
+        @Permission(strings = { Manifest.permission.RECORD_AUDIO }, alias = "microphone")
     }
 )
 public class NexoraNativePlugin extends Plugin {
@@ -308,19 +309,59 @@ public class NexoraNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void requestMicPermission(PluginCall call) {
+        if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            call.resolve(new JSObject().put("granted", true));
+            return;
+        }
+        requestPermissionForAlias("microphone", call, "micPermCallback");
+    }
+
+    @PermissionCallback
+    private void micPermCallback(PluginCall call) {
+        boolean ok = ContextCompat.checkSelfPermission(getContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        call.resolve(new JSObject().put("granted", ok));
+    }
+
+    @PluginMethod
+    public void requestCameraPermission(PluginCall call) {
+        if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            call.resolve(new JSObject().put("granted", true));
+            return;
+        }
+        requestPermissionForAlias("camera", call, "camPermCallback");
+    }
+
+    @PermissionCallback
+    private void camPermCallback(PluginCall call) {
+        boolean ok = ContextCompat.checkSelfPermission(getContext(), Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        call.resolve(new JSObject().put("granted", ok));
+    }
+
+    @PluginMethod
     public void checkPermissions(PluginCall call) {
         Context ctx = getContext();
         boolean overlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(ctx);
         boolean usage = isUsageAccessGranted(ctx);
         boolean accessibility = isAccessibilityServiceEnabled(ctx, NexoraAccessibilityService.class);
-        boolean notifications = Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED;
-        boolean steps = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || getPermissionState("steps") == PermissionState.GRANTED;
+        boolean notifications = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        boolean steps = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED;
+        boolean mic = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        boolean camera = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        boolean battery = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            android.os.PowerManager pm = (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            battery = pm != null && pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+        }
         call.resolve(new JSObject()
             .put("overlay", overlay)
             .put("usage", usage)
             .put("accessibility", accessibility)
             .put("notifications", notifications)
-            .put("steps", steps));
+            .put("steps", steps)
+            .put("mic", mic)
+            .put("camera", camera)
+            .put("battery", battery));
     }
 
     private boolean isUsageAccessGranted(Context ctx) {
