@@ -439,4 +439,172 @@ public class NexoraNativePlugin extends Plugin {
             call.reject("Could not stop shield: " + e.getMessage());
         }
     }
+
+    @PluginMethod
+    public void setEdgeGlowState(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            Intent it = new Intent(ctx, NexoraJarvisService.class);
+            it.setAction(NexoraJarvisService.ACTION_EDGE_UPDATE);
+            it.putExtra("active", Boolean.TRUE.equals(call.getBoolean("active", false)));
+            it.putExtra("mood", call.getString("mood", "teal"));
+            it.putExtra("speaking", Boolean.TRUE.equals(call.getBoolean("speaking", false)));
+            it.putExtra("listening", Boolean.TRUE.equals(call.getBoolean("listening", false)));
+            ContextCompat.startForegroundService(ctx, it);
+            call.resolve(new JSObject().put("ok", true));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("ok", false));
+        }
+    }
+
+    @PluginMethod
+    public void startStudyForegroundService(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            Intent it = new Intent(ctx, NexoraJarvisService.class);
+            it.putExtra("title", call.getString("title", "J.A.R.V.I.S. Study Companion"));
+            it.putExtra("body", call.getString("body", "Focus session locked in"));
+            ContextCompat.startForegroundService(ctx, it);
+            call.resolve(new JSObject().put("started", true));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("started", false));
+        }
+    }
+
+    @PluginMethod
+    public void stopStudyForegroundService(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            ctx.stopService(new Intent(ctx, NexoraJarvisService.class));
+            call.resolve(new JSObject().put("stopped", true));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("stopped", false));
+        }
+    }
+
+    @PluginMethod
+    public void installTtsData(PluginCall call) {
+        try {
+            Intent it = new Intent("android.speech.tts.engine.INSTALL_TTS_DATA");
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(it);
+            call.resolve(new JSObject().put("opened", true));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("opened", false));
+        }
+    }
+
+    @PluginMethod
+    public void checkBatteryOptimization(PluginCall call) {
+        try {
+            boolean ignoring = true;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                android.os.PowerManager pm = (android.os.PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+                ignoring = pm != null && pm.isIgnoringBatteryOptimizations(getContext().getPackageName());
+            }
+            call.resolve(new JSObject().put("ignoring", ignoring));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("ignoring", false));
+        }
+    }
+
+    @PluginMethod
+    public void requestIgnoreBatteryOptimizations(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Intent it = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                it.setData(Uri.parse("package:" + getContext().getPackageName()));
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(it);
+            }
+            call.resolve(new JSObject().put("opened", true));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("opened", false));
+        }
+    }
+
+    @PluginMethod
+    public void readScreenText(PluginCall call) {
+        NexoraAccessibilityService acc = NexoraAccessibilityService.getInstance();
+        if (acc == null) {
+            call.resolve(new JSObject().put("text", "").put("connected", false));
+            return;
+        }
+        call.resolve(new JSObject().put("text", acc.readActiveScreenText()).put("connected", true));
+    }
+
+    @PluginMethod
+    public void abortMacro(PluginCall call) {
+        NexoraAccessibilityService.abortActiveMacro();
+        call.resolve(new JSObject().put("aborted", true));
+    }
+
+    @PluginMethod
+    public void executePhoneAction(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            String type = call.getString("type", "");
+            if ("web_search".equals(type)) {
+                Intent it = new Intent(Intent.ACTION_WEB_SEARCH);
+                it.putExtra("query", call.getString("query", ""));
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(it);
+                call.resolve(new JSObject().put("ok", true));
+                return;
+            }
+            if ("set_alarm".equals(type)) {
+                Intent it = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM);
+                it.putExtra(android.provider.AlarmClock.EXTRA_HOUR, call.getInt("hour", 7));
+                it.putExtra(android.provider.AlarmClock.EXTRA_MINUTES, call.getInt("minute", 0));
+                it.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, call.getString("label", "Nexora J.A.R.V.I.S."));
+                it.putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true);
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(it);
+                call.resolve(new JSObject().put("ok", true));
+                return;
+            }
+            if ("whatsapp_send".equals(type)) {
+                String msg = call.getString("text", "");
+                Intent it = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/?text=" + Uri.encode(msg)));
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(it);
+                call.resolve(new JSObject().put("ok", true));
+                return;
+            }
+            if ("open_app".equals(type)) {
+                String target = call.getString("target", "").toLowerCase(Locale.ROOT);
+                String pkg = null;
+                if (target.contains("whatsapp")) pkg = "com.whatsapp";
+                else if (target.contains("youtube")) pkg = "com.google.android.youtube";
+                else if (target.contains("chrome")) pkg = "com.android.chrome";
+                else if (target.contains("spotify")) pkg = "com.spotify.music";
+                else if (target.contains("settings")) {
+                    Intent sIt = new Intent(Settings.ACTION_SETTINGS);
+                    sIt.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    ctx.startActivity(sIt);
+                    call.resolve(new JSObject().put("ok", true));
+                    return;
+                }
+                if (pkg != null) {
+                    Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(pkg);
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        ctx.startActivity(launch);
+                        call.resolve(new JSObject().put("ok", true));
+                        return;
+                    }
+                }
+            }
+            if ("set_dnd".equals(type)) {
+                Intent dnd = new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+                dnd.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(dnd);
+                call.resolve(new JSObject().put("ok", true));
+                return;
+            }
+            call.resolve(new JSObject().put("ok", false));
+        } catch (Throwable e) {
+            call.resolve(new JSObject().put("ok", false).put("error", e.getMessage()));
+        }
+    }
 }

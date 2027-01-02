@@ -28,10 +28,28 @@ import java.util.Locale;
 import java.util.Set;
 
 public class NexoraAccessibilityService extends AccessibilityService {
+    private static volatile NexoraAccessibilityService instance;
+    private static volatile boolean macroAborted = false;
+    private static volatile long lastWindowStateChangeMs = 0;
+
     private long lastTriggerMs = 0;
     private WindowManager wm;
     private View overlayView;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    @Override
+    protected void onServiceConnected() {
+        super.onServiceConnected();
+        instance = this;
+    }
+
+    public static NexoraAccessibilityService getInstance() {
+        return instance;
+    }
+
+    public static void abortActiveMacro() {
+        macroAborted = true;
+    }
 
     private int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
@@ -40,6 +58,9 @@ public class NexoraAccessibilityService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null || event.getPackageName() == null) return;
+        if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            lastWindowStateChangeMs = System.currentTimeMillis();
+        }
         String pkg = event.getPackageName().toString();
 
         if (pkg.equals(getPackageName())) { removeOverlay(); return; }
@@ -270,8 +291,66 @@ public class NexoraAccessibilityService extends AccessibilityService {
         }
     }
 
+    public String readActiveScreenText() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "";
+        StringBuilder sb = new StringBuilder();
+        collectPrunedText(root, sb, 0);
+        return sb.toString().trim();
+    }
+
+    private void collectPrunedText(AccessibilityNodeInfo node, StringBuilder sb, int depth) {
+        if (node == null || depth > 14 || sb.length() > 1600) return;
+        if (node.isVisibleToUser()) {
+            CharSequence txt = node.getText();
+            CharSequence desc = node.getContentDescription();
+            if (txt != null && txt.length() > 0) sb.append(txt).append(" ");
+            else if (desc != null && desc.length() > 0) sb.append(desc).append(" ");
+        }
+        int count = node.getChildCount();
+        for (int i = 0; i < count; i++) {
+            AccessibilityNodeInfo ch = node.getChild(i);
+            if (ch != null) {
+                collectPrunedText(ch, sb, depth + 1);
+                ch.recycle();
+            }
+        }
+    }
+
+    public void tapByTextWithRetry(String targetText) {
+        if (targetText == null || targetText.trim().isEmpty()) return;
+        macroAborted = false;
+        attemptTap(targetText.trim(), 0);
+    }
+
+    private void attemptTap(String targetText, int attempt) {
+        if (macroAborted || attempt >= 5) return;
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root != null) {
+            List<AccessibilityNodeInfo> found = root.findAccessibilityNodeInfosByText(targetText);
+            if (found != null) {
+                for (AccessibilityNodeInfo n : found) {
+                    if (n != null && n.isVisibleToUser() && (n.isClickable() || n.getParent() != null)) {
+                        AccessibilityNodeInfo clickTarget = n.isClickable() ? n : n.getParent();
+                        if (clickTarget != null && clickTarget.isClickable()) {
+                            clickTarget.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+        mainHandler.postDelayed(() -> attemptTap(targetText, attempt + 1), 250);
+    }
+
     @Override
     public void onInterrupt() {
         removeOverlay();
+    }
+
+    @Override
+    public void onDestroy() {
+        if (instance == this) instance = null;
+        super.onDestroy();
     }
 }
