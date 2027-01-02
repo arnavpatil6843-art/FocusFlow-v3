@@ -20,10 +20,10 @@
 
   const PIN_LEN = 6;
   const WIDGET_SIZES = [
-    { key: '2x1', label: '2×1', colSpan: 6, isFull: false },
-    { key: '2x2', label: '2×2', colSpan: 6, isFull: false },
-    { key: '4x1', label: '4×1', colSpan: 12, isFull: true },
-    { key: '4x2', label: '4×2', colSpan: 12, isFull: true }
+    { key: '2x1', label: '2×1', cls: 'bento-2x1', isFull: false, compact: true },
+    { key: '2x2', label: '2×2', cls: 'bento-2x2', isFull: false, compact: true },
+    { key: '4x1', label: '4×1', cls: 'bento-4x1', isFull: true, compact: false },
+    { key: '4x2', label: '4×2', cls: 'bento-4x2', isFull: true, compact: false }
   ];
 
   const SVG_X = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
@@ -433,20 +433,29 @@
     return WIDGET_SIZES.find((x) => x.key === key) || WIDGET_SIZES[0];
   }
 
-  function cycleWidgetSize(widgetId) {
+  function setWidgetSize(widgetId, sizeKey) {
+    const next = WIDGET_SIZES.find((x) => x.key === sizeKey);
+    if (!next) return;
     FF.Motion?.captureHomeFlip?.();
     S().updateState((s) => {
       const h = s.homeLayout.widgets.find((x) => x.id === widgetId);
       if (!h) return;
-      const cur = getWidgetSizeSpec(h);
-      const idx = WIDGET_SIZES.findIndex((x) => x.key === cur.key);
-      const next = WIDGET_SIZES[(idx + 1) % WIDGET_SIZES.length];
       h.sizeKey = next.key;
       h.size = next.isFull ? 'full' : 'small';
     });
     U().haptic?.(8);
     renderHome();
     FF.Motion?.playHomeFlip?.();
+  }
+
+  function cycleWidgetSize(widgetId) {
+    const st = S().getState();
+    const h = st.homeLayout.widgets.find((x) => x.id === widgetId);
+    if (!h) return;
+    const cur = getWidgetSizeSpec(h);
+    const idx = WIDGET_SIZES.findIndex((x) => x.key === cur.key);
+    const next = WIDGET_SIZES[(idx + 1) % WIDGET_SIZES.length];
+    setWidgetSize(widgetId, next.key);
   }
 
   function nudgeWidgetOrder(widgetId, delta) {
@@ -492,19 +501,18 @@
   function renderWidgetHtml(w, ctx) {
     const { st, today, score, meta, theme, ready, boss, steps, rank } = ctx;
     const spec = getWidgetSizeSpec(w);
-    const spanCls = spec.isFull ? 'bento-full' : 'bento-small';
-    const minH = spec.key.endsWith('x2') ? 'min-height:210px;' : '';
+    const spanCls = `${spec.cls} ${spec.compact ? 'widget-compact bento-small' : 'widget-wide bento-full'}`;
     const props = T()?.renderCardProps?.(undefined, w.id) || '';
     const bp = w.type === 'daily_score' ? (T()?.renderBlueprint?.() || '') : '';
     const editControls = editHomeMode
       ? `<div class="nx-edit-bar">
            <div class="nx-edit-left">
-             <span class="nx-drag-handle" data-w-drag="${esc(w.id)}" title="Drag anywhere">${SVG_GRIP}</span>
-             <button type="button" class="nx-size-chip" data-w-resize="${esc(w.id)}" aria-label="Resize widget">${spec.label} ⤢</button>
+             <span class="nx-drag-handle" data-w-drag="${esc(w.id)}" title="Drag">${SVG_GRIP}</span>
+             <div class="nx-size-seg" role="group" aria-label="Widget size">
+               ${WIDGET_SIZES.map((sz) => `<button type="button" class="nx-size-pill ${spec.key === sz.key ? 'active' : ''}" data-w-id-sz="${esc(w.id)}" data-w-size="${sz.key}">${sz.label}</button>`).join('')}
+             </div>
            </div>
            <div class="nx-edit-right">
-             <button type="button" class="nx-nudge-btn" data-w-move="${esc(w.id)}" data-w-dir="-1" aria-label="Move back">${SVG_PREV}</button>
-             <button type="button" class="nx-nudge-btn" data-w-move="${esc(w.id)}" data-w-dir="1" aria-label="Move forward">${SVG_NEXT}</button>
              <button type="button" class="nx-widget-remove-btn" data-w-hide="${esc(w.id)}" aria-label="Remove widget">${SVG_X}</button>
            </div>
          </div>`
@@ -515,37 +523,39 @@
       const briefBg = theme.briefing ? `<div class="home-briefing-bg" style="background-image:url('${theme.briefing}');"></div>` : '';
       const texBg = theme.texture ? `<div class="home-briefing-tex" style="background-image:url('${theme.texture}');"></div>` : '';
       const running = st.study?.timer?.status === 'running';
-      inner = `${briefBg}${texBg}<div class="stack-sm"><div class="flex-between"><span class="badge-pill">${esc(meta.toast)}</span><span class="tiny-note tabular-nums">LVL ${rank.level} • ${esc(rank.title)}</span></div><h2 style="margin:0;font-family:var(--font-display);font-size:1.68rem;line-height:1.1;">${running ? esc(meta.focus) : esc(meta.sub)}</h2><p class="muted-text" style="max-width:74%;">${score.tasksTotal - score.tasksDone > 0 ? `${score.tasksTotal - score.tasksDone} left • ${(score.studyMins / 60).toFixed(1)}h focused.` : `${esc(meta.emptyTitle)} ${(score.studyMins / 60).toFixed(1)}h today.`}</p><div style="display:flex;gap:0.45rem;flex-wrap:wrap;"><button type="button" class="btn btn-primary" id="home-launch-focus">${running ? 'Zen Focus' : esc(meta.focusBtn)}</button><button type="button" class="btn btn-ghost btn-sm" id="home-quick-task">+ Task</button></div></div>`;
+      inner = `${briefBg}${texBg}<div class="stack-sm"><div class="flex-between"><span class="badge-pill">${esc(meta.toast)}</span><span class="tiny-note tabular-nums">LVL ${rank.level} • ${esc(rank.title)}</span></div><h2 style="margin:0;font-family:var(--font-display);font-size:${spec.compact ? '1.25rem' : '1.62rem'};line-height:1.12;">${running ? esc(meta.focus) : esc(meta.sub)}</h2><p class="muted-text" style="margin:0;${spec.compact ? 'font-size:0.78rem;' : 'max-width:78%;'}">${score.tasksTotal - score.tasksDone > 0 ? `${score.tasksTotal - score.tasksDone} left • ${(score.studyMins / 60).toFixed(1)}h focused.` : `${esc(meta.emptyTitle)} ${(score.studyMins / 60).toFixed(1)}h today.`}</p><div style="display:flex;gap:0.45rem;flex-wrap:wrap;"><button type="button" class="btn btn-primary btn-sm" id="home-launch-focus">${running ? 'Zen Focus' : esc(meta.focusBtn)}</button><button type="button" class="btn btn-ghost btn-sm" id="home-quick-task">+ Task</button></div></div>`;
     } else if (w.type === 'daily_score') {
-      inner = `${bp}<div class="flex-between" style="gap:0.75rem;flex-wrap:wrap;"><div style="flex:1;min-width:155px;" class="stack-sm"><span class="badge-pill">${esc(meta.toast)} • INDEX</span><div style="font-family:var(--font-display);font-size:2rem;font-weight:700;line-height:1;">${score.total} <span style="font-size:0.92rem;color:var(--taupe);">/ 100</span></div>${T()?.renderBar?.(score.total) || ''}<div class="tiny-note tabular-nums">Tasks ${score.tasksDone}/${score.tasksTotal} • Study ${score.studyPct}% • Habits ${score.habitPct}%</div></div><div>${T()?.renderGauge?.(score.total, { size: 106 }) || ''}</div></div>`;
+      inner = spec.compact
+        ? `<div class="stack-sm"><span class="badge-pill">INDEX</span><div class="tabular-nums" style="font-family:var(--font-display);font-size:1.85rem;font-weight:700;line-height:1;">${score.total}<span style="font-size:0.85rem;color:var(--taupe);">/100</span></div>${T()?.renderBar?.(score.total) || ''}<div class="tiny-note tabular-nums">Tasks ${score.tasksDone}/${score.tasksTotal}</div></div>`
+        : `${bp}<div class="flex-between" style="gap:0.75rem;flex-wrap:wrap;"><div style="flex:1;min-width:140px;" class="stack-sm"><span class="badge-pill">${esc(meta.toast)} • INDEX</span><div class="tabular-nums" style="font-family:var(--font-display);font-size:2rem;font-weight:700;line-height:1;">${score.total} <span style="font-size:0.92rem;color:var(--taupe);">/ 100</span></div>${T()?.renderBar?.(score.total) || ''}<div class="tiny-note tabular-nums">Tasks ${score.tasksDone}/${score.tasksTotal} • Study ${score.studyPct}% • Habits ${score.habitPct}%</div></div><div>${T()?.renderGauge?.(score.total, { size: 96 }) || ''}</div></div>`;
     } else if (w.type === 'focus_hub') {
       const pinned = (st.brainDump || []).filter((n) => n.pinned).slice(0, 2);
-      inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">FOCUS HUB</span><button type="button" class="btn btn-ghost btn-sm" id="home-boss-btn">${boss ? 'Boss' : '+ Boss'}</button></div>${boss ? `<div class="glass-subcard stack-sm"><div class="flex-between"><strong>${esc(boss.title)}</strong><span class="badge-pill tabular-nums">${(boss.doneMins / 60).toFixed(1)}h/${(boss.target / 60).toFixed(1)}h</span></div>${T()?.renderBar?.(boss.pct) || ''}</div>` : ''}<div style="display:flex;gap:0.4rem;flex-wrap:wrap;"><button type="button" class="btn btn-sage btn-sm" data-hq-go="study">Study</button><button type="button" class="btn btn-ghost btn-sm" data-hq-go="fitness">Train</button><button type="button" class="btn btn-ghost btn-sm" data-hq-go="habits">Habits</button><button type="button" class="btn btn-ghost btn-sm" data-hq-go="styleStudio">Style</button><button type="button" class="btn btn-ghost btn-sm" id="home-brain-dump-btn">Notes</button></div>${pinned.map((n) => `<div class="glass-subcard" style="font-size:0.78rem;">📌 ${esc(n.text)}</div>`).join('')}</div>`;
+      inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">FOCUS HUB</span><button type="button" class="btn btn-ghost btn-sm" id="home-boss-btn">${boss ? 'Boss' : '+ Boss'}</button></div>${boss ? `<div class="glass-subcard stack-sm"><div class="flex-between"><strong>${esc(boss.title)}</strong><span class="badge-pill tabular-nums">${(boss.doneMins / 60).toFixed(1)}h/${(boss.target / 60).toFixed(1)}h</span></div>${T()?.renderBar?.(boss.pct) || ''}</div>` : ''}<div style="display:flex;gap:0.38rem;flex-wrap:wrap;"><button type="button" class="btn btn-sage btn-sm" data-hq-go="study">Study</button><button type="button" class="btn btn-ghost btn-sm" data-hq-go="fitness">Train</button><button type="button" class="btn btn-ghost btn-sm" data-hq-go="habits">Habits</button><button type="button" class="btn btn-ghost btn-sm" data-hq-go="styleStudio">Style</button><button type="button" class="btn btn-ghost btn-sm" id="home-brain-dump-btn">Notes</button></div>${pinned.map((n) => `<div class="glass-subcard" style="font-size:0.78rem;">📌 ${esc(n.text)}</div>`).join('')}</div>`;
     } else if (w.type === 'sleep') {
-      inner = `<div class="stack-sm" data-home-sleep="1"><span class="badge-pill">${esc(meta.sleepTag)}</span><strong style="font-size:1.08rem;color:${ready.color};">${esc(ready.label)}</strong>${T()?.renderBar?.(ready.pct) || ''}<div class="tiny-note">${esc(ready.note)}</div></div>`;
+      inner = `<div class="stack-sm" data-home-sleep="1"><span class="badge-pill">${esc(meta.sleepTag)}</span><strong style="font-size:1.05rem;color:${ready.color};">${esc(ready.label)}</strong>${T()?.renderBar?.(ready.pct) || ''}<div class="tiny-note">${esc(ready.note)}</div></div>`;
     } else if (w.type === 'exam_goal') {
       const g = st.profile?.examGoal || { name: 'JEE 2028', targetDate: U().addDays(today, 365), totalChapters: 90, completedChapters: 0 };
       const daysLeft = Math.max(0, Math.ceil((new Date(`${g.targetDate}T09:00:00`) - Date.now()) / 86400000));
       const chPct = Math.min(100, Math.round(((g.completedChapters || 0) / Math.max(1, g.totalChapters || 1)) * 100));
-      inner = `<div class="stack-sm" data-home-exam="1"><span class="badge-pill">${esc(g.name)}</span><div style="font-family:var(--font-mono);font-size:1.55rem;font-weight:800;">${daysLeft}d</div>${T()?.renderBar?.(chPct) || ''}<div class="tiny-note tabular-nums">${g.completedChapters || 0}/${g.totalChapters || 90} (${chPct}%)</div></div>`;
+      inner = `<div class="stack-sm" data-home-exam="1"><span class="badge-pill">${esc(g.name)}</span><div class="tabular-nums" style="font-family:var(--font-mono);font-size:1.5rem;font-weight:800;">${daysLeft}d</div>${T()?.renderBar?.(chPct) || ''}<div class="tiny-note tabular-nums">${g.completedChapters || 0}/${g.totalChapters || 90} (${chPct}%)</div></div>`;
     } else if (w.type === 'study') {
       const hrs = (score.studyMins / 60).toFixed(1); const tgt = (score.studyTarget / 60).toFixed(1);
-      inner = `<div class="stack-sm" style="align-items:center;text-align:center;"><span class="badge-pill">STUDY DIAL</span>${T()?.renderGauge?.(score.studyPct, { size: 96, centerText: `${hrs}h`, subText: `/ ${tgt}h` }) || ''}<div class="tiny-note tabular-nums">${score.studyPct}% of goal</div></div>`;
+      inner = `<div class="stack-sm" style="align-items:center;text-align:center;"><span class="badge-pill">STUDY DIAL</span>${T()?.renderGauge?.(score.studyPct, { size: spec.compact ? 84 : 96, centerText: `${hrs}h`, subText: `/ ${tgt}h` }) || ''}<div class="tiny-note tabular-nums">${score.studyPct}% of goal</div></div>`;
     } else if (w.type === 'timetable') {
-      const tasks = (st.timetable?.tasks || []).filter((t) => (t.date || today) === today).slice(0, 4);
-      inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">SCHEDULE</span><button type="button" class="btn btn-ghost btn-sm" data-hq-go="timetable">All</button></div>${tasks.length ? tasks.map((t) => { const done = Boolean(t.completedDates?.[today]); return `<div class="glass-subcard flex-between" style="padding:0.5rem 0.68rem;"><div class="flex-center" style="min-width:0;flex:1;"><button type="button" class="tt-check-circle ${done ? 'checked' : ''}" data-ht-chk="${esc(t.id)}">${done ? FF.Icons.check : ''}</button><div style="min-width:0;"><div style="font-weight:700;font-size:0.84rem;${done ? 'text-decoration:line-through;opacity:0.55;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.title)}</div><div class="tiny-note tabular-nums">${esc(U().formatTime12h(t.startTime))} – ${esc(U().formatTime12h(t.endTime))}</div></div></div></div>`; }).join('') : `<div class="tiny-note">${esc(meta.emptyTitle)}</div>`}</div>`;
+      const tasks = (st.timetable?.tasks || []).filter((t) => (t.date || today) === today).slice(0, spec.key === '2x1' ? 2 : 4);
+      inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">SCHEDULE</span><button type="button" class="btn btn-ghost btn-sm" data-hq-go="timetable">All</button></div>${tasks.length ? tasks.map((t) => { const done = Boolean(t.completedDates?.[today]); return `<div class="glass-subcard flex-between" style="padding:0.44rem 0.6rem;"><div class="flex-center" style="min-width:0;flex:1;"><button type="button" class="tt-check-circle ${done ? 'checked' : ''}" data-ht-chk="${esc(t.id)}">${done ? FF.Icons.check : ''}</button><div style="min-width:0;"><div style="font-weight:700;font-size:0.82rem;${done ? 'text-decoration:line-through;opacity:0.55;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.title)}</div><div class="tiny-note tabular-nums">${esc(U().formatTime12h(t.startTime))}</div></div></div></div>`; }).join('') : `<div class="tiny-note">${esc(meta.emptyTitle)}</div>`}</div>`;
     } else if (w.type === 'fitness') {
       const streak = st.fitness?.streak || 0; const done = Boolean(st.fitness?.logs?.[today]); const goal = st.analytics?.stepGoal || 8000;
-      inner = `<div class="stack-sm"><div class="flex-center"><span class="nx-symbol-chip">${T()?.renderSymbol?.('fitness', undefined, 26) || ''}</span><span class="badge-pill">FITNESS</span></div><strong style="font-size:1.05rem;">${done ? 'Logged' : `${streak}d Streak`}</strong><div class="tiny-note tabular-nums">${steps.toLocaleString()}/${goal.toLocaleString()} steps</div>${T()?.renderBar?.(Math.min(100, Math.round((steps / Math.max(1, goal)) * 100))) || ''}</div>`;
+      inner = `<div class="stack-sm"><div class="flex-center"><span class="nx-symbol-chip">${T()?.renderSymbol?.('fitness', undefined, 24) || ''}</span><span class="badge-pill">FITNESS</span></div><strong style="font-size:1.02rem;">${done ? 'Logged' : `${streak}d Streak`}</strong><div class="tiny-note tabular-nums">${steps.toLocaleString()}/${goal.toLocaleString()} steps</div>${T()?.renderBar?.(Math.min(100, Math.round((steps / Math.max(1, goal)) * 100))) || ''}</div>`;
     } else if (w.type === 'habits') {
-      const habs = (st.habits?.items || []).slice(0, 3);
-      inner = `<div class="stack-sm"><div class="flex-between"><span class="badge-pill">HABITS</span><span class="tiny-note tabular-nums">${score.habDone}/${score.habitsTotal}</span></div>${T()?.renderBar?.(score.habitPct) || ''}${habs.map((h) => { const ok = Boolean(h.completedDates?.[today]); return `<button type="button" class="glass-subcard flex-between" style="padding:0.38rem 0.52rem;cursor:pointer;font-size:0.74rem;text-align:left;" data-hh-chk="${esc(h.id)}"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${ok ? 'text-decoration:line-through;opacity:0.6;' : ''}">${esc(h.name)}</span><span style="color:var(--accent-primary);font-weight:800;">${ok ? '✓' : '○'}</span></button>`; }).join('')}</div>`;
+      const habs = (st.habits?.items || []).slice(0, spec.key === '2x1' ? 2 : 3);
+      inner = `<div class="stack-sm"><div class="flex-between"><span class="badge-pill">HABITS</span><span class="tiny-note tabular-nums">${score.habDone}/${score.habitsTotal}</span></div>${T()?.renderBar?.(score.habitPct) || ''}${habs.map((h) => { const ok = Boolean(h.completedDates?.[today]); return `<button type="button" class="glass-subcard flex-between" style="padding:0.35rem 0.5rem;cursor:pointer;font-size:0.74rem;text-align:left;" data-hh-chk="${esc(h.id)}"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${ok ? 'text-decoration:line-through;opacity:0.6;' : ''}">${esc(h.name)}</span><span style="color:var(--accent-primary);font-weight:800;">${ok ? '✓' : '○'}</span></button>`; }).join('')}</div>`;
     } else if (w.type === 'screentime') {
       const scrMins = Number(st.analytics?.screenTime?.sessionMinutesByDate?.[today] || 0);
       const shieldOn = Boolean(st.study?.distraction?.appBlockingEnabled || st.study?.distraction?.websiteBlockingEnabled);
-      inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">SHIELD</span><span class="badge-pill ${shieldOn ? 'badge-sage' : ''}">${shieldOn ? 'ARMED' : 'STANDBY'}</span></div><div class="flex-between"><strong style="font-family:var(--font-mono);font-size:1.25rem;">${Math.floor(scrMins / 60)}h ${scrMins % 60}m</strong><button type="button" class="btn btn-ghost btn-sm" data-hq-go="study">Rules</button></div>${T()?.renderBar?.(Math.min(100, Math.round((scrMins / 240) * 100))) || ''}</div>`;
+      inner = `<div class="stack-sm"><div class="flex-between"><span class="widget-label-badge">SHIELD</span><span class="badge-pill ${shieldOn ? 'badge-sage' : ''}">${shieldOn ? 'ARMED' : 'STANDBY'}</span></div><div class="flex-between"><strong class="tabular-nums" style="font-family:var(--font-mono);font-size:1.2rem;">${Math.floor(scrMins / 60)}h ${scrMins % 60}m</strong><button type="button" class="btn btn-ghost btn-sm" data-hq-go="study">Rules</button></div>${T()?.renderBar?.(Math.min(100, Math.round((scrMins / 240) * 100))) || ''}</div>`;
     }
-    return `<article class="bento-card card-pad ${w.type === 'focus_hub' && boss ? 'boss-card' : ''} ${spanCls}" data-w-id="${esc(w.id)}" style="${minH}">${props}${editControls}<div class="nx-widget-body">${inner}</div></article>`;
+    return `<article class="bento-card card-pad ${w.type === 'focus_hub' && boss ? 'boss-card' : ''} ${spanCls}" data-w-id="${esc(w.id)}">${props}${editControls}<div class="nx-widget-body">${inner}</div></article>`;
   }
 
   function bindSmoothEditDrag(root) {
@@ -729,6 +739,9 @@
       root.querySelectorAll('[data-w-hide]').forEach((b) => {
         b.onclick = (e) => { e.stopPropagation(); FF.Motion?.captureHomeFlip?.(); S().updateState((s) => { const h = s.homeLayout.widgets.find((x) => x.id === b.dataset.wHide); if (h) h.visible = false; }); U().haptic?.(8); renderHome(); FF.Motion?.playHomeFlip?.(); };
       });
+      root.querySelectorAll('[data-w-size]').forEach((b) => {
+        b.onclick = (e) => { e.stopPropagation(); setWidgetSize(b.dataset.wIdSz, b.dataset.wSize); };
+      });
       root.querySelectorAll('[data-w-resize]').forEach((b) => {
         b.onclick = (e) => { e.stopPropagation(); cycleWidgetSize(b.dataset.wResize); };
       });
@@ -769,7 +782,22 @@
     }
 
     const onStudyTab = FF.Navigation?.getCurrentView?.() === 'study';
+    const wasHidden = pill.classList.contains('hidden');
     pill.classList.toggle('hidden', onStudyTab);
+    if (wasHidden && !onStudyTab && window.gsap) {
+      window.gsap.fromTo(pill, { opacity: 0, y: 12, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: 'back.out(1.4)', clearProps: 'transform,opacity' });
+    }
+
+    const syncRing = (cur) => {
+      const arc = document.getElementById('mini-timer-ring-arc');
+      if (!arc) return;
+      const st = S().getState();
+      const total = Math.max(60, ((cur.phase === 'break' ? st.study.breakDurationMinutes : st.study.studyDurationMinutes) || 25) * 60);
+      const rem = cur.status === 'running' && cur.endTimestamp ? Math.max(0, Math.ceil((cur.endTimestamp - Date.now()) / 1000)) : (cur.remainingSeconds || 0);
+      const pct = Math.max(0, Math.min(1, (total - rem) / total));
+      arc.setAttribute('stroke-dashoffset', (56.55 * (1 - pct)).toFixed(2));
+    };
+    syncRing(t);
 
     document.getElementById('mini-timer-clock').textContent = fmtMMSS(t.remainingSeconds);
     document.getElementById('mini-timer-label').textContent = t.phase === 'study' ? (meta.focus || 'FOCUS') : (meta.rest || 'BREAK');
@@ -788,6 +816,7 @@
         }
         const curOnStudy = FF.Navigation?.getCurrentView?.() === 'study';
         pill.classList.toggle('hidden', curOnStudy);
+        syncRing(cur);
 
         const rem = cur.status === 'running' && cur.endTimestamp ? Math.max(0, Math.ceil((cur.endTimestamp - Date.now()) / 1000)) : cur.remainingSeconds;
         const f = fmtMMSS(rem);

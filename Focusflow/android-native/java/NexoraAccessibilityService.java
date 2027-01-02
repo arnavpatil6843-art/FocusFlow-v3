@@ -67,10 +67,17 @@ public class NexoraAccessibilityService extends AccessibilityService {
         if (pkg.equals("com.android.systemui")) return;
 
         String lowPkg = pkg.toLowerCase(Locale.ROOT);
-        if (lowPkg.contains("inputmethod") || lowPkg.contains("gboard") || lowPkg.contains("launcher")) return;
+        if (isWhitelistedPackage(lowPkg)) return;
 
         SharedPreferences sp = getSharedPreferences(NexoraNativePlugin.SHIELD_PREFS, MODE_PRIVATE);
         if (!sp.getBoolean("active", false)) { removeOverlay(); return; }
+
+        long endTs = sp.getLong("sessionEndTimestamp", 0L);
+        if (endTs > 0L && System.currentTimeMillis() > endTs) {
+            sp.edit().putBoolean("active", false).putLong("sessionEndTimestamp", 0L).apply();
+            removeOverlay();
+            return;
+        }
 
         boolean appBlock = sp.getBoolean("appBlock", false);
         boolean webBlock = sp.getBoolean("webBlock", false);
@@ -151,16 +158,27 @@ public class NexoraAccessibilityService extends AccessibilityService {
         mainHandler.post(() -> showAccessibilityOverlay(targetName, warningMessage, strict, sp));
     }
 
+    private boolean isWhitelistedPackage(String lowPkg) {
+        return lowPkg.contains("inputmethod") || lowPkg.contains("gboard") || lowPkg.contains("launcher")
+            || lowPkg.equals("com.android.settings") || lowPkg.equals("com.android.systemui")
+            || lowPkg.contains("dialer") || lowPkg.equals("com.android.phone") || lowPkg.contains("emergency");
+    }
+
     private void showAccessibilityOverlay(String blockedAppName, String warningMessage, boolean strictExit, SharedPreferences sp) {
         if (overlayView != null) return;
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         if (wm == null) return;
 
-        int accent = NexoraWidgetHelper.getActiveAccent(this);
-        int sec = NexoraWidgetHelper.getActiveSecondary(this);
-        int bgCol = NexoraWidgetHelper.getActiveBg(this);
-        String concept = NexoraWidgetHelper.getActiveConcept(this);
-        String badgeText = NexoraWidgetHelper.getBadgeLabel(concept) + " SHIELD";
+        boolean isDark = sp.getBoolean("isDark", true);
+        long endTs = sp.getLong("sessionEndTimestamp", 0L);
+        long remMins = endTs > System.currentTimeMillis() ? Math.max(1, (endTs - System.currentTimeMillis()) / 60000L) : 0L;
+        String mission = sp.getString("missionTitle", "Deep Focus");
+
+        int accent = isDark ? Color.parseColor("#C8B48E") : Color.parseColor("#2563EB");
+        int bgCard = isDark ? Color.argb(246, 15, 18, 26) : Color.argb(248, 255, 255, 255);
+        int ink = isDark ? Color.parseColor("#F4F5F7") : Color.parseColor("#0F172A");
+        int muted = isDark ? Color.parseColor("#CBD5E1") : Color.parseColor("#475569");
+        String badgeText = remMins > 0 ? ("FOCUS SHIELD • " + remMins + "M LEFT") : "NEXORA • FOCUS SHIELD";
 
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -172,7 +190,7 @@ public class NexoraAccessibilityService extends AccessibilityService {
         params.gravity = Gravity.CENTER;
 
         FrameLayout backdrop = new FrameLayout(this);
-        backdrop.setBackgroundColor(Color.argb(236, Color.red(bgCol) / 2, Color.green(bgCol) / 2, Color.blue(bgCol) / 2));
+        backdrop.setBackgroundColor(isDark ? Color.argb(232, 8, 9, 12) : Color.argb(232, 241, 245, 249));
         backdrop.setPadding(dp(24), dp(24), dp(24), dp(24));
 
         LinearLayout card = new LinearLayout(this);
@@ -181,53 +199,53 @@ public class NexoraAccessibilityService extends AccessibilityService {
         card.setPadding(dp(28), dp(32), dp(28), dp(28));
 
         GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(Color.argb(245, Math.min(255, Color.red(bgCol) + 10), Math.min(255, Color.green(bgCol) + 10), Math.min(255, Color.blue(bgCol) + 12)));
-        cardBg.setCornerRadius(dp(("f22-stealth".equals(concept) || "abyssal-monarch".equals(concept)) ? 10 : 28));
-        cardBg.setStroke(dp(1.6f), accent);
+        cardBg.setColor(bgCard);
+        cardBg.setCornerRadius(dp(24));
+        cardBg.setStroke(dp(1.5f), accent);
         card.setBackground(cardBg);
 
         TextView badge = new TextView(this);
         badge.setText(badgeText);
         badge.setTextSize(11);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
-        badge.setLetterSpacing(0.14f);
+        badge.setLetterSpacing(0.12f);
         badge.setTextColor(accent);
         badge.setPadding(dp(14), dp(6), dp(14), dp(6));
 
         GradientDrawable badgeBg = new GradientDrawable();
-        badgeBg.setColor(Color.argb(38, Color.red(accent), Color.green(accent), Color.blue(accent)));
+        badgeBg.setColor(Color.argb(34, Color.red(accent), Color.green(accent), Color.blue(accent)));
         badgeBg.setCornerRadius(dp(99));
-        badgeBg.setStroke(dp(1), Color.argb(140, Color.red(accent), Color.green(accent), Color.blue(accent)));
+        badgeBg.setStroke(dp(1), Color.argb(120, Color.red(accent), Color.green(accent), Color.blue(accent)));
         badge.setBackground(badgeBg);
 
         TextView title = new TextView(this);
-        title.setText("Stay Aligned");
-        title.setTextSize(30);
+        title.setText(mission);
+        title.setTextSize(26);
         title.setTypeface(Typeface.SERIF, Typeface.BOLD);
-        title.setTextColor(Color.parseColor("#FFFFFF"));
+        title.setTextColor(ink);
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0, dp(20), 0, dp(8));
+        title.setPadding(0, dp(18), 0, dp(8));
 
         TextView appPill = new TextView(this);
-        appPill.setText(blockedAppName + " is blocked during Focus");
+        appPill.setText(blockedAppName + " is blocked during Study");
         appPill.setTextSize(14);
         appPill.setTypeface(Typeface.DEFAULT_BOLD);
-        appPill.setTextColor(sec);
+        appPill.setTextColor(accent);
         appPill.setGravity(Gravity.CENTER);
-        appPill.setPadding(0, 0, 0, dp(14));
+        appPill.setPadding(0, 0, 0, dp(12));
 
         TextView msg = new TextView(this);
         msg.setText(warningMessage);
-        msg.setTextSize(15);
-        msg.setTextColor(Color.parseColor("#D4D4D8"));
+        msg.setTextSize(14);
+        msg.setTextColor(muted);
         msg.setGravity(Gravity.CENTER);
-        msg.setPadding(0, 0, 0, dp(28));
+        msg.setPadding(0, 0, 0, dp(24));
 
         TextView backBtn = new TextView(this);
-        backBtn.setText("Return to Nexora");
+        backBtn.setText("Return to Study");
         backBtn.setTextSize(15);
         backBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        backBtn.setTextColor(Color.parseColor("#09090B"));
+        backBtn.setTextColor(isDark ? Color.parseColor("#09090B") : Color.parseColor("#FFFFFF"));
         backBtn.setGravity(Gravity.CENTER);
         backBtn.setPadding(dp(20), dp(15), dp(20), dp(15));
 
@@ -342,6 +360,68 @@ public class NexoraAccessibilityService extends AccessibilityService {
         }
         mainHandler.postDelayed(() -> attemptTap(targetText, attempt + 1), 250);
     }
+
+    public void typeTextWithRetry(String textToType) {
+        if (textToType == null) return;
+        macroAborted = false;
+        attemptType(textToType, 0);
+    }
+
+    private void attemptType(String textToType, int attempt) {
+        if (macroAborted || attempt >= 5) return;
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root != null) {
+            AccessibilityNodeInfo editable = findEditableNode(root, 0);
+            if (editable != null) {
+                android.os.Bundle args = new android.os.Bundle();
+                args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, textToType);
+                editable.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+                return;
+            }
+        }
+        mainHandler.postDelayed(() -> attemptType(textToType, attempt + 1), 250);
+    }
+
+    private AccessibilityNodeInfo findEditableNode(AccessibilityNodeInfo node, int depth) {
+        if (node == null || depth > 14) return null;
+        if (node.isVisibleToUser() && node.isEditable()) return node;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo ch = node.getChild(i);
+            if (ch != null) {
+                AccessibilityNodeInfo res = findEditableNode(ch, depth + 1);
+                if (res != null) return res;
+                ch.recycle();
+            }
+        }
+        return null;
+    }
+
+    public boolean performScrollAction(boolean forward) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        AccessibilityNodeInfo sc = findScrollableNode(root, 0);
+        if (sc != null) {
+            return sc.performAction(forward ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+        }
+        return false;
+    }
+
+    private AccessibilityNodeInfo findScrollableNode(AccessibilityNodeInfo node, int depth) {
+        if (node == null || depth > 12) return null;
+        if (node.isVisibleToUser() && node.isScrollable()) return node;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo ch = node.getChild(i);
+            if (ch != null) {
+                AccessibilityNodeInfo res = findScrollableNode(ch, depth + 1);
+                if (res != null) return res;
+                ch.recycle();
+            }
+        }
+        return null;
+    }
+
+    public boolean performBackAction() { return performGlobalAction(GLOBAL_ACTION_BACK); }
+    public boolean performHomeAction() { return performGlobalAction(GLOBAL_ACTION_HOME); }
 
     @Override
     public void onInterrupt() {

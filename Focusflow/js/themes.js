@@ -145,7 +145,7 @@
 
   window.NexoraThemes = {
     STUDY_BOOK_SVG, getCatalog, getTheme, getMeta, getRankInfo,
-    applyTheme, mountEffects, triggerTransitionFx, playThemeSfx, playLaunchSequence,
+    applyTheme, apply: applyTheme, mountEffects, triggerTransitionFx, playThemeSfx, playLaunchSequence,
     renderCrest, renderSymbol, renderGauge, renderBar, renderCardProps, renderBlueprint,
     renderWorldWidgetBg, nextAssetFallback
   };

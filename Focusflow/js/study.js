@@ -66,9 +66,23 @@
     }, 1000);
   }
 
+  function syncStudyAppBlocker(active, endTimestamp = 0) {
+    try {
+      const st = S()?.getState?.();
+      const enabled = st?.settings?.features?.autoAppBlocker !== false && st?.study?.distraction?.appBlockingEnabled !== false;
+      const blocked = st?.study?.distraction?.blockedApps || [];
+      if (active && enabled && blocked.length > 0) {
+        FF.Native?.startAppBlocker?.(blocked, endTimestamp);
+      } else {
+        FF.Native?.stopAppBlocker?.();
+      }
+    } catch (_) {}
+  }
+
   function completeCurrentPhase() {
     clearInterval(tickIv);
     tickIv = null;
+    syncStudyAppBlocker(false);
     const st = S().getState();
     const cur = st.study?.timer;
     if (!cur) return;
@@ -107,19 +121,24 @@
   }
 
   function startTimer(opts = {}) {
+    let endTs = 0;
+    let phase = 'study';
     S().updateState((s) => {
       const cur = s.study.timer;
-      if (cur.status === 'running') return;
+      if (cur.status === 'running') { endTs = cur.endTimestamp || 0; phase = cur.phase; return; }
       const baseSec = cur.remainingSeconds > 0
         ? cur.remainingSeconds
         : Math.max(1, (cur.phase === 'break' ? s.study.breakDurationMinutes : s.study.studyDurationMinutes) || 25) * 60;
       cur.remainingSeconds = baseSec;
       cur.status = 'running';
       cur.endTimestamp = Date.now() + baseSec * 1000;
+      endTs = cur.endTimestamp;
+      phase = cur.phase;
     });
     if (opts.emerge) shouldEmergeNextRender = true;
     else T()?.playThemeSfx?.('tap');
     ensureTimerLoop();
+    if (phase === 'study') syncStudyAppBlocker(true, endTs);
     FF.VoiceAssistant?.startStudyCompanion?.();
     FF.App?.renderLiveFocusPill?.();
     render();
@@ -128,6 +147,7 @@
   function pauseTimer() {
     clearInterval(tickIv);
     tickIv = null;
+    syncStudyAppBlocker(false);
     S().updateState((s) => {
       const cur = s.study.timer;
       if (cur.status !== 'running') return;
@@ -145,6 +165,7 @@
   function resetTimer() {
     clearInterval(tickIv);
     tickIv = null;
+    syncStudyAppBlocker(false);
     S().updateState((s) => {
       s.study.timer.phase = 'study';
       s.study.timer.status = 'idle';

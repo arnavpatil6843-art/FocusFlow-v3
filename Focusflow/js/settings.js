@@ -106,7 +106,12 @@
     const id = st.settings.palettePreset || 'obsidian-champagne';
     const pal = UI_THEMES.find((p) => p.id === id) || UI_THEMES[0];
     document.documentElement.setAttribute('data-ui', pal.id);
-    document.body.className = `theme-${pal.id} ${pal.mode === 'dark' ? 'theme-dark' : 'theme-light'}`;
+    const keepClasses = Array.from(document.body.classList).filter((c) => !c.startsWith('theme-'));
+    document.body.className = [...keepClasses, `theme-${pal.id}`, pal.mode === 'dark' ? 'theme-dark' : 'theme-light'].join(' ');
+    const metaTheme = document.getElementById('nx-meta-theme-color');
+    if (metaTheme) metaTheme.setAttribute('content', pal.cream || (pal.mode === 'dark' ? '#08090C' : '#F3F5FA'));
+    FF.Native?.setStatusBarTheme?.(pal.cream || '#08090C', pal.mode === 'dark');
+    FF.Engines?.applyOklchPalette?.(pal.primary, pal.secondary);
   }
 
   function applyGlassAndCornerStyle() {
@@ -265,6 +270,14 @@
           <div class="grid-2">${HOME_COMPOSITIONS.map((hc) => `<button type="button" class="palette-swatch-card ${(s.homeComposition || 'bento-deck') === hc.id ? 'active' : ''}" data-hc-pick="${hc.id}"><strong>${esc(hc.name)}</strong><span class="tiny-note">${esc(hc.desc)}</span></button>`).join('')}</div>
           <strong>Navigation Bar Style</strong>
           <div class="chip-group">${SHELL_LAYOUTS.map((ly) => `<button type="button" class="chip-btn ${(s.layoutPreset || 'nebula-bento') === ly.id ? 'active' : ''}" data-ly-pick="${ly.id}">${esc(ly.name)}</button>`).join('')}</div>
+          <strong>Home Widgets Visibility</strong>
+          <div class="stack-sm">
+            ${(st.homeLayout?.widgets || []).map((w) => `
+              <label class="switch-row" style="padding:0.42rem 0;border-bottom:1px solid var(--surface-border);">
+                <span style="font-size:0.84rem;font-weight:600;text-transform:capitalize;">${esc(String(w.type || w.id).replace(/_/g, ' '))} (${esc(w.sizeKey || (w.size === 'full' ? '4x1' : '2x1'))})</span>
+                <span class="switch"><input type="checkbox" data-wg-vis="${esc(w.id)}" ${w.visible !== false ? 'checked' : ''}><span class="switch-slider"></span></span>
+              </label>`).join('')}
+          </div>
           <strong>Android Home Screen Widget Preview</strong>
           <div class="glass-subcard" style="padding:0.9rem;border:1px solid rgba(var(--primary-rgb),0.35);background:${themedOn ? `linear-gradient(135deg, rgba(var(--primary-rgb), ${(alpha + 14) / 100}), rgba(10,12,16,0.88))` : `rgba(18,20,26,${Math.max(0.25, alpha / 100 + 0.25)})`};">
             <div class="flex-between">
@@ -350,8 +363,17 @@
           <button type="button" class="btn btn-primary btn-sm" id="set-notif-save">Save Sound &amp; Alert Settings</button>
         </div>`;
     } else if (activeSubPage === 'biometrics') {
+      const blockedCount = (st.study?.distraction?.blockedApps || []).length;
       bodyHtml = `
         <div class="glass-card card-pad stack-sm">
+          ${featSwitch('autoAppBlocker', 'Auto App Blocker (Study Timer)', 'Automatically block selected distracting apps while Focus Timer runs', true)}
+          <div class="glass-subcard flex-between" style="padding:0.65rem 0.85rem;">
+            <div>
+              <strong style="font-size:0.86rem;">Blocked Apps List</strong>
+              <div class="tiny-note">${blockedCount} app(s) selected • System &amp; Dialer always whitelisted</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="set-pick-blocked-apps">Select Apps</button>
+          </div>
           ${featSwitch('wholePhoneControl', 'J.A.R.V.I.S. Whole-Phone Control', 'Operate apps, alarms, DND & screen reading via Intents + Accessibility', true)}
           ${featSwitch('semanticSearch', 'Smart Semantic Search', 'Off-thread AI search in Smart Typer (100% offline)', true)}
           ${featSwitch('eyeTracker', 'Burst Eye & Fatigue Tracker', 'Samples camera 1.5s every 25s in Zen Mode for gaze drift & yawns', false)}
@@ -409,8 +431,20 @@
         if (k === 'oklchEngine') FF.Engines?.applyOklchPalette?.();
         if (k === 'smoothScroll') FF.Motion?.syncLenis?.();
         if (k === 'videoAutoPlay') FF.App?.applyAllAppearance?.();
+        if (k === 'spatialAudio' || k === 'focusSoundscapes') FF.Engines?.syncHowlerVolume?.();
+        if (k === 'eyeTracker' && !chk.checked) FF.EyeTracker?.stop?.();
+        if (k === 'wholePhoneControl' || k === 'aiAssistant' || k === 'voiceAssistant') FF.VoiceAssistant?.syncSettings?.();
+        if (k === 'autoAppBlocker') {
+          FF.Storage.updateState((x) => {
+            x.study = x.study || {};
+            x.study.distraction = x.study.distraction || {};
+            x.study.distraction.appBlockingEnabled = chk.checked;
+          });
+          if (!chk.checked) FF.Native?.stopAppBlocker?.();
+        }
       };
     });
+    root.querySelector('#set-pick-blocked-apps')?.addEventListener('click', () => FF.Native?.openAppBlockerPicker?.());
     root.querySelector('#set-ai-master')?.addEventListener('change', (e) => {
       const on = e.target.checked;
       FF.Storage.updateState((x) => {
@@ -418,12 +452,13 @@
         x.settings.features.aiAssistant = on;
         x.settings.features.voiceAssistant = on;
       });
-      FF.VoiceAssistant?.syncVisibility?.();
+      FF.VoiceAssistant?.syncSettings?.();
     });
     root.querySelectorAll('[data-voice-persona]').forEach((b) => {
       b.onclick = () => {
         const p = b.dataset.voicePersona;
         FF.Storage.updateState((x) => { x.settings.features = x.settings.features || {}; x.settings.features.voicePersona = p; });
+        FF.VoiceAssistant?.syncSettings?.();
         renderSubPage(root, FF.Storage.getState());
       };
     });
@@ -433,7 +468,7 @@
       b.onclick = () => {
         const m = b.dataset.inlineMotion;
         FF.Storage.updateState((x) => { x.settings.motionSpeed = m; });
-        document.documentElement.setAttribute('data-motion', m);
+        FF.Motion?.applySettings?.();
         T()?.mountEffects?.();
         renderSubPage(root, FF.Storage.getState());
       };
@@ -473,18 +508,28 @@
       };
     });
     root.querySelector('#vb-slider')?.addEventListener('input', (e) => { const pct = Number(e.target.value); const dec = (pct / 100).toFixed(2); document.documentElement.style.setProperty('--video-opacity', dec); root.querySelector('#vb-readout').textContent = `${pct}%`; FF.Storage.updateState((x) => { x.settings.videoOpacity = Number(dec); }, true); });
-    root.querySelectorAll('[data-concept-pick]').forEach((b) => { b.onclick = () => { const id = b.dataset.conceptPick; FF.Storage.updateState((x) => { x.settings.conceptTheme = id; }); T()?.applyTheme?.(id); T()?.playThemeSfx?.('check'); renderSubPage(root, FF.Storage.getState()); }; });
+    root.querySelectorAll('[data-concept-pick]').forEach((b) => { b.onclick = () => { const id = b.dataset.conceptPick; FF.Storage.updateState((x) => { x.settings.conceptTheme = id; }); T()?.apply?.(id); T()?.playThemeSfx?.('check'); renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelectorAll('[data-cat-flt]').forEach((b) => { b.onclick = () => { activeThemeCategory = b.dataset.catFlt; renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelectorAll('[data-palette-key]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.palettePreset = b.dataset.paletteKey; }); FF.App?.applyAllAppearance?.(); FF.Engines?.applyOklchPalette?.(); renderSubPage(root, FF.Storage.getState()); }; });
-    root.querySelectorAll('[data-hc-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.homeComposition = b.dataset.hcPick; }); document.documentElement.setAttribute('data-home-comp', b.dataset.hcPick); renderSubPage(root, FF.Storage.getState()); }; });
-    root.querySelectorAll('[data-ly-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.layoutPreset = b.dataset.lyPick; }); document.documentElement.setAttribute('data-layout', b.dataset.lyPick); renderSubPage(root, FF.Storage.getState()); }; });
+    root.querySelectorAll('[data-hc-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.homeComposition = b.dataset.hcPick; }); document.documentElement.setAttribute('data-home-comp', b.dataset.hcPick); FF.App?.renderHome?.(); renderSubPage(root, FF.Storage.getState()); }; });
+    root.querySelectorAll('[data-ly-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.layoutPreset = b.dataset.lyPick; }); document.documentElement.setAttribute('data-layout', b.dataset.lyPick); FF.Navigation?.renderNavigation?.(); renderSubPage(root, FF.Storage.getState()); }; });
+    root.querySelectorAll('[data-wg-vis]').forEach((chk) => {
+      chk.onchange = () => {
+        const id = chk.dataset.wgVis;
+        FF.Storage.updateState((x) => {
+          const w = (x.homeLayout?.widgets || []).find((it) => it.id === id);
+          if (w) w.visible = chk.checked;
+        });
+        FF.App?.renderHome?.();
+      };
+    });
     root.querySelectorAll('[data-glass-key]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.glassStyle = b.dataset.glassKey; }); applyGlassAndCornerStyle(); renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelectorAll('[data-corner-key]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.cornerStyle = b.dataset.cornerKey; }); applyGlassAndCornerStyle(); renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelectorAll('[data-font-key]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.fontPreset = b.dataset.fontKey; }); applyFontPreset(); renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelector('#set-wp-inp')?.addEventListener('change', (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { await FF.Media.saveWallpaper(r.result); FF.Storage.updateState((x) => { x.settings.hasCustomWallpaper = true; }); FF.App?.applyAllAppearance?.(); }; r.readAsDataURL(f); });
     root.querySelector('#set-wp-clear')?.addEventListener('click', async () => { await FF.Media.deleteWallpaper(); FF.Storage.updateState((x) => { x.settings.hasCustomWallpaper = false; }); FF.App?.applyAllAppearance?.(); });
-    root.querySelectorAll('[data-motion-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.motionSpeed = b.dataset.motionPick; }); document.documentElement.setAttribute('data-motion', b.dataset.motionPick); T()?.mountEffects?.(); renderSubPage(root, FF.Storage.getState()); }; });
-    root.querySelectorAll('[data-anim-key]').forEach((chk) => { chk.onchange = () => { FF.Storage.updateState((x) => { x.settings.animations[chk.dataset.animKey] = chk.checked; }); T()?.mountEffects?.(); }; });
+    root.querySelectorAll('[data-motion-pick]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.motionSpeed = b.dataset.motionPick; }); FF.Motion?.applySettings?.(); T()?.mountEffects?.(); renderSubPage(root, FF.Storage.getState()); }; });
+    root.querySelectorAll('[data-anim-key]').forEach((chk) => { chk.onchange = () => { FF.Storage.updateState((x) => { x.settings.animations[chk.dataset.animKey] = chk.checked; }); FF.Motion?.applySettings?.(); T()?.mountEffects?.(); }; });
     root.querySelector('#wg-theme-tog')?.addEventListener('change', (e) => { FF.Storage.updateState((x) => { x.settings.themeWidgets = e.target.checked; }); FF.App?.syncNativeWidgets?.(); });
     root.querySelectorAll('[data-wg-alpha]').forEach((b) => { b.onclick = () => { FF.Storage.updateState((x) => { x.settings.widgetGlassAlpha = Number(b.dataset.wgAlpha); }); FF.App?.syncNativeWidgets?.(); renderSubPage(root, FF.Storage.getState()); }; });
     root.querySelector('#wg-push-btn')?.addEventListener('click', () => { FF.App?.syncNativeWidgets?.(); FF.Utils.showToast('Widgets updated'); });

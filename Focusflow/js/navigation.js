@@ -272,7 +272,7 @@
   FF.Navigation = {
     get DASHBOARDS() { return getDashboards(); },
     getExplicitSlots, getCurrentView, goTo, goBackInApp, renderNavigation,
-    syncMobileShortcuts, refreshActiveView, openMoreSheet, closeMoreSheet,
-    openGlobalSearch, openCommandCentre
+    syncMobileShortcuts, refreshActiveView, renderDashboard: refreshActiveView,
+    openMoreSheet, closeMoreSheet, openGlobalSearch, openCommandCentre
   };
 })();
