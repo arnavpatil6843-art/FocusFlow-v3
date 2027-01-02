@@ -180,6 +180,7 @@
   function applyPreset(studyMins, breakMins) {
     clearInterval(tickIv);
     tickIv = null;
+    syncStudyAppBlocker(false);
     S().updateState((s) => {
       s.study.studyDurationMinutes = studyMins;
       s.study.breakDurationMinutes = breakMins;
@@ -226,11 +227,15 @@
 
   function syncTimerOnLoad() {
     const t = S()?.getState?.()?.study?.timer;
-    if (!t || t.status !== 'running') return;
+    if (!t || t.status !== 'running') {
+      syncStudyAppBlocker(false);
+      return;
+    }
     if (t.endTimestamp && t.endTimestamp <= Date.now()) {
       completeCurrentPhase();
     } else {
       ensureTimerLoop();
+      if (t.phase === 'study') syncStudyAppBlocker(true, t.endTimestamp || 0);
     }
   }
 
@@ -371,7 +376,7 @@
         </form>
       </div>`;
 
-    root.querySelector('#st-blocker-tog-btn')?.addEventListener('click', () => {
+    root.querySelector('#st-blocker-tog-btn')?.addEventListener('click', async () => {
       const curSt = S().getState();
       const nextOn = !(curSt.settings?.features?.autoAppBlocker !== false && curSt.study?.distraction?.appBlockingEnabled !== false);
       S().updateState((s) => {
@@ -385,7 +390,17 @@
       const latest = S().getState();
       const runningStudy = latest.study?.timer?.status === 'running' && latest.study?.timer?.phase === 'study';
       syncStudyAppBlocker(nextOn && runningStudy, latest.study?.timer?.endTimestamp || 0);
-      U().showToast(nextOn ? 'App Blocker turned ON' : 'App Blocker turned OFF');
+      if (nextOn && FF.Native?.isNativeAndroid?.()) {
+        const p = await FF.Native.getPermissionStatuses?.();
+        if (p && !p.accessibility && !(p.overlay && p.usageStats)) {
+          U().showToast('Grant Accessibility or Overlay + Usage Access to enforce App Blocker');
+          FF.Native.openPermissionsOnboarding?.();
+        } else {
+          U().showToast('App Blocker turned ON');
+        }
+      } else {
+        U().showToast(nextOn ? 'App Blocker turned ON' : 'App Blocker turned OFF');
+      }
       render();
     });
     root.querySelector('#st-blocker-pick-btn')?.addEventListener('click', () => {
