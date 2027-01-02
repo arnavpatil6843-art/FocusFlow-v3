@@ -140,14 +140,31 @@
   async function openPermissionsOnboarding() {
     const statuses = await getPermissionStatuses();
     const browserNotif = ('Notification' in window) ? Notification.permission === 'granted' : false;
+    let micGranted = false;
+    let camGranted = false;
+    try {
+      if (navigator.permissions?.query) {
+        const [m, c] = await Promise.all([
+          navigator.permissions.query({ name: 'microphone' }).catch(() => null),
+          navigator.permissions.query({ name: 'camera' }).catch(() => null)
+        ]);
+        micGranted = m?.state === 'granted';
+        camGranted = c?.state === 'granted';
+      }
+    } catch (_) {}
+
+    const batRes = await callNative('checkBatteryOptimization');
+    const batIgnored = Boolean(batRes?.ignoring);
+
     const rows = [
       { id: 'notif', title: 'Notifications & Study Alerts', sub: 'Timetable reminders, break alerts & live timer status', granted: statuses.notifications || browserNotif, kind: 'notif' },
-      { id: 'mic', title: 'Microphone (Voice Companion)', sub: 'Talk hands-free with your AI Buddy & Personal Teacher', granted: false, kind: 'mic' },
-      { id: 'cam', title: 'Camera (1-Min Eye-Tracker)', sub: 'Optional on-device distraction detection in Zen Mode', granted: false, kind: 'cam' },
+      { id: 'mic', title: 'Microphone (J.A.R.V.I.S. Voice)', sub: 'Talk hands-free with J.A.R.V.I.S. & Personal Teacher', granted: micGranted, kind: 'mic' },
+      { id: 'cam', title: 'Camera (Burst Eye-Tracker)', sub: 'Battery-safe 1.5s burst distraction detection in Zen Mode', granted: camGranted, kind: 'cam' },
       { id: 'steps', title: 'Physical Activity / Steps', sub: 'Galaxy F23 hardware step counter for Readiness Score', granted: false, kind: 'steps' },
-      { id: 'overlay', title: 'Display Over Other Apps', sub: 'Focus Shield overlay when distracting apps open', granted: statuses.overlay, kind: 'overlay' },
+      { id: 'overlay', title: 'Display Over Other Apps', sub: 'Edge-Glow Aura & Focus Shield overlay across all apps', granted: statuses.overlay, kind: 'overlay' },
       { id: 'usage', title: 'Usage Access', sub: 'Screen-time telemetry & app-blocker detection', granted: statuses.usageStats, kind: 'usage' },
-      { id: 'acc', title: 'Accessibility Service', sub: 'Strict distraction guard during Qualifying/Focus blocks', granted: statuses.accessibility, kind: 'acc' }
+      { id: 'acc', title: 'Accessibility Service', sub: 'Whole-Phone Control & strict Focus Shield', granted: statuses.accessibility, kind: 'acc' },
+      { id: 'battery', title: 'Unrestricted Battery (One UI)', sub: 'Keeps J.A.R.V.I.S. Study Service alive during long blocks', granted: batIgnored, kind: 'battery' }
     ];
 
     const bodyHtml = `
@@ -202,6 +219,8 @@
             await openUsageStatsSettings();
           } else if (kind === 'acc') {
             await openAccessibilitySettings();
+          } else if (kind === 'battery') {
+            await callNative('requestIgnoreBatteryOptimizations');
           }
         };
 
@@ -222,6 +241,12 @@
       }
     });
   }
+
+  const executePhoneAction = (payload) => callNative('executePhoneAction', payload);
+  const readScreenText = () => callNative('readScreenText');
+  const abortMacro = () => callNative('abortMacro');
+  const checkBatteryOptimization = () => callNative('checkBatteryOptimization');
+  const requestIgnoreBatteryOptimizations = () => callNative('requestIgnoreBatteryOptimizations');
 
   FF.Native = {
     isNativeAndroid,
@@ -246,6 +271,11 @@
     showStudyNotification,
     clearStudyNotification,
     setStatusBarTheme,
-    handleNativeAction
+    handleNativeAction,
+    executePhoneAction,
+    readScreenText,
+    abortMacro,
+    checkBatteryOptimization,
+    requestIgnoreBatteryOptimizations
   };
 })();

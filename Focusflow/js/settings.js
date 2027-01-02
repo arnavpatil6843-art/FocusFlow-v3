@@ -164,12 +164,11 @@
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">02 Themes &amp; Aesthetics</div>
+          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">02 Appearance &amp; Palettes</div>
           <div class="glass-card settings-group-card">
-            ${row('worlds', FF.Icons.sparkle, '21 Cinema Worlds', `${themeObj.name} • ${Math.round((s.videoOpacity ?? 0.9) * 100)}% video clarity`)}
-            ${row('palettes', FF.Icons.palette, 'Colors & True-Color Engine', `${pal.name} • ${f.oklchEngine !== false ? 'OKLCH On' : 'Standard'}`)}
+            ${row('palettes', FF.Icons.palette, 'Colors & True-Color Engine', `${pal.name} • ${pal.mode === 'light' ? 'Light Mode' : 'Dark Mode'} • ${f.oklchEngine !== false ? 'OKLCH On' : 'Standard'}`)}
             ${row('glass', FF.Icons.font, 'Glass Finish, Fonts & Wallpaper', `${(s.glassFinish || 'shiny') === 'matte' ? 'Matte Velvet' : 'Shiny Crystal'} • ${font.name}`)}
-            ${row('layouts', FF.Icons.layers, 'Home Layout & Widgets', `${s.homeComposition || 'bento-deck'} • ${s.themeWidgets !== false ? 'Themed Widgets' : 'Glass Widgets'}`)}
+            ${row('layouts', FF.Icons.layers, 'Home Layout & Widgets', `${s.homeComposition || 'bento-deck'} • ${s.layoutPreset || 'nebula-bento'}`)}
           </div>
         </div>
 
@@ -182,9 +181,9 @@
         </div>
 
         <div>
-          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">04 Audio &amp; AI Guardian</div>
+          <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">04 Audio &amp; J.A.R.V.I.S.</div>
           <div class="glass-card settings-group-card">
-            ${row('ai_guardian', FF.Icons.sparkle, 'AI Study Guardian', `${aiOn ? 'Active in Header & Study' : 'Turned Off'} • ${(f.voicePersona || 'auto').toUpperCase()}`)}
+            ${row('ai_guardian', FF.Icons.sparkle, 'J.A.R.V.I.S. Edge-Glow Companion', `${aiOn ? 'Active in Header & Study' : 'Turned Off'} • Zero-Window Aura`)}
             ${row('notifications', FF.Icons.bell, 'Sound, Spatial Audio & Haptics', `${s.notificationsMaster !== false ? 'Alerts On' : 'Muted'} • ${(f.hapticTier || s.hapticTier || 'medium').toUpperCase()} Haptics`)}
           </div>
         </div>
@@ -192,7 +191,7 @@
         <div>
           <div class="form-label" style="margin:0 0 0.4rem 0.25rem;">05 AI &amp; Biometrics</div>
           <div class="glass-card settings-group-card">
-            ${row('biometrics', FF.Icons.shield, 'Smart Search, Eye-Tracker & Style AI', `Search ${f.semanticSearch !== false ? 'On' : 'Off'} • Eye-Tracker ${f.eyeTracker ? 'On' : 'Off'}`)}
+            ${row('biometrics', FF.Icons.shield, 'Phone Control, Eye-Tracker & Search', `Phone AI ${f.wholePhoneControl !== false ? 'On' : 'Off'} • Burst Eye-Tracker ${f.eyeTracker ? 'On' : 'Off'}`)}
           </div>
         </div>
 
@@ -253,31 +252,6 @@
           ${mkSelect('slot2', 'Slot 2 (Inner-Left)', slots.slot2)}
           ${mkSelect('slot4', 'Slot 4 (Inner-Right)', slots.slot4)}
         </div>`;
-    } else if (activeSubPage === 'worlds') {
-      const catalog = T()?.getCatalog?.() || [];
-      const brightPct = Math.round((s.videoOpacity ?? 0.90) * 100);
-      bodyHtml = `
-        <div class="glass-card card-pad stack-md">
-          ${featSwitch('videoAutoPlay', 'Auto-Play Background Videos', 'Play looping cinema video behind the app', true)}
-          <div class="stack-sm">
-            <div class="flex-between">
-              <strong>Background Video Clarity</strong>
-              <span id="vb-readout" class="badge-pill tabular-nums">${brightPct}%</span>
-            </div>
-            <input type="range" id="vb-slider" min="30" max="100" step="2" value="${brightPct}" style="width:100%;accent-color:var(--accent-primary);">
-          </div>
-          <div class="nx-theme-showcase-grid">
-            ${catalog.map((th) => `
-              <button type="button" class="nx-theme-showcase ${curConcept === th.id ? 'active' : ''}" data-concept-pick="${esc(th.id)}" style="--wt-bg:${esc(th.bg)};--wt-dot:${esc(th.dot)};--wt-sec:${esc(th.sec)};">
-                ${T()?.renderWorldWidgetBg?.(th.id) || ''}
-                <span class="nx-theme-crest">${T()?.renderCrest?.(th.id, 44) || ''}</span>
-                <div class="nx-theme-info">
-                  <div class="nx-theme-name">${esc(th.name)}</div>
-                  <div class="nx-theme-sub">${esc(th.sub)}</div>
-                </div>
-              </button>`).join('')}
-          </div>
-        </div>`;
     } else if (activeSubPage === 'palettes') {
       const list = activeThemeCategory === 'all' ? UI_THEMES : UI_THEMES.filter((t) => t.category === activeThemeCategory);
       bodyHtml = `<div class="glass-card card-pad stack-md">${featSwitch('oklchEngine', 'True-Color Smooth Gradients (OKLCH)', 'Removes color banding on screens', true)}<div class="chip-group">${['all', 'dark', 'light', 'minimal', 'trendy'].map((c) => `<button type="button" class="chip-btn ${activeThemeCategory === c ? 'active' : ''}" data-cat-flt="${c}">${c.toUpperCase()}</button>`).join('')}</div><div class="palette-grid">${list.map((pal) => `<button type="button" class="palette-swatch-card ${curPalette === pal.id ? 'active' : ''}" data-palette-key="${pal.id}"><div class="palette-multi-strip"><span class="palette-strip-color" style="background:${pal.cream};"></span><span class="palette-strip-color" style="background:${pal.primary};"></span><span class="palette-strip-color" style="background:${pal.secondary};"></span><span class="palette-strip-color" style="background:${pal.tertiary};"></span></div><strong style="font-size:0.84rem;margin-top:0.2rem;">${esc(pal.name)}</strong><div class="tiny-note">${esc(pal.desc)}</div></button>`).join('')}</div></div>`;
@@ -327,13 +301,12 @@
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
           <div>
-            <strong>Launch &amp; Animation Speed</strong>
+            <strong>Animation Speed</strong>
             <div class="chip-group" style="margin-top:0.4rem;">
               ${['cinema', 'calm', 'zero'].map((m) => `<button type="button" class="chip-btn ${(s.motionSpeed || 'cinema') === m ? 'active' : ''}" data-inline-motion="${m}">${m.toUpperCase()}</button>`).join('')}
             </div>
           </div>
-          ${featSwitch('cinemaLaunch', 'Cinema Launch Intros', 'Play 3D or video intro when starting Focus', true)}
-          ${featSwitch('virtualCockpit', '3D Virtual Cockpit (Zen Mode)', 'Gyroscope F1 wheel, Kyoto rain, and Stark rings', true)}
+          ${featSwitch('virtualCockpit', 'Interactive Zen Backdrop', 'Subtle gyroscope ambient focus room in Zen Mode', true)}
           ${featSwitch('physicsEngine', '2D Physics Engine', 'Bouncing gold coins and rigid-body Style Canvas', true)}
           ${featSwitch('confettiFx', 'Celebration Fireworks', 'Burst confetti when breaking gym PRs or Boss targets', true)}
           ${featSwitch('smoothScroll', 'Smooth Scrolling', 'Silky inertia scrolling synced with GSAP', true)}
@@ -347,17 +320,17 @@
       bodyHtml = `
         <div class="glass-card card-pad stack-md">
           <label class="switch-row" style="padding:0.4rem 0;border-bottom:1px solid var(--surface-border);">
-            <div><strong>AI Study Guardian &amp; Header Orb</strong><div class="tiny-note">Shows the glowing AI orb in the header and keeps Guardian active during study sessions</div></div>
+            <div><strong>J.A.R.V.I.S. Header Orb &amp; Edge-Glow</strong><div class="tiny-note">Single-tap toggles voice + screen-edge aura; double-tap aborts all actions</div></div>
             <span class="switch"><input type="checkbox" id="set-ai-master" ${aiOn ? 'checked' : ''}><span class="switch-slider"></span></span>
           </label>
           <div>
-            <strong>Guardian Voice Persona</strong>
-            <div class="tiny-note" style="margin-bottom:0.4rem;">Automatically speaks mixed Hindi, Marathi, and English with emotion mirroring.</div>
-            <div class="chip-group">
-              ${['auto', 'pitwall', 'jarvis', 'capcom', 'monarch', 'zen'].map((p) => `<button type="button" class="chip-btn ${(f.voicePersona || 'auto') === p ? 'active' : ''}" data-voice-persona="${p}">${p.toUpperCase()}</button>`).join('')}
+            <strong>Multilingual Voice &amp; Mood Engine</strong>
+            <div class="tiny-note" style="margin-bottom:0.5rem;">Understands English, Hindi, Marathi, Hinglish &amp; Manglish 100% offline.</div>
+            <div class="grid-2">
+              <button type="button" class="btn btn-primary btn-sm" id="set-open-ai-now">Toggle J.A.R.V.I.S. Aura</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="set-install-tts-btn">Install Offline Voices</button>
             </div>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="set-open-ai-now">Open AI Guardian Drawer</button>
         </div>`;
     } else if (activeSubPage === 'notifications') {
       bodyHtml = `
@@ -379,8 +352,9 @@
     } else if (activeSubPage === 'biometrics') {
       bodyHtml = `
         <div class="glass-card card-pad stack-sm">
-          ${featSwitch('semanticSearch', 'Smart Semantic Search', 'Understand related words in Smart Typer Search (100% offline)', true)}
-          ${featSwitch('eyeTracker', '1-Minute Distraction Eye-Tracker', 'Alert if you look away from study for 60 continuous seconds (camera)', false)}
+          ${featSwitch('wholePhoneControl', 'J.A.R.V.I.S. Whole-Phone Control', 'Operate apps, alarms, DND & screen reading via Intents + Accessibility', true)}
+          ${featSwitch('semanticSearch', 'Smart Semantic Search', 'Off-thread AI search in Smart Typer (100% offline)', true)}
+          ${featSwitch('eyeTracker', 'Burst Eye & Fatigue Tracker', 'Samples camera 1.5s every 25s in Zen Mode for gaze drift & yawns', false)}
           ${featSwitch('autoGarmentTag', 'Auto Clothing Tagger', 'Detect dominant color, warmth & fabric on wardrobe photo upload', true)}
         </div>`;
     } else if (activeSubPage === 'telemetry_rules') {
@@ -454,6 +428,7 @@
       };
     });
     root.querySelector('#set-open-ai-now')?.addEventListener('click', () => FF.VoiceAssistant?.open?.());
+    root.querySelector('#set-install-tts-btn')?.addEventListener('click', () => FF.VoiceAssistant?.installOfflineVoicePacks?.());
     root.querySelectorAll('[data-inline-motion]').forEach((b) => {
       b.onclick = () => {
         const m = b.dataset.inlineMotion;

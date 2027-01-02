@@ -252,9 +252,20 @@ const NexoraFitness = (function () {
         });
       }
     });
+    const radarPts = muscles.map((m, i) => {
+      const ang = (Math.PI * 2 * i) / muscles.length - Math.PI / 2;
+      const r = fatigued.has(m) ? 16 : 34;
+      return `${(44 + Math.cos(ang) * r).toFixed(1)},${(44 + Math.sin(ang) * r).toFixed(1)}`;
+    }).join(' ');
     return `
       <div class="glass-card card-pad stack-sm" style="margin-bottom:0.75rem;">
-        <div class="widget-label-badge">48h Muscle Recovery Radar</div>
+        <div class="flex-between">
+          <div class="widget-label-badge">48h Muscle Recovery Radar</div>
+          <svg class="nx-radar-svg" width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
+            <polygon points="44,8 75,26 75,62 44,80 13,62 13,26" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+            <polygon points="${radarPts}" fill="rgba(var(--primary-rgb),0.22)" stroke="var(--accent-primary)" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
         <div class="grid-3">
           ${muscles.map((m) => `<div class="glass-subcard" style="text-align:center;"><strong>${m}</strong><div class="tiny-note" style="color:${fatigued.has(m) ? '#FCA5A5' : 'var(--accent-tertiary)'};">${fatigued.has(m) ? 'Recovering' : '100% Ready'}</div></div>`).join('')}
         </div>

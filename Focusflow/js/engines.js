@@ -89,9 +89,14 @@
         const c2 = c.formatCss(mid);
         const c3 = c.formatCss({ mode: 'oklch', l: s.l ?? 0.65, c: s.c ?? 0.1, h: s.h ?? 160 });
         const glow = c.formatCss({ mode: 'oklch', l: Math.min(0.85, (p.l ?? 0.75) + 0.06), c: p.c ?? 0.12, h: p.h ?? 75, alpha: 0.28 });
+        const lightCanvas = c.formatCss({ mode: 'oklch', l: 0.968, c: Math.min(0.014, (p.c ?? 0.05) * 0.16), h: p.h ?? 240 });
+        const lightCard = c.formatCss({ mode: 'oklch', l: 0.992, c: Math.min(0.006, (p.c ?? 0.04) * 0.08), h: p.h ?? 240, alpha: 0.88 });
         root.style.setProperty('--nx-oklch-grad', `linear-gradient(135deg, ${c1}, ${c2}, ${c3})`);
         root.style.setProperty('--nx-oklch-track', `linear-gradient(90deg, ${c1}, ${c3})`);
         root.style.setProperty('--nx-oklch-glow', glow);
+        root.style.setProperty('--nx-light-canvas', lightCanvas);
+        root.style.setProperty('--nx-light-card', lightCard);
+        root.style.setProperty('--nx-light-shadow', 'rgba(15, 23, 42, 0.08)');
         return;
       }
     } catch (_) {}
@@ -99,6 +104,9 @@
     root.style.setProperty('--nx-oklch-grad', `linear-gradient(135deg, ${pHex}, ${sHex})`);
     root.style.setProperty('--nx-oklch-track', `linear-gradient(90deg, ${pHex}, ${sHex})`);
     root.style.setProperty('--nx-oklch-glow', pHex);
+    root.style.setProperty('--nx-light-canvas', '#F3F5FA');
+    root.style.setProperty('--nx-light-card', 'rgba(255, 255, 255, 0.88)');
+    root.style.setProperty('--nx-light-shadow', 'rgba(15, 23, 42, 0.08)');
   }
 
   /* -------------------- 3. Canvas-Confetti & Matter.js Coin Tumble -------------------- */

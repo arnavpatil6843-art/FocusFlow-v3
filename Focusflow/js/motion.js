@@ -246,9 +246,15 @@
         gsap.fromTo(
           ring,
           { attr: { 'stroke-dashoffset': dashArr } },
-          { attr: { 'stroke-dashoffset': dashOff }, duration: Math.min(1.05, p.dur * 1.85), ease }
+          { attr: { 'stroke-dashoffset': dashOff }, duration: Math.min(0.95, p.dur * 1.85), ease }
         );
       });
+      const drawPaths = container.querySelectorAll('.nx-draw-svg path, .nx-ebbinghaus-svg path, .nx-radar-svg polygon, .nx-radar-svg path');
+      if (drawPaths.length && window.DrawSVGPlugin) {
+        try {
+          gsap.fromTo(drawPaths, { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.65, stagger: 0.05, ease });
+        } catch (_) {}
+      }
     }
   }
 
@@ -258,34 +264,27 @@
     if (!gsap || !container) return;
     const p = getProfile();
     const ease = resolveEase(p);
+
     const cards = container.querySelectorAll('.glass-card, .bento-card, .nx-theme-showcase');
     if (cards.length) {
       gsap.killTweensOf(cards);
       gsap.fromTo(
         cards,
-        { opacity: 0, y: p.y, scale: p.scale },
+        { opacity: 0, y: 12, scale: 0.985 },
         {
           opacity: 1,
           y: 0,
           scale: 1,
-          duration: p.dur,
-          stagger: { amount: Math.min(0.28, cards.length * p.stagger), from: 'start' },
+          duration: 0.26,
+          stagger: { each: 0.03, from: 'start' },
           ease,
           clearProps: 'transform,opacity'
         }
       );
-      if (window.VanillaTilt && !FF.Engines?.getPerfProfile?.()?.lowPower) {
-        try {
-          const tiltTargets = Array.from(container.querySelectorAll('.bento-card, .nx-theme-showcase')).filter((el) => !el.vanillaTilt);
-          if (tiltTargets.length) {
-            window.VanillaTilt.init(tiltTargets, { max: 5, speed: 400, glare: true, 'max-glare': 0.14, gyroscope: false });
-          }
-        } catch (_) {}
-      }
     }
     const stripe = container.querySelector('.section-theme-stripe');
     if (stripe) {
-      gsap.fromTo(stripe, { scaleX: 0, transformOrigin: '0% 50%' }, { scaleX: 1, duration: p.dur * 1.1, ease, clearProps: 'transform' });
+      gsap.fromTo(stripe, { scaleX: 0, transformOrigin: '0% 50%' }, { scaleX: 1, duration: 0.3, ease, clearProps: 'transform' });
     }
     animateProgressBars(container);
   }
@@ -489,11 +488,63 @@
     }
   }
 
+  /* -------------------- Bottom Dock Sliding Pill & Tactile Touch Physics -------------------- */
+  let tactileBound = false;
+  function bindTactilePress() {
+    if (tactileBound) return;
+    tactileBound = true;
+    window.addEventListener('pointerdown', (e) => {
+      if (!animEnabled('tactilePress')) return;
+      if (document.body.classList.contains('home-edit-active')) return;
+      const target = e.target?.closest?.('.bento-card, .mobile-nav-btn');
+      if (!target) return;
+      const gsap = ensureGsap();
+      if (gsap) {
+        gsap.to(target, { scale: 0.97, duration: 0.09, ease: 'power2.out', overwrite: 'auto' });
+      }
+      FF.Utils?.haptic?.(4);
+      FF.Engines?.playSpatialClick?.(e.clientX);
+    }, { passive: true });
+    const release = (e) => {
+      const target = e.target?.closest?.('.bento-card, .mobile-nav-btn');
+      const gsap = window.gsap;
+      if (gsap && target) {
+        gsap.to(target, { scale: 1, duration: 0.22, ease: 'back.out(1.7)', overwrite: 'auto', clearProps: 'transform' });
+      }
+    };
+    window.addEventListener('pointerup', release, { passive: true });
+    window.addEventListener('pointercancel', release, { passive: true });
+  }
+
+  function animateDockIndicator() {
+    const row = document.getElementById('mobile-nav-buttons');
+    const pill = row?.querySelector?.('.mobile-nav-pill-indicator');
+    const activeBtn = row?.querySelector?.('.mobile-nav-btn.active:not(.center-orb-btn)');
+    if (!pill) return;
+    if (!activeBtn) {
+      pill.style.opacity = '0';
+      return;
+    }
+    const rowRect = row.getBoundingClientRect();
+    const btnRect = activeBtn.getBoundingClientRect();
+    const targetX = btnRect.left - rowRect.left;
+    const targetW = btnRect.width;
+    const gsap = ensureGsap();
+    if (gsap && animEnabled('navPillGlide')) {
+      gsap.to(pill, { x: targetX, width: targetW, opacity: 1, duration: 0.28, ease: 'back.out(1.3)' });
+    } else {
+      pill.style.transform = `translate3d(${targetX}px,0,0)`;
+      pill.style.width = `${targetW}px`;
+      pill.style.opacity = '1';
+    }
+  }
+
   /* -------------------- Boot -------------------- */
   function init() {
     ensureGsap();
     syncThemePhysics(activeThemeId());
     bindRimShimmer();
+    bindTactilePress();
     setTimeout(() => animateHeaderReveal(), 60);
   }
 
@@ -520,6 +571,7 @@
     animateOrbPulse,
     animateNavPop,
     animateToastIn,
+    animateDockIndicator,
     captureHomeFlip,
     playHomeFlip,
     loadLottie,
