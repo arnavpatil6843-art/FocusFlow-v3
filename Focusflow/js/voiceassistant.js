@@ -871,6 +871,7 @@
     killAllJarvis,
     processCommand: parseIntents,
     syncVisibility,
+    syncSettings: syncVisibility,
     startStudyCompanion,
     stopStudyCompanion,
     checkInStudyStart,

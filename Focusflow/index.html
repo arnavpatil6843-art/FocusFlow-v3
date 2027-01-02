@@ -102,7 +102,10 @@
 
   <!-- Floating Mini Timer -->
   <div id="floating-mini-timer" class="floating-mini-timer hidden">
-    <span class="mini-pulse-dot"></span>
+    <svg id="mini-timer-ring" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2.5"/>
+      <circle id="mini-timer-ring-arc" cx="12" cy="12" r="9" fill="none" stroke="var(--accent-primary)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="56.55" stroke-dashoffset="56.55" transform="rotate(-90 12 12)"/>
+    </svg>
     <span id="mini-timer-clock" class="mini-timer-clock tabular-nums">50:00</span>
     <span id="mini-timer-label" class="mini-timer-label">FOCUS</span>
     <button type="button" id="mini-timer-toggle" class="mini-timer-btn">Pause</button>

@@ -554,9 +554,17 @@
     init();
   }
 
+  function applySettings() {
+    const mode = FF.Storage?.getState?.()?.settings?.motionSpeed || 'cinema';
+    document.documentElement.setAttribute('data-motion', mode);
+    syncThemePhysics(activeThemeId());
+    syncLenis();
+  }
+
   FF.Motion = {
     PHYSICS,
     getProfile,
+    applySettings,
     syncThemePhysics,
     syncLenis,
     scrollToTop,
